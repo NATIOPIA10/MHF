@@ -197,6 +197,7 @@ function loadSiteSettingsPayload(PDO $pdo): array
             'en' => $map['hero_subtitle_en'] ?? '',
             'am' => $map['hero_subtitle_am'] ?? '',
         ],
+        'logo' => ($map['brand_logo'] ?? '') !== '' ? $map['brand_logo'] : null,
         'socialLinks' => $socialLinks,
         'companyProfile' => [
             'story' => [
@@ -615,6 +616,9 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
             if (isset($body['heroSubtitle']['am'])) {
                 $kvUpdates['hero_subtitle_am'] = [(string) $body['heroSubtitle']['am'], 'hero'];
             }
+            if (array_key_exists('logo', $body)) {
+                $kvUpdates['brand_logo'] = [trim((string) ($body['logo'] ?? '')), 'hero'];
+            }
             if (isset($body['notifications']['alertRecipientEmail'])) {
                 $kvUpdates['alert_recipient_email'] = [(string) $body['notifications']['alertRecipientEmail'], 'notifications'];
             }
@@ -669,6 +673,24 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                         ':yrs' => max(0, (int) ($cp['yearsExperience'] ?? 0)),
                         ':uby' => (int) $actor['id'],
                     ]);
+
+                    if (is_array($cp['team'] ?? null)) {
+                        $tmStmt = $pdo->prepare(
+                            'UPDATE team_members SET role_en = :ren, role_am = :ram, updated_by = :uby '
+                            . 'WHERE id = :tid AND deleted_at IS NULL'
+                        );
+                        foreach ($cp['team'] as $tm) {
+                            $tid = (string) ($tm['id'] ?? '');
+                            if ($tid !== '' && ctype_digit($tid)) {
+                                $tmStmt->execute([
+                                    ':ren' => mb_substr(trim((string) ($tm['role']['en'] ?? '')), 0, 120, 'UTF-8'),
+                                    ':ram' => mb_substr(trim((string) ($tm['role']['am'] ?? ($tm['role']['en'] ?? ''))), 0, 120, 'UTF-8'),
+                                    ':uby' => (int) $actor['id'],
+                                    ':tid' => (int) $tid,
+                                ]);
+                            }
+                        }
+                    }
                 }
 
                 logActivity($pdo, (int) $actor['id'], 'setting', 'settings', '1', 'Updated site settings');

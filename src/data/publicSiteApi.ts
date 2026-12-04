@@ -1,10 +1,12 @@
 import {ADS, type Ad, type AdPlacement} from './adsData';
 import {
   BRAND_INFO,
+  COMPANY_PROFILE,
   PROJECTS,
   SOCIAL_LINKS,
   SUPPLIERS,
   TIKTOK_REELS,
+  type CompanyProfileContent,
   type ProjectItem,
   type ServiceCategory,
   type SocialLink,
@@ -35,11 +37,21 @@ const API_BASE = ((import.meta.env.VITE_API_BASE as string | undefined) || '/api
 export interface PublicBrandInfo {
   name: string;
   shortName: string;
+  licenseName: string;
   amharicTagline: string;
+  establishedEc: string;
+  generalManagerEn: string;
+  generalManagerAm: string;
+  experienceYears: string;
+  sectorEn: string;
+  sectorAm: string;
   handle: string;
   tiktokProfileUrl: string;
   telegramChannelUrl: string;
   telegramDisplay: string;
+  instagramProfileUrl: string;
+  facebookPageUrl: string;
+  youtubeChannelUrl: string;
   phoneDisplay: string;
   phoneRaw: string;
   email: string;
@@ -51,12 +63,14 @@ export interface PublicBrandInfo {
   heroHeadlineAm: string;
   heroSubtitleEn: string;
   heroSubtitleAm: string;
+  logo?: string;
   followers: string;
   likes: string;
 }
 
 export interface PublicSiteData {
   brand: PublicBrandInfo;
+  companyProfile: CompanyProfileContent;
   socialLinks: SocialLink[];
   projects: ProjectItem[];
   suppliers: Supplier[];
@@ -70,17 +84,15 @@ export interface PublicSiteData {
 
 export const DEFAULT_BRAND_INFO: PublicBrandInfo = {
   ...BRAND_INFO,
-  email: '',
   heroHeadlineEn: 'Modern Home Finishing',
   heroHeadlineAm: 'ሞደርን ሆም ፊኒሺንግ',
-  heroSubtitleEn:
-    'We bring your dream spaces to life with stylish designs, quality work, and lasting beauty.',
-  heroSubtitleAm:
-    'የህልም ቦታዎን በዘመናዊ ዲዛይን፣ በጥራት ስራ እና ዘላቂ ውበት ወደ እውነት እንቀይራለን።',
+  heroSubtitleEn: 'Building, Interior & Exterior Finishing Works',
+  heroSubtitleAm: 'የህንፃ፣ የውስጥ እና የውጭ ፊኒሺንግ ሥራዎች',
 };
 
 export const DEFAULT_PUBLIC_SITE_DATA: PublicSiteData = {
   brand: DEFAULT_BRAND_INFO,
+  companyProfile: COMPANY_PROFILE,
   socialLinks: SOCIAL_LINKS,
   projects: PROJECTS,
   suppliers: SUPPLIERS,
@@ -109,7 +121,20 @@ interface RawSettingsPayload {
   heroHeadlineAm?: string;
   heroSubtitleEn?: string;
   heroSubtitleAm?: string;
+  logo?: string | null;
   socialLinks?: RawSocialSetting[];
+}
+
+interface RawCompanyProfilePayload {
+  storyEn?: string;
+  storyAm?: string;
+  missionEn?: string;
+  missionAm?: string;
+  visionEn?: string;
+  visionAm?: string;
+  yearsExperience?: number;
+  generalManagerEn?: string;
+  generalManagerAm?: string;
 }
 
 interface RawSocialPost {
@@ -124,6 +149,7 @@ interface RawSocialPost {
 
 interface RawBootstrapResponse {
   settings?: RawSettingsPayload;
+  companyProfile?: RawCompanyProfilePayload;
   projects?: ProjectItem[];
   suppliers?: Array<Omit<Supplier, 'website'> & {website?: string | null}>;
   materialCategories?: Array<{
@@ -305,6 +331,10 @@ function normalizeBrandAndSocial(settings?: RawSettingsPayload): {
   if (settings.heroHeadlineAm?.trim()) brand.heroHeadlineAm = settings.heroHeadlineAm.trim();
   if (settings.heroSubtitleEn?.trim()) brand.heroSubtitleEn = settings.heroSubtitleEn.trim();
   if (settings.heroSubtitleAm?.trim()) brand.heroSubtitleAm = settings.heroSubtitleAm.trim();
+  const rawLogo = settings.logo?.trim() ?? '';
+  if (rawLogo && (isSafePublicUrl(rawLogo, false) || rawLogo.startsWith('data:image/'))) {
+    brand.logo = rawLogo;
+  }
 
   const dbSocials = settings.socialLinks ?? [];
   const hasAnyValidDbSocialUrl = dbSocials.some((s) => isSafePublicUrl(s.url ?? '', true));
@@ -332,6 +362,12 @@ function normalizeBrandAndSocial(settings?: RawSettingsPayload): {
     } else if (fallbackItem.id === 'telegram') {
       brand.telegramChannelUrl = url;
       brand.telegramDisplay = url.replace(/^https?:\/\//i, '').replace(/\/$/, '');
+    } else if (fallbackItem.id === 'instagram') {
+      brand.instagramProfileUrl = url;
+    } else if (fallbackItem.id === 'facebook') {
+      brand.facebookPageUrl = url;
+    } else if (fallbackItem.id === 'youtube') {
+      brand.youtubeChannelUrl = url;
     }
 
     return {
@@ -442,7 +478,12 @@ export async function fetchPublicSiteBootstrap(): Promise<PublicSiteData> {
       return DEFAULT_PUBLIC_SITE_DATA;
     }
 
-    const raw = (await response.json()) as RawBootstrapResponse;
+    const text = (await response.text()).trim();
+    if (!text || text.startsWith('<')) {
+      return DEFAULT_PUBLIC_SITE_DATA;
+    }
+
+    const raw = JSON.parse(text) as RawBootstrapResponse;
     const {brand, socialLinks} = normalizeBrandAndSocial(raw.settings);
 
     const projects: ProjectItem[] = Array.isArray(raw.projects)
@@ -518,8 +559,30 @@ export async function fetchPublicSiteBootstrap(): Promise<PublicSiteData> {
 
     const tiktokReels = normalizeTikTokReels(raw.socialPosts, brand);
 
+    const cpRaw = raw.companyProfile;
+    const companyProfile: CompanyProfileContent = {
+      ...COMPANY_PROFILE,
+      overviewEn: cpRaw?.storyEn?.trim() || COMPANY_PROFILE.overviewEn,
+      overviewAm: cpRaw?.storyAm?.trim() || COMPANY_PROFILE.overviewAm,
+      missionEn: cpRaw?.missionEn?.trim() || COMPANY_PROFILE.missionEn,
+      missionAm: cpRaw?.missionAm?.trim() || COMPANY_PROFILE.missionAm,
+      visionEn: cpRaw?.visionEn?.trim() || COMPANY_PROFILE.visionEn,
+      visionAm: cpRaw?.visionAm?.trim() || COMPANY_PROFILE.visionAm,
+    };
+
+    if (cpRaw?.yearsExperience && cpRaw.yearsExperience > 0) {
+      brand.experienceYears = `${cpRaw.yearsExperience}+`;
+    }
+    if (cpRaw?.generalManagerEn?.trim()) {
+      brand.generalManagerEn = cpRaw.generalManagerEn.trim();
+    }
+    if (cpRaw?.generalManagerAm?.trim()) {
+      brand.generalManagerAm = cpRaw.generalManagerAm.trim();
+    }
+
     return {
       brand,
+      companyProfile,
       socialLinks,
       projects,
       suppliers,
@@ -547,7 +610,11 @@ export async function fetchPublicPropertyById(id: string): Promise<Property | nu
     if (!response.ok) {
       return null;
     }
-    const raw = (await response.json()) as Omit<Property, 'plotSqm'> & {plotSqm?: number | null};
+    const text = (await response.text()).trim();
+    if (!text || text.startsWith('<')) {
+      return null;
+    }
+    const raw = JSON.parse(text) as Omit<Property, 'plotSqm'> & {plotSqm?: number | null};
     if (!raw || !raw.id) return null;
     return normalizeProperty(raw);
   } catch {

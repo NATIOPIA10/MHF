@@ -21,6 +21,7 @@ import {
   BetweenSectionsBanner,
   HomeBannerCarousel,
 } from './components/ads';
+import {CompanyProfileSection} from './components/CompanyProfileSection';
 import {ContactSection} from './components/ContactSection';
 import {DynamicBackground} from './components/DynamicBackground';
 import {BrandLogoMark, Navbar} from './components/Navbar';
@@ -54,11 +55,11 @@ function HomePage() {
   useEffect(() => {
     updatePageMeta(
       lang === 'en'
-        ? 'Modern Home Finishing — Interior Finishing & Renovation Portfolio'
-        : 'ሞደርን ሆም ፊኒሺንግ — የውስጥ ዲዛይንና የፊኒሺንግ ስራዎች',
+        ? 'Modern Home Finishing — Building, Interior & Exterior Finishing'
+        : 'ሞደርን ሆም ፊኒሺንግ — የህንፃ፣ የውስጥ እና የውጭ ፊኒሺንግ ሥራዎች',
       lang === 'en'
-        ? 'Modern Home Finishing (@modernfinishing2026) — General home finishing works including modern gypsum board ceilings, ceramic tiling, painting, electrical, plumbing, and custom furniture.'
-        : 'ሞደርን ሆም ፊኒሺንግ — የጂፕሰም ቦርድ፣ የሴራሚክ፣ የቀለም፣ የኤሌክትሪክ፣ የቧንቧ እና የፈርኒቸር ፊኒሺንግ ስራዎች በአዲስ አበባ።',
+        ? 'Modern Home Finishing (Tilahun Building Contractor, Est. 2010 E.C.) — Led by General Manager Engineer Tilahun Geremew. Aluminum & metal works, painting, gypsum & cornice, electrical, plumbing, and tiling across Addis Ababa & Ethiopia.'
+        : 'ሞደርን ሆም ፊኒሺንግ (ጥላሁን የህንፃ ስራ ተቋራጭ፣ 2010 ዓ.ም.) — የአልሙኒየም፣ ቀለም፣ ኮርኒስና ጂፕሰም፣ ኤሌክትሪክ፣ ቧንቧ እና የወለል/ግድግዳ ንጣፍ ሥራዎች በአዲስ አበባ እና በክልል ከተሞች።',
     );
   }, [lang]);
 
@@ -81,7 +82,9 @@ function HomePage() {
               className="mx-auto max-w-3xl bg-transparent text-center"
             >
               <div className="flex flex-wrap items-center justify-center gap-2.5 text-xs font-semibold tracking-wide text-[#92400E] sm:text-sm dark:text-[#FACC15]">
-                <span>{brand.amharicTagline}</span>
+                <span>{brand.licenseName}</span>
+                <span aria-hidden="true">·</span>
+                <span>{lang === 'en' ? `Est. ${brand.establishedEc}` : brand.establishedEc}</span>
                 <span aria-hidden="true">·</span>
                 <span>
                   {lang === 'en' ? brand.officeAddressEn : brand.officeAddressAm}
@@ -126,20 +129,30 @@ function HomePage() {
             className="mt-10 grid grid-cols-2 gap-4 border-t border-stone-900/15 bg-transparent pt-6 sm:grid-cols-4 sm:gap-6 dark:border-white/20"
           >
             <div>
-              <p className="font-display text-2xl font-semibold tracking-tight text-[#141413] tabular-nums sm:text-3xl dark:text-white">
-                {brand.followers}
-              </p>
-              <p className="mt-1 text-xs font-medium text-stone-800 dark:text-stone-200">
-                {lang === 'en' ? 'TikTok Community Followers' : 'የቲክቶክ ተከታዮች'}
-              </p>
+              <a
+                href="#about"
+                className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04]"
+              >
+                <p className="font-display text-2xl font-semibold tracking-tight text-[#141413] tabular-nums transition-colors group-hover:text-[#A16207] sm:text-3xl dark:text-white dark:group-hover:text-[#FACC15]">
+                  {brand.establishedEc}
+                </p>
+                <p className="mt-1 text-xs font-medium text-stone-800 dark:text-stone-200">
+                  {lang === 'en' ? 'Established · G+3–G+5 Track Record' : 'የተመሰረተበት · G+3–G+5 ህንፃዎች'}
+                </p>
+              </a>
             </div>
             <div>
-              <p className="font-display text-2xl font-semibold tracking-tight text-[#141413] tabular-nums sm:text-3xl dark:text-white">
-                {brand.likes}
-              </p>
-              <p className="mt-1 text-xs font-medium text-stone-800 dark:text-stone-200">
-                {lang === 'en' ? 'Project Video Likes' : 'የቪዲዮ ተወዳጅነት'}
-              </p>
+              <a
+                href="#about"
+                className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04]"
+              >
+                <p className="font-display text-2xl font-semibold tracking-tight text-[#141413] tabular-nums transition-colors group-hover:text-[#A16207] sm:text-3xl dark:text-white dark:group-hover:text-[#FACC15]">
+                  {brand.experienceYears} {lang === 'en' ? 'Years' : 'ዓመታት'}
+                </p>
+                <p className="mt-1 text-xs font-medium text-stone-800 dark:text-stone-200">
+                  {lang === 'en' ? `GM · ${brand.generalManagerEn}` : `ዋና ስራ አስኪያጅ · ${brand.generalManagerAm}`}
+                </p>
+              </a>
             </div>
             <div>
               <a
@@ -147,10 +160,10 @@ function HomePage() {
                 className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04]"
               >
                 <p className="font-display text-2xl font-semibold tracking-tight text-[#141413] transition-colors group-hover:text-[#A16207] sm:text-3xl dark:text-white dark:group-hover:text-[#FACC15]">
-                  {lang === 'en' ? 'Bole, Addis' : 'ቦሌ፣ አዲስ አበባ'}
+                  {lang === 'en' ? 'Lebu, Addis' : 'ለቡ፣ አዲስ አበባ'}
                 </p>
                 <p className="mt-1 text-xs font-medium text-stone-800 dark:text-stone-200">
-                  {lang === 'en' ? 'Office & Consultation Studio' : 'የቢሮ አድራሻ'}
+                  {lang === 'en' ? 'Opposite Lebu Medhane Alem' : 'ለቡ መድኃኔዓለም ፊት ለፊት'}
                 </p>
               </a>
             </div>
@@ -163,7 +176,7 @@ function HomePage() {
                   {brand.phoneDisplay}
                 </p>
                 <p className="mt-1 text-xs font-medium text-stone-800 dark:text-stone-200">
-                  {lang === 'en' ? 'Direct Site Consultation' : 'ቀጥታ የምክክር ስልክ'}
+                  {lang === 'en' ? 'Direct Consultation Line' : 'ቀጥታ የምክክር ስልክ'}
                 </p>
               </a>
             </div>
@@ -177,35 +190,35 @@ function HomePage() {
           <div className="animate-marquee flex w-max items-center gap-8 text-xs font-medium tracking-wide text-stone-500 dark:text-stone-400">
             {[0, 1].map((dup) => (
               <div key={dup} className="flex items-center gap-8 shrink-0">
-                <span>Gypsum Board Ceilings</span>
+                <span>Aluminum & Metal Works</span>
                 <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
                   ·
                 </span>
-                <span>Ceramic & Porcelain Tiling</span>
+                <span>Turkish & Italian Decorative Paints</span>
                 <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
                   ·
                 </span>
-                <span>Interior & Exterior Painting</span>
+                <span>Cornice & Gypsum Works</span>
                 <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
                   ·
                 </span>
-                <span>Electrical & Plumbing Works</span>
+                <span>Electrical & Lighting Installation</span>
                 <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
                   ·
                 </span>
-                <span>Custom Built-In Furniture</span>
+                <span>Plumbing & Water Line Works</span>
+                <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
+                  ·
+                </span>
+                <span>Ceramic, Granite & Parquet Tiling</span>
+                <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
+                  ·
+                </span>
+                <span>{brand.licenseName}</span>
                 <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
                   ·
                 </span>
                 <span>{brand.officeAddressEn}</span>
-                <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
-                  ·
-                </span>
-                <span>TikTok {brand.handle}</span>
-                <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
-                  ·
-                </span>
-                <span>Telegram {brand.telegramDisplay}</span>
                 <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
                   ·
                 </span>
@@ -223,6 +236,8 @@ function HomePage() {
           <BetweenSectionsBanner lang={lang} slotIndex={0} />
 
           <TikTokShowcase lang={lang} />
+
+          <CompanyProfileSection lang={lang} />
 
           <ServicesSection
             lang={lang}

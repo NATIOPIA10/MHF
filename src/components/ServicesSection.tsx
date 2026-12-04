@@ -16,28 +16,28 @@ export function ServicesSection({lang, onSelectService}: ServicesSectionProps) {
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
         <div className="lg:sticky lg:top-24 lg:col-span-4 lg:self-start">
           <p className="text-xs font-medium tracking-wide text-[#A16207] dark:text-[#FACC15]">
-            {lang === 'en' ? 'Scope of Trades' : 'የአገልግሎት ዘርፎች'}
+            {lang === 'en' ? 'Services Offered · 01–06' : 'የሚሰጡ አገልግሎቶች · 01–06'}
           </p>
           <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#141413] sm:text-4xl [text-wrap:balance] dark:text-white">
             {lang === 'en'
-              ? 'Complete turnkey finishing under one roof.'
-              : 'ሁሉም የቤት ፊኒሺንግ ስራዎች በአንድ ቦታ።'}
+              ? 'Building, interior & exterior finishing under one roof.'
+              : 'የህንፃ፣ የውስጥ እና የውጭ ፊኒሺንግ ሥራዎች በአንድ ቦታ።'}
           </h2>
           <p className="mt-4 text-sm leading-relaxed text-stone-600 sm:text-base dark:text-stone-300">
             {lang === 'en'
-              ? 'From first-fix electrical and plumbing conduits to final decorative paint and fitted walnut cabinetry, our in-house crew coordinates every trade on one schedule.'
-              : 'ከኤሌክትሪክና ቧንቧ ዝርጋታ ጀምሮ እስከ ዘመናዊ የጂፕሰም ጣሪያ፣ ሴራሚክ፣ ቀለም እና የፈርኒቸር ስራዎች ድረስ በባለሙያ ቡድናችን በጥራት ይከናወናሉ።'}
+              ? 'From aluminum & metal works, Turkish and Italian decorative paints, and gypsum cornices to full electrical, plumbing, and ceramic/granite/parquet tiling.'
+              : 'ከአልሙኒየምና ብረታ ብረት ሥራዎች፣ የቱርክና የጣሊያን ዲኮሬቲቭ ቀለሞች እና የጂፕሰም ኮርኒሶች ጀምሮ እስከ ሙሉ ኤሌክትሪክ፣ ቧንቧ እና ሴራሚክ/ግራናይት/ፓርኬ ንጣፍ ድረስ።'}
           </p>
 
-          {/* Owner / Founder Leadership Portrait */}
+          {/* General Manager Portrait */}
           <figure className="mt-7 overflow-hidden rounded-2xl border border-stone-900/10 bg-white/65 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]">
             <div className="relative aspect-[4/4.2] w-full overflow-hidden bg-stone-200 dark:bg-stone-900">
               <img
                 src="/assets/aistudio/photo_2026-12-03_13-17-24_25cb5e1e.jpg"
                 alt={
                   lang === 'en'
-                    ? 'Founder and Owner of Modern Home Finishing on site in Addis Ababa'
-                    : 'የሞደርን ሆም ፊኒሺንግ ባለቤት እና መስራች በስራ ቦታ ላይ'
+                    ? 'Engineer Tilahun Geremew, General Manager of Modern Home Finishing'
+                    : 'ኢንጂነር ጥላሁን ገረመው፣ የሞደርን ሆም ፊኒሺንግ ዋና ስራ አስኪያጅ'
                 }
                 referrerPolicy="no-referrer"
                 className="h-full w-full object-cover object-top"
@@ -46,14 +46,16 @@ export function ServicesSection({lang, onSelectService}: ServicesSectionProps) {
             </div>
             <figcaption className="p-4 sm:p-5">
               <p className="text-xs font-semibold text-[#A16207] dark:text-[#FACC15]">
-                {lang === 'en' ? 'Founder & Owner' : 'መስራች እና ባለቤት'}
+                {lang === 'en' ? 'General Manager' : 'ዋና ስራ አስኪያጅ'}
                 <span aria-hidden="true"> · </span>
-                <span className="text-stone-500 dark:text-stone-400">Modern Home Finishing</span>
+                <span className="text-stone-600 dark:text-stone-300">
+                  {lang === 'en' ? 'Engineer Tilahun Geremew' : 'ኢንጂነር ጥላሁን ገረመው'}
+                </span>
               </p>
               <p className="mt-1 text-sm font-medium leading-snug text-[#141413] dark:text-stone-100">
                 {lang === 'en'
-                  ? 'Hands-on site supervision from initial structural measurement to final interior handover.'
-                  : 'ከመጀመሪያው ልኬት እስከ መጨረሻው የቤት ርክክብ ድረስ በስራ ቦታ ቀጥተኛ ክትትል እና የጥራት ቁጥጥር።'}
+                  ? '18+ years of construction & finishing leadership under Tilahun Building Contractor (Est. 2010 E.C.).'
+                  : 'ከ18 ዓመት በላይ የግንባታ እና የፊኒሺንግ አመራር ልምድ በጥላሁን የህንፃ ስራ ተቋራጭ (የተመሰረተው 2010 ዓ.ም.)።'}
               </p>
             </figcaption>
           </figure>

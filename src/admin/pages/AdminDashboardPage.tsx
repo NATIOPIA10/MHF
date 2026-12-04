@@ -141,7 +141,7 @@ export default function AdminDashboardPage() {
                 {adminLang === 'en' ? 'Inquiries per Week' : 'ሳምንታዊ ጥያቄዎች'}
               </h2>
               <p className="text-xs text-stone-500 dark:text-stone-400">
-                Last 6 weekly buckets
+                Recent inquiry activity
               </p>
             </div>
           </div>
@@ -158,7 +158,7 @@ export default function AdminDashboardPage() {
                 return (
                   <line
                     key={ratio}
-                    x1={24}
+                    x1={20}
                     x2={348}
                     y1={y}
                     y2={y}
@@ -169,14 +169,15 @@ export default function AdminDashboardPage() {
                 );
               })}
 
-              {(summary?.weeklyInquiries ?? []).map((pt, idx) => {
-                const barWidth = 34;
-                const gap = 18;
-                const x = 36 + idx * (barWidth + gap);
+              {(summary?.weeklyInquiries ?? []).map((pt, idx, arr) => {
+                const count = Math.max(1, arr.length);
+                const slot = 320 / count;
+                const barWidth = Math.min(34, Math.max(20, Math.floor(slot * 0.62)));
+                const x = 24 + idx * slot + (slot - barWidth) / 2;
                 const height = Math.max(4, Math.round((pt.count / maxWeekly) * 120));
                 const y = 150 - height;
                 return (
-                  <g key={pt.label}>
+                  <g key={`${pt.label}-${idx}`}>
                     <rect
                       x={x}
                       y={y}

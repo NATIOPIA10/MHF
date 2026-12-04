@@ -26,7 +26,6 @@ import {
   X,
 } from 'lucide-react';
 import {AnimatePresence, motion, useReducedMotion} from 'motion/react';
-import {isPhpApiEnabled} from '../admin/api/mockApi';
 import {useAppContext} from '../context/AppContext';
 import {
   FINISH_LEVEL_LABELS,
@@ -56,7 +55,7 @@ function getFocusableElements(container: HTMLElement): HTMLElement[] {
 
 export function PropertyDetailPage() {
   const {id} = useParams<{id: string}>();
-  const {lang, requestQuote, publicData, isLoadingPublicData} = useAppContext();
+  const {lang, requestQuote, publicData, isLoadingPublicData, isPhpBackend} = useAppContext();
   const navigate = useNavigate();
   const prefersReducedMotion = useReducedMotion();
 
@@ -73,7 +72,7 @@ export function PropertyDetailPage() {
 
   useEffect(() => {
     setFetchedProperty(null);
-    if (!id || !isPhpApiEnabled || isLoadingPublicData || contextProperty) {
+    if (!id || !isPhpBackend || isLoadingPublicData || contextProperty) {
       setIsFetchingSingle(false);
       return;
     }
@@ -90,7 +89,7 @@ export function PropertyDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [id, isLoadingPublicData, contextProperty]);
+  }, [id, isPhpBackend, isLoadingPublicData, contextProperty]);
 
   const property = contextProperty ?? fetchedProperty;
 
@@ -249,7 +248,26 @@ export function PropertyDetailPage() {
         ? `Inquiry about property "${title}" (ID: ${property.id}), listed at ${formattedPrice}. Please confirm availability and arrange a viewing.`
         : `ስለ "${title}" (መለያ: ${property.id})፣ ዋጋ ${formattedPrice} ጥያቄ። እባክዎ መገኘቱን ያረጋግጡልኝ እና የጉብኝት ቀጠሮ ያስይዙልኝ።`;
 
+    const mappedPropertyType =
+      property.type === 'villa' || property.type === 'townhouse'
+        ? 'Villa'
+        : property.type === 'apartment' || property.type === 'condominium'
+          ? 'Apartment'
+          : property.type === 'land'
+            ? 'Land'
+            : 'Commercial';
+    const areaVal =
+      property.areaSqm > 0
+        ? String(property.areaSqm)
+        : property.plotSqm
+          ? String(property.plotSqm)
+          : undefined;
+
     requestQuote({
+      inquiryType: 'property',
+      propertyId: property.id,
+      propertyType: mappedPropertyType,
+      areaSqm: areaVal,
       service: property.finishedByMHF ? 'Full Turnkey Finishing' : undefined,
       message,
     });
@@ -283,7 +301,7 @@ export function PropertyDetailPage() {
   };
 
   // Loading state while fetching live property data
-  if (!property && isPhpApiEnabled && (isLoadingPublicData || isFetchingSingle)) {
+  if (!property && isPhpBackend && (isLoadingPublicData || isFetchingSingle)) {
     return (
       <main className="min-h-[calc(100dvh-10rem)] w-full bg-[#FAF9F6]/65 px-4 py-10 sm:px-8 sm:py-14 lg:px-12 xl:px-16 2xl:px-20 dark:bg-[#0B0B0A]/70">
         <div
@@ -371,7 +389,7 @@ export function PropertyDetailPage() {
     {
       icon: Maximize2,
       label: lang === 'en' ? 'Built Area' : 'የግንባታ ስፋት',
-      value: `${property.areaSqm} m²`,
+      value: property.areaSqm > 0 ? `${property.areaSqm} m²` : '—',
     },
     {
       icon: Ruler,
@@ -396,7 +414,7 @@ export function PropertyDetailPage() {
     {
       icon: Calendar,
       label: lang === 'en' ? 'Year Built' : 'የተሰራበት ዓ.ም',
-      value: String(property.yearBuilt),
+      value: property.type !== 'land' && property.yearBuilt > 0 ? String(property.yearBuilt) : '—',
     },
     {
       icon: Sparkles,
@@ -514,9 +532,11 @@ export function PropertyDetailPage() {
 
               {/* Counter + Fullscreen Lightbox Trigger */}
               <div className="absolute right-3 bottom-3 flex items-center gap-2">
-                <span className="rounded-md bg-black/65 px-2.5 py-1 text-xs font-medium text-white tabular-nums backdrop-blur-md">
-                  {activeImageIndex + 1} / {totalImages}
-                </span>
+                {totalImages > 0 && (
+                  <span className="rounded-md bg-black/65 px-2.5 py-1 text-xs font-medium text-white tabular-nums backdrop-blur-md">
+                    {activeImageIndex + 1} / {totalImages}
+                  </span>
+                )}
                 <button
                   ref={expandTriggerRef}
                   type="button"
@@ -608,9 +628,11 @@ export function PropertyDetailPage() {
               )}
             </div>
 
-            <p className="mt-5 text-sm leading-relaxed text-stone-700 sm:text-base dark:text-stone-300">
-              {description}
-            </p>
+            {description && (
+              <p className="mt-5 text-sm leading-relaxed text-stone-700 sm:text-base dark:text-stone-300">
+                {description}
+              </p>
+            )}
           </section>
 
           {/* Key Facts Grid */}
@@ -640,25 +662,27 @@ export function PropertyDetailPage() {
           </section>
 
           {/* Features List */}
-          <section className="rounded-2xl border border-stone-900/10 bg-white/70 p-6 backdrop-blur-md sm:p-8 dark:border-white/10 dark:bg-white/[0.04]">
-            <h2 className="font-display text-xl font-semibold text-[#141413] dark:text-white">
-              {lang === 'en' ? 'Property Features' : 'የቤቱ ልዩ መገለጫዎች'}
-            </h2>
-            <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {featuresList.map((feature) => (
-                <li
-                  key={feature}
-                  className="flex items-start gap-2.5 rounded-xl border border-stone-900/10 bg-white/75 px-4 py-3 text-sm font-medium text-[#141413] dark:border-white/10 dark:bg-white/[0.03] dark:text-stone-200"
-                >
-                  <CheckCircle2
-                    className="mt-0.5 h-4 w-4 shrink-0 text-[#CA8A04] dark:text-[#FACC15]"
-                    aria-hidden="true"
-                  />
-                  <span>{feature}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
+          {featuresList.length > 0 && (
+            <section className="rounded-2xl border border-stone-900/10 bg-white/70 p-6 backdrop-blur-md sm:p-8 dark:border-white/10 dark:bg-white/[0.04]">
+              <h2 className="font-display text-xl font-semibold text-[#141413] dark:text-white">
+                {lang === 'en' ? 'Property Features' : 'የቤቱ ልዩ መገለጫዎች'}
+              </h2>
+              <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {featuresList.map((feature) => (
+                  <li
+                    key={feature}
+                    className="flex items-start gap-2.5 rounded-xl border border-stone-900/10 bg-white/75 px-4 py-3 text-sm font-medium text-[#141413] dark:border-white/10 dark:bg-white/[0.03] dark:text-stone-200"
+                  >
+                    <CheckCircle2
+                      className="mt-0.5 h-4 w-4 shrink-0 text-[#CA8A04] dark:text-[#FACC15]"
+                      aria-hidden="true"
+                    />
+                    <span>{feature}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {/* Location + Open in Google Maps link */}
           <section className="rounded-2xl border border-stone-900/10 bg-white/70 p-6 backdrop-blur-md sm:p-8 dark:border-white/10 dark:bg-white/[0.04]">
@@ -816,7 +840,10 @@ export function PropertyDetailPage() {
                       {itemTitle}
                     </h3>
                     <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-                      {item.location.area}, {item.location.city} · {item.areaSqm} m²
+                      {(() => {
+                        const itemSqm = item.areaSqm > 0 ? item.areaSqm : (item.plotSqm ?? 0);
+                        return `${item.location.area}, ${item.location.city}${itemSqm > 0 ? ` · ${itemSqm} m²` : ''}`;
+                      })()}
                     </p>
                   </div>
                 </Link>

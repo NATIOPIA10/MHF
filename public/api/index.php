@@ -25,13 +25,28 @@ if ($method === 'OPTIONS') {
 startApiSession();
 
 // Resolve route from ?route=... (works on Apache, Nginx, and Laragon without rewrite) or PATH_INFO
-$rawRoute = (string) ($_GET['route'] ?? ($_SERVER['PATH_INFO'] ?? ''));
+$rawRoute = '';
+if (isset($_GET['route']) && is_string($_GET['route'])) {
+    $rawRoute = $_GET['route'];
+} elseif (!empty($_SERVER['REQUEST_URI'])) {
+    $queryStr = (string) (parse_url((string) $_SERVER['REQUEST_URI'], PHP_URL_QUERY) ?? '');
+    if ($queryStr !== '') {
+        parse_str($queryStr, $queryParams);
+        if (isset($queryParams['route']) && is_string($queryParams['route'])) {
+            $rawRoute = $queryParams['route'];
+        }
+    }
+}
+if ($rawRoute === '' && isset($_SERVER['PATH_INFO']) && is_string($_SERVER['PATH_INFO'])) {
+    $rawRoute = $_SERVER['PATH_INFO'];
+}
 if ($rawRoute === '' && isset($_SERVER['REQUEST_URI'])) {
     $uriPath = (string) parse_url((string) $_SERVER['REQUEST_URI'], PHP_URL_PATH);
     $scriptDir = rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? ''))), '/');
     if ($scriptDir !== '' && str_starts_with($uriPath, $scriptDir)) {
         $rawRoute = substr($uriPath, strlen($scriptDir));
     }
+    $rawRoute = (string) preg_replace('#^/?index\.php(?:/|$)#', '/', $rawRoute);
 }
 
 $cleanRoute = trim($rawRoute, '/');

@@ -3,7 +3,6 @@ import {Link, NavLink, Outlet, useLocation, useNavigate} from 'react-router-dom'
 import {
   AlertTriangle,
   Boxes,
-  Building2,
   ClipboardList,
   DollarSign,
   ExternalLink,
@@ -26,6 +25,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import {BrandLogoMark} from '../../components/Navbar';
 import {useAppContext} from '../../context/AppContext';
 import {useAdminAuth} from '../context/AdminAuthContext';
 import type {Permission} from '../types';
@@ -122,6 +122,7 @@ export function AdminLayout() {
   const {theme, toggleTheme} = useAppContext();
   const {
     user,
+    isPhpBackend,
     adminLang,
     setAdminLang,
     can,
@@ -161,8 +162,8 @@ export function AdminLayout() {
           onClick={() => isMobile && setMobileMenuOpen(false)}
           className="flex items-center gap-2.5 overflow-hidden"
         >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#CA8A04] text-white dark:bg-[#FACC15] dark:text-stone-950">
-            <Building2 className="h-4 w-4" />
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-stone-200 bg-[#FAF9F6] dark:border-stone-800 dark:bg-stone-900">
+            <BrandLogoMark className="h-6 w-6 shrink-0" />
           </div>
           {(!collapsed || isMobile) && (
             <div className="min-w-0">
@@ -304,16 +305,18 @@ export function AdminLayout() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Persistent Demo Mode Banner */}
-        <div
-          role="note"
-          className="flex items-center justify-center gap-2 border-b border-amber-300/70 bg-amber-50 px-3 py-1.5 text-center text-[11px] font-medium text-amber-950 dark:border-amber-800/50 dark:bg-amber-950/50 dark:text-amber-200"
-        >
-          <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
-          <span>
-            Demo mode: data is stored in this browser only. Not secure — authentication & validation will move to PHP/MySQL.
-          </span>
-        </div>
+        {/* Persistent Demo Mode Banner (only shown in browser prototype mode) */}
+        {!isPhpBackend && (
+          <div
+            role="note"
+            className="flex items-center justify-center gap-2 border-b border-amber-300/70 bg-amber-50 px-3 py-1.5 text-center text-[11px] font-medium text-amber-950 dark:border-amber-800/50 dark:bg-amber-950/50 dark:text-amber-200"
+          >
+            <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
+            <span>
+              Demo mode: data is stored in this browser only. Connect PHP + MySQL for live database storage.
+            </span>
+          </div>
+        )}
 
         {/* Topbar */}
         <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-stone-200 bg-white/90 px-4 py-3 backdrop-blur-md sm:px-6 dark:border-stone-800 dark:bg-stone-950/90">

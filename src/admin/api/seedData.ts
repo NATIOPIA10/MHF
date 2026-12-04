@@ -811,7 +811,7 @@ export function createSeedDatabase(): AdminDatabase {
 
   const settings: SiteSettings = {
     phone: BRAND_INFO.phoneDisplay,
-    email: 'info@mhf-demo.local',
+    email: BRAND_INFO.email,
     address: {
       en: BRAND_INFO.officeAddressEn,
       am: BRAND_INFO.officeAddressAm,
@@ -825,8 +825,8 @@ export function createSeedDatabase(): AdminDatabase {
       am: 'ሞደርን ሆም ፊኒሺንግ',
     },
     heroSubtitle: {
-      en: 'We bring your dream spaces to life with stylish designs, quality work, and lasting beauty.',
-      am: 'የህልም ቦታዎን በዘመናዊ ዲዛይን፣ በጥራት ስራ እና ዘላቂ ውበት ወደ እውነት እንቀይራለን።',
+      en: 'Building, Interior & Exterior Finishing Works',
+      am: 'የህንፃ፣ የውስጥ እና የውጭ ፊኒሺንግ ሥራዎች',
     },
     socialLinks: SOCIAL_LINKS.map((s) => ({
       id: s.id,
@@ -835,39 +835,34 @@ export function createSeedDatabase(): AdminDatabase {
     })),
     companyProfile: {
       story: {
-        en: 'Founded in Addis Ababa, Modern Home Finishing delivers end-to-end architectural interior finishing across residential villas, apartments, and commercial studios.',
-        am: 'በአዲስ አበባ የተመሰረተው ሞደርን ሆም ፊኒሺንግ ለመኖሪያ ቤቶች፣ አፓርትመንቶች እና የንግድ ቦታዎች ሙሉ የውስጥ ፊኒሺንግ አገልግሎት ይሰጣል።',
+        en: 'Established in 2010 E.C., Modern Home Finishing (Tilahun Building Contractor) specializes in building finishing, interior design, and decoration across apartments, villas, G+3 to G+5 developments, and commercial buildings.',
+        am: 'በ2010 ዓ.ም. የተመሰረተው ሞደርን ሆም ፊኒሺንግ (ጥላሁን የህንፃ ስራ ተቋራጭ) በህንፃ ማጠናቀቂያ፣ የውስጥ ዲዛይን እና ማስዋብ ሥራዎች ለአፓርትመንቶች፣ ቪላዎች እና G+3 እስከ G+5 ህንፃዎች አገልግሎት ይሰጣል።',
       },
       mission: {
-        en: 'Deliver durable, laser-precise interior finishing on transparent timelines and verified material grades.',
-        am: 'በግልጽ የጊዜ ሰሌዳ እና በተረጋገጠ የማቴሪያል ጥራት ዘላቂ የውስጥ ፊኒሺንግ ስራ ማቅረብ።',
+        en: 'To provide our clients with modern, reliable, and high-quality finishing services at an affordable price.',
+        am: 'ለደንበኞቻችን ዘመናዊ፣ አስተማማኝ እና ከፍተኛ ጥራት ያለው የማጠናቀቂያ አገልግሎት በተመጣጣኝ ዋጋ ማቅረብ።',
       },
       vision: {
-        en: 'Be Addis Ababa’s most trusted turnkey finishing and building material partner.',
-        am: 'በአዲስ አበባ እጅግ ታማኝ የሆነ የፊኒሺንግ እና የግንባታ ቁሳቁስ አጋር መሆን።',
+        en: 'To become a leading and highly-regarded institution in Ethiopia and East Africa, recognized for excellence and quality in building finishing and interior design works.',
+        am: 'በህንፃ ማጠናቀቂያ እና የውስጥ ዲዛይን ሥራዎች በላቀ ጥራትና ብቃት የሚታወቅ፣ በኢትዮጵያና በምስራቅ አፍሪካ ግንባር ቀደም ተቋም መሆን።',
       },
-      yearsExperience: 8,
+      yearsExperience: 18,
       stats: [
-        {id: 'st-1', value: '29.6K', label: {en: 'TikTok Followers', am: 'የቲክቶክ ተከታዮች'}},
-        {id: 'st-2', value: '180.5K', label: {en: 'Video Likes', am: 'የቪዲዮ ተወዳጅነት'}},
-        {id: 'st-3', value: '120+', label: {en: 'Completed Suites', am: 'የተጠናቀቁ ቤቶች'}},
+        {id: 'st-1', value: '2010 E.C.', label: {en: 'Established', am: 'የተመሰረተበት'}},
+        {id: 'st-2', value: '18+ Yrs', label: {en: 'Leadership Experience', am: 'የአመራር ልምድ'}},
+        {id: 'st-3', value: 'G+3–G+5', label: {en: 'Buildings & Villas', am: 'ህንፃዎች እና ቪላዎች'}},
       ],
       team: [
         {
           id: 'tm-1',
-          name: {en: 'Abebe Tadesse', am: 'አበበ ታደሰ'},
-          role: {en: 'Founder & Lead Supervisor', am: 'መስራች እና ዋና ተቆጣጣሪ'},
-        },
-        {
-          id: 'tm-2',
-          name: {en: 'Hanna Bekele', am: 'ሐና በቀለ'},
-          role: {en: 'Interior Coordination & Materials', am: 'የውስጥ ዲዛይን እና ቁሳቁስ አስተባባሪ'},
+          name: {en: 'Engineer Tilahun Geremew', am: 'ኢንጂነር ጥላሁን ገረመው'},
+          role: {en: 'General Manager', am: 'ዋና ስራ አስኪያጅ'},
         },
       ],
     },
     notifications: {
-      alertRecipientEmail: 'alerts@mhf-demo.local',
-      fromMailboxName: 'Modern Home Finishing Inquiries',
+      alertRecipientEmail: BRAND_INFO.email,
+      fromMailboxName: 'Modern Home Finishing — Tilahun Building Contractor',
     },
     updatedAt: NOW_ISO,
   };

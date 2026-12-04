@@ -9,6 +9,7 @@ import {
   Info,
   MapPin,
   Maximize2,
+  Phone,
   Search,
   SlidersHorizontal,
 } from 'lucide-react';
@@ -211,8 +212,11 @@ export function PropertiesPage() {
           return a.priceETB - b.priceETB;
         case 'price-desc':
           return b.priceETB - a.priceETB;
-        case 'area-desc':
-          return b.areaSqm - a.areaSqm;
+        case 'area-desc': {
+          const bSqm = b.areaSqm > 0 ? b.areaSqm : (b.plotSqm ?? 0);
+          const aSqm = a.areaSqm > 0 ? a.areaSqm : (a.plotSqm ?? 0);
+          return bSqm - aSqm;
+        }
       }
     });
   }, [
@@ -304,8 +308,8 @@ export function PropertiesPage() {
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder={
                   lang === 'en'
-                    ? 'Search title, area (e.g. Bole, CMC), or feature...'
-                    : 'ርዕስ፣ አካባቢ (ለምሳሌ ቦሌ፣ ሲኤምሲ) ወይም ዝርዝር ይፈልጉ...'
+                    ? 'Search title, area (e.g. Lebu, Bole, CMC), or feature...'
+                    : 'ርዕስ፣ አካባቢ (ለምሳሌ ለቡ፣ ቦሌ፣ ሲኤምሲ) ወይም ዝርዝር ይፈልጉ...'
                 }
                 className="min-h-[44px] w-full rounded-xl border border-stone-900/15 bg-white/75 py-2.5 pr-4 pl-10 text-base text-[#141413] backdrop-blur-md outline-none transition-colors placeholder:text-stone-400 focus:border-[#141413] sm:text-sm dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-stone-500 dark:focus:border-[#FACC15]"
               />
@@ -539,6 +543,39 @@ export function PropertiesPage() {
             </div>
           ))}
         </div>
+      ) : properties.length === 0 ? (
+        <div className="mt-10 flex flex-col items-center justify-center rounded-2xl border border-stone-900/10 bg-white/60 px-6 py-16 text-center backdrop-blur-md dark:border-white/10 dark:bg-white/[0.03]">
+          <Building2 className="h-9 w-9 text-[#CA8A04] dark:text-[#FACC15]" />
+          <h2 className="mt-3 font-display text-xl font-semibold text-[#141413] dark:text-white">
+            {lang === 'en'
+              ? 'No properties currently listed'
+              : 'በአሁኑ ጊዜ የተዘረዘሩ ቤቶች የሉም'}
+          </h2>
+          <p className="mt-1.5 max-w-md text-xs leading-relaxed text-stone-600 dark:text-stone-300">
+            {lang === 'en'
+              ? 'New houses, apartments, and villas for sale will appear here as soon as they are published. Looking to buy or finish a property in Addis Ababa? Reach our team directly.'
+              : 'አዳዲስ የሚሸጡ ቤቶች፣ አፓርትመንቶች እና ቪላዎች ሲለቀቁ እዚህ ይታያሉ። በአዲስ አበባ ቤት መግዛት ወይም ማጠናቀቅ ከፈለጉ በቀጥታ ያግኙን።'}
+          </p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <a
+              href={`tel:${publicData.brand.phoneRaw}`}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#141413] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-stone-800 dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+            >
+              <Phone className="h-4 w-4" aria-hidden="true" />
+              <span className="tabular-nums">
+                {lang === 'en'
+                  ? `Call ${publicData.brand.phoneDisplay}`
+                  : `ይደውሉ ${publicData.brand.phoneDisplay}`}
+              </span>
+            </a>
+            <Link
+              to="/#contact"
+              className="inline-flex min-h-[44px] items-center rounded-lg border border-stone-900/20 bg-white px-5 py-2.5 text-xs font-semibold text-[#141413] transition-colors hover:border-[#CA8A04] dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15]"
+            >
+              {lang === 'en' ? 'Request Consultation' : 'ምክክር ይጠይቁ'}
+            </Link>
+          </div>
+        </div>
       ) : filteredProperties.length === 0 ? (
         <div className="mt-10 flex flex-col items-center justify-center rounded-2xl border border-stone-900/10 bg-white/60 px-6 py-16 text-center backdrop-blur-md dark:border-white/10 dark:bg-white/[0.03]">
           <SlidersHorizontal className="h-9 w-9 text-[#CA8A04] dark:text-[#FACC15]" />
@@ -552,13 +589,24 @@ export function PropertiesPage() {
               ? 'Try widening your price range, switching property status to All, or clearing active filters.'
               : 'የዋጋ ገደቡን ያስፉ፣ ሁኔታውን ወደ ሁሉም ይቀይሩ ወይም ማጣሪያዎችን ያጽዱ።'}
           </p>
-          <button
-            type="button"
-            onClick={handleClearFilters}
-            className="mt-5 inline-flex min-h-[44px] items-center rounded-lg bg-[#141413] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-stone-800 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
-          >
-            {lang === 'en' ? 'Clear filters' : 'ማጣሪያዎችን አጽዳ'}
-          </button>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={handleClearFilters}
+              className="inline-flex min-h-[44px] items-center rounded-lg bg-[#141413] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-stone-800 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+            >
+              {lang === 'en' ? 'Clear filters' : 'ማጣሪያዎችን አጽዳ'}
+            </button>
+            {statusFilter !== 'all' && (
+              <button
+                type="button"
+                onClick={() => setStatusFilter('all')}
+                className="inline-flex min-h-[44px] items-center rounded-lg border border-stone-900/20 bg-white px-5 py-2.5 text-xs font-semibold text-[#141413] transition-colors hover:border-[#CA8A04] cursor-pointer dark:border-white/20 dark:bg-white/[0.06] dark:text-white"
+              >
+                {lang === 'en' ? 'Show all statuses' : 'ሁሉንም ሁኔታዎች አሳይ'}
+              </button>
+            )}
+          </div>
         </div>
       ) : (
         <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -722,7 +770,13 @@ export function PropertiesPage() {
                             className="h-3.5 w-3.5 text-[#CA8A04] dark:text-[#FACC15]"
                             aria-hidden="true"
                           />
-                          <span>{property.areaSqm} m²</span>
+                          <span>
+                            {(() => {
+                              const displaySqm =
+                                property.areaSqm > 0 ? property.areaSqm : (property.plotSqm ?? 0);
+                              return displaySqm > 0 ? `${displaySqm} m²` : '—';
+                            })()}
+                          </span>
                         </span>
                       </div>
 

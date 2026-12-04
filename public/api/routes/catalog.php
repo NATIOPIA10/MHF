@@ -19,20 +19,90 @@ function resolveMediaId(PDO $pdo, ?string $pathOrUrl, int $userId): ?int
         return null;
     }
 
-    $stmt = $pdo->prepare('SELECT id FROM media WHERE stored_name = :name AND deleted_at IS NULL LIMIT 1');
-    $stmt->execute([':name' => substr($clean, 0, 191)]);
+    $mimeType = 'image/jpeg';
+    $sizeBytes = 0;
+    $width = null;
+    $height = null;
+    $orig = 'image.jpg';
+    $stored = $clean;
+
+    if (preg_match('#^data:image/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=\r\n]+)$#i', $clean, $matches)) {
+        $binary = base64_decode(str_replace(["\r", "\n"], '', $matches[2]), true);
+        if ($binary === false || $binary === '' || strlen($binary) > 8 * 1024 * 1024) {
+            throw new RuntimeException('Uploaded image is invalid or exceeds the 8 MB limit.');
+        }
+
+        $imgInfo = @getimagesizefromstring($binary);
+        if (!is_array($imgInfo) || !in_array($imgInfo[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
+            throw new RuntimeException('Uploaded image must be a valid JPG, PNG, or WebP file.');
+        }
+
+        [$ext, $mimeType] = match ($imgInfo[2]) {
+            IMAGETYPE_PNG  => ['png', 'image/png'],
+            IMAGETYPE_WEBP => ['webp', 'image/webp'],
+            default        => ['jpg', 'image/jpeg'],
+        };
+        $width = (int) $imgInfo[0];
+        $height = (int) $imgInfo[1];
+        $sizeBytes = strlen($binary);
+
+        $uploadDir = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'uploads';
+        if (!is_dir($uploadDir) && !@mkdir($uploadDir, 0755, true) && !is_dir($uploadDir)) {
+            throw new RuntimeException('Unable to create server uploads directory.');
+        }
+
+        $htaccessPath = $uploadDir . DIRECTORY_SEPARATOR . '.htaccess';
+        if (!is_file($htaccessPath)) {
+            @file_put_contents(
+                $htaccessPath,
+                "Options -Indexes\n<FilesMatch \"\\.(php|phtml|php\\d|phar|cgi|pl|py|sh)$\">\n  Require all denied\n</FilesMatch>\n"
+            );
+        }
+
+        $hash = hash('sha256', $binary);
+        $filename = 'mhf_' . substr($hash, 0, 32) . '.' . $ext;
+        $destPath = $uploadDir . DIRECTORY_SEPARATOR . $filename;
+        if (!is_file($destPath)) {
+            if (@file_put_contents($destPath, $binary) === false) {
+                throw new RuntimeException('Unable to write uploaded image file to disk.');
+            }
+        }
+
+        $stored = '/uploads/' . $filename;
+        $orig = $filename;
+    } else {
+        if (str_starts_with(strtolower($clean), 'data:') || !isSafeLinkUrl($clean, false)) {
+            throw new RuntimeException('Image path must be a valid upload or safe URL.');
+        }
+        if (strlen($clean) > 191) {
+            throw new RuntimeException('External image URL exceeds maximum length (191 characters).');
+        }
+        $orig = substr(basename((string) parse_url($clean, PHP_URL_PATH)) ?: 'image.jpg', 0, 255);
+    }
+
+    $stmt = $pdo->prepare('SELECT id, deleted_at FROM media WHERE stored_name = :name LIMIT 1');
+    $stmt->execute([':name' => $stored]);
     $existing = $stmt->fetch();
     if ($existing) {
+        if ($existing['deleted_at'] !== null) {
+            $pdo->prepare('UPDATE media SET deleted_at = NULL WHERE id = :id')->execute([':id' => (int) $existing['id']]);
+        }
         return (int) $existing['id'];
     }
 
-    $stored = substr($clean, 0, 191);
-    $orig = substr(basename($clean) ?: 'image.jpg', 0, 255);
     $ins = $pdo->prepare(
-        'INSERT INTO media (original_name, stored_name, mime_type, size_bytes, uploaded_by) '
-        . 'VALUES (:orig, :stored, "image/jpeg", 0, :uid)'
+        'INSERT INTO media (original_name, stored_name, mime_type, size_bytes, width, height, uploaded_by) '
+        . 'VALUES (:orig, :stored, :mime, :sz, :w, :h, :uid)'
     );
-    $ins->execute([':orig' => $orig, ':stored' => $stored, ':uid' => $userId]);
+    $ins->execute([
+        ':orig'   => $orig,
+        ':stored' => $stored,
+        ':mime'   => $mimeType,
+        ':sz'     => $sizeBytes,
+        ':w'      => $width,
+        ':h'      => $height,
+        ':uid'    => $userId,
+    ]);
     return (int) $pdo->lastInsertId();
 }
 
@@ -97,7 +167,7 @@ function mapPropertyRow(PDO $pdo, array $r): array
     $imgStmt = $pdo->prepare(
         'SELECT m.stored_name FROM property_images pi '
         . 'INNER JOIN media m ON m.id = pi.media_id '
-        . 'WHERE pi.property_id = :pid ORDER BY pi.sort_order ASC, pi.id ASC'
+        . 'WHERE pi.property_id = :pid AND m.deleted_at IS NULL ORDER BY pi.sort_order ASC, pi.id ASC'
     );
     $imgStmt->execute([':pid' => $pid]);
     $images = array_map(static fn (array $i): string => (string) $i['stored_name'], $imgStmt->fetchAll());
@@ -118,7 +188,7 @@ function mapPropertyRow(PDO $pdo, array $r): array
         'plotSqm'         => $r['plot_sqm'] !== null ? (float) $r['plot_sqm'] : null,
         'floors'          => (int) $r['floors'],
         'parking'         => (int) $r['parking'],
-        'yearBuilt'       => (int) ($r['year_built'] ?? 2026),
+        'yearBuilt'       => $r['year_built'] !== null ? (int) $r['year_built'] : 0,
         'finishLevel'     => (string) $r['finish_level'],
         'finishedByMHF'   => ((int) $r['finished_by_mhf']) === 1,
         'features'        => ['en' => $featuresEn, 'am' => $featuresAm],
@@ -961,6 +1031,17 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
 
         if ($method === 'POST' && $idStr === null) {
             $b = readJsonBody();
+            $titleEn = trim((string) ($b['title']['en'] ?? ''));
+            $area = trim((string) ($b['area'] ?? ''));
+            if ($titleEn === '' || $area === '') {
+                apiError(400, 'Property title and neighborhood area are required.');
+            }
+            $propType = in_array($b['type'] ?? '', ['villa', 'apartment', 'condominium', 'townhouse', 'land', 'commercial'], true)
+                ? (string) $b['type']
+                : 'villa';
+            $yearRaw = isset($b['yearBuilt']) && is_numeric($b['yearBuilt']) ? (int) $b['yearBuilt'] : 0;
+            $yearVal = ($yearRaw >= 1900 && $yearRaw <= 2100) ? $yearRaw : null;
+
             $pdo->beginTransaction();
             try {
                 $ins = $pdo->prepare(
@@ -971,23 +1052,23 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
                     . ':fl, :park, :yb, :fin, :mhf, :den, :dam, :feat, :cby, :uby)'
                 );
                 $ins->execute([
-                    ':ten'   => trim((string) ($b['title']['en'] ?? '')),
-                    ':tam'   => trim((string) ($b['title']['am'] ?? '')),
-                    ':type'  => in_array($b['type'] ?? '', ['villa', 'apartment', 'condominium', 'townhouse', 'land', 'commercial'], true) ? $b['type'] : 'villa',
+                    ':ten'   => mb_substr($titleEn, 0, 220, 'UTF-8'),
+                    ':tam'   => mb_substr(trim((string) ($b['title']['am'] ?? '')), 0, 220, 'UTF-8'),
+                    ':type'  => $propType,
                     ':st'    => in_array($b['status'] ?? '', ['available', 'reserved', 'sold'], true) ? $b['status'] : 'available',
                     ':price' => max(0.0, (float) ($b['priceETB'] ?? 0)),
                     ':neg'   => !empty($b['priceNegotiable']) ? 1 : 0,
-                    ':area'  => trim((string) ($b['area'] ?? '')),
-                    ':city'  => trim((string) ($b['city'] ?? 'Addis Ababa')),
-                    ':aen'   => trim((string) ($b['address']['en'] ?? '')),
-                    ':aam'   => trim((string) ($b['address']['am'] ?? '')),
+                    ':area'  => mb_substr($area, 0, 100, 'UTF-8'),
+                    ':city'  => mb_substr(trim((string) ($b['city'] ?? 'Addis Ababa')) ?: 'Addis Ababa', 0, 80, 'UTF-8'),
+                    ':aen'   => mb_substr(trim((string) ($b['address']['en'] ?? $area)), 0, 255, 'UTF-8'),
+                    ':aam'   => mb_substr(trim((string) ($b['address']['am'] ?? '')), 0, 255, 'UTF-8'),
                     ':bed'   => max(0, (int) ($b['bedrooms'] ?? 0)),
                     ':bath'  => max(0, (int) ($b['bathrooms'] ?? 0)),
                     ':asqm'  => max(0.0, (float) ($b['areaSqm'] ?? 0)),
-                    ':psqm'  => isset($b['plotSqm']) && is_numeric($b['plotSqm']) ? (float) $b['plotSqm'] : null,
-                    ':fl'    => max(1, (int) ($b['floors'] ?? 1)),
+                    ':psqm'  => isset($b['plotSqm']) && is_numeric($b['plotSqm']) && (float) $b['plotSqm'] > 0 ? (float) $b['plotSqm'] : null,
+                    ':fl'    => max(0, (int) ($b['floors'] ?? ($propType === 'land' ? 0 : 1))),
                     ':park'  => max(0, (int) ($b['parking'] ?? 0)),
-                    ':yb'    => (int) ($b['yearBuilt'] ?? 2026),
+                    ':yb'    => $yearVal,
                     ':fin'   => in_array($b['finishLevel'] ?? '', ['basic', 'standard', 'premium'], true) ? $b['finishLevel'] : 'standard',
                     ':mhf'   => !empty($b['finishedByMHF']) ? 1 : 0,
                     ':den'   => trim((string) ($b['description']['en'] ?? '')),
@@ -1001,12 +1082,19 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
                 $featEn = is_array($b['features']['en'] ?? null) ? $b['features']['en'] : [];
                 $featAm = is_array($b['features']['am'] ?? null) ? $b['features']['am'] : [];
                 $fIns = $pdo->prepare('INSERT INTO property_features (property_id, feature_en, feature_am, sort_order) VALUES (:pid, :fen, :fam, :ord)');
-                foreach (array_values($featEn) as $idx => $fen) {
+                $ordIdx = 1;
+                $maxFeat = max(count($featEn), count($featAm));
+                for ($i = 0; $i < $maxFeat; $i++) {
+                    $fen = trim((string) ($featEn[$i] ?? ''));
+                    $fam = trim((string) ($featAm[$i] ?? ''));
+                    if ($fen === '' && $fam === '') {
+                        continue;
+                    }
                     $fIns->execute([
                         ':pid' => $pid,
-                        ':fen' => trim((string) $fen),
-                        ':fam' => isset($featAm[$idx]) ? trim((string) $featAm[$idx]) : null,
-                        ':ord' => $idx + 1,
+                        ':fen' => mb_substr($fen !== '' ? $fen : $fam, 0, 180, 'UTF-8'),
+                        ':fam' => $fam !== '' ? mb_substr($fam, 0, 180, 'UTF-8') : null,
+                        ':ord' => $ordIdx++,
                     ]);
                 }
 
@@ -1024,8 +1112,12 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
                 $rowStmt = $pdo->prepare('SELECT * FROM properties WHERE id = :id LIMIT 1');
                 $rowStmt->execute([':id' => $pid]);
                 apiJson(mapPropertyRow($pdo, $rowStmt->fetch()), 201);
+            } catch (RuntimeException $e) {
+                $pdo->rollBack();
+                apiError(400, $e->getMessage());
             } catch (Throwable $e) {
                 $pdo->rollBack();
+                error_log('Create property error: ' . $e->getMessage());
                 apiError(500, 'Unable to save property.');
             }
         }
@@ -1042,7 +1134,11 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
             logActivity($pdo, $uid, 'update', 'properties', (string) $id, "Set property status to {$st}");
             $row = $pdo->prepare('SELECT * FROM properties WHERE id = :id LIMIT 1');
             $row->execute([':id' => $id]);
-            apiJson(mapPropertyRow($pdo, $row->fetch()));
+            $found = $row->fetch();
+            if (!$found) {
+                apiError(404, 'Property not found.');
+            }
+            apiJson(mapPropertyRow($pdo, $found));
         }
 
         if ($method === 'PATCH' && $sub === null) {
@@ -1051,23 +1147,41 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
             try {
                 $sets = ['updated_by = :uby'];
                 $params = [':uby' => $uid, ':id' => $id];
-                if (isset($b['title']['en'])) { $sets[] = 'title_en = :ten'; $params[':ten'] = trim((string) $b['title']['en']); }
-                if (isset($b['title']['am'])) { $sets[] = 'title_am = :tam'; $params[':tam'] = trim((string) $b['title']['am']); }
+                if (isset($b['title']['en'])) {
+                    $ten = trim((string) $b['title']['en']);
+                    if ($ten === '') {
+                        throw new RuntimeException('Property title (English) cannot be empty.');
+                    }
+                    $sets[] = 'title_en = :ten';
+                    $params[':ten'] = mb_substr($ten, 0, 220, 'UTF-8');
+                }
+                if (isset($b['title']['am'])) { $sets[] = 'title_am = :tam'; $params[':tam'] = mb_substr(trim((string) $b['title']['am']), 0, 220, 'UTF-8'); }
                 if (isset($b['type']) && in_array($b['type'], ['villa', 'apartment', 'condominium', 'townhouse', 'land', 'commercial'], true)) { $sets[] = 'type = :type'; $params[':type'] = $b['type']; }
                 if (isset($b['status']) && in_array($b['status'], ['available', 'reserved', 'sold'], true)) { $sets[] = 'status = :st'; $params[':st'] = $b['status']; }
                 if (isset($b['priceETB'])) { $sets[] = 'price_etb = :price'; $params[':price'] = max(0.0, (float) $b['priceETB']); }
                 if (array_key_exists('priceNegotiable', $b)) { $sets[] = 'price_negotiable = :neg'; $params[':neg'] = !empty($b['priceNegotiable']) ? 1 : 0; }
-                if (isset($b['area'])) { $sets[] = 'area = :area'; $params[':area'] = trim((string) $b['area']); }
-                if (isset($b['city'])) { $sets[] = 'city = :city'; $params[':city'] = trim((string) $b['city']); }
-                if (isset($b['address']['en'])) { $sets[] = 'address_en = :aen'; $params[':aen'] = trim((string) $b['address']['en']); }
-                if (isset($b['address']['am'])) { $sets[] = 'address_am = :aam'; $params[':aam'] = trim((string) $b['address']['am']); }
+                if (isset($b['area'])) {
+                    $areaVal = trim((string) $b['area']);
+                    if ($areaVal === '') {
+                        throw new RuntimeException('Neighborhood area cannot be empty.');
+                    }
+                    $sets[] = 'area = :area';
+                    $params[':area'] = mb_substr($areaVal, 0, 100, 'UTF-8');
+                }
+                if (isset($b['city'])) { $sets[] = 'city = :city'; $params[':city'] = mb_substr(trim((string) $b['city']) ?: 'Addis Ababa', 0, 80, 'UTF-8'); }
+                if (isset($b['address']['en'])) { $sets[] = 'address_en = :aen'; $params[':aen'] = mb_substr(trim((string) $b['address']['en']), 0, 255, 'UTF-8'); }
+                if (isset($b['address']['am'])) { $sets[] = 'address_am = :aam'; $params[':aam'] = mb_substr(trim((string) $b['address']['am']), 0, 255, 'UTF-8'); }
                 if (isset($b['bedrooms'])) { $sets[] = 'bedrooms = :bed'; $params[':bed'] = max(0, (int) $b['bedrooms']); }
                 if (isset($b['bathrooms'])) { $sets[] = 'bathrooms = :bath'; $params[':bath'] = max(0, (int) $b['bathrooms']); }
                 if (isset($b['areaSqm'])) { $sets[] = 'area_sqm = :asqm'; $params[':asqm'] = max(0.0, (float) $b['areaSqm']); }
-                if (array_key_exists('plotSqm', $b)) { $sets[] = 'plot_sqm = :psqm'; $params[':psqm'] = is_numeric($b['plotSqm']) ? (float) $b['plotSqm'] : null; }
-                if (isset($b['floors'])) { $sets[] = 'floors = :fl'; $params[':fl'] = max(1, (int) $b['floors']); }
+                if (array_key_exists('plotSqm', $b)) { $sets[] = 'plot_sqm = :psqm'; $params[':psqm'] = is_numeric($b['plotSqm']) && (float) $b['plotSqm'] > 0 ? (float) $b['plotSqm'] : null; }
+                if (isset($b['floors'])) { $sets[] = 'floors = :fl'; $params[':fl'] = max(0, (int) $b['floors']); }
                 if (isset($b['parking'])) { $sets[] = 'parking = :park'; $params[':park'] = max(0, (int) $b['parking']); }
-                if (isset($b['yearBuilt'])) { $sets[] = 'year_built = :yb'; $params[':yb'] = (int) $b['yearBuilt']; }
+                if (array_key_exists('yearBuilt', $b)) {
+                    $ybRaw = is_numeric($b['yearBuilt']) ? (int) $b['yearBuilt'] : 0;
+                    $sets[] = 'year_built = :yb';
+                    $params[':yb'] = ($ybRaw >= 1900 && $ybRaw <= 2100) ? $ybRaw : null;
+                }
                 if (isset($b['finishLevel']) && in_array($b['finishLevel'], ['basic', 'standard', 'premium'], true)) { $sets[] = 'finish_level = :fin'; $params[':fin'] = $b['finishLevel']; }
                 if (array_key_exists('finishedByMHF', $b)) { $sets[] = 'finished_by_mhf = :mhf'; $params[':mhf'] = !empty($b['finishedByMHF']) ? 1 : 0; }
                 if (isset($b['description']['en'])) { $sets[] = 'description_en = :den'; $params[':den'] = trim((string) $b['description']['en']); }
@@ -1076,12 +1190,25 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
 
                 $pdo->prepare('UPDATE properties SET ' . implode(', ', $sets) . ' WHERE id = :id')->execute($params);
 
-                if (isset($b['features']['en']) && is_array($b['features']['en'])) {
+                if (isset($b['features']) && is_array($b['features'])) {
                     $pdo->prepare('DELETE FROM property_features WHERE property_id = :pid')->execute([':pid' => $id]);
+                    $featEn = is_array($b['features']['en'] ?? null) ? $b['features']['en'] : [];
                     $featAm = is_array($b['features']['am'] ?? null) ? $b['features']['am'] : [];
                     $fIns = $pdo->prepare('INSERT INTO property_features (property_id, feature_en, feature_am, sort_order) VALUES (:pid, :fen, :fam, :ord)');
-                    foreach (array_values($b['features']['en']) as $idx => $fen) {
-                        $fIns->execute([':pid' => $id, ':fen' => trim((string) $fen), ':fam' => $featAm[$idx] ?? null, ':ord' => $idx + 1]);
+                    $ordIdx = 1;
+                    $maxFeat = max(count($featEn), count($featAm));
+                    for ($i = 0; $i < $maxFeat; $i++) {
+                        $fen = trim((string) ($featEn[$i] ?? ''));
+                        $fam = trim((string) ($featAm[$i] ?? ''));
+                        if ($fen === '' && $fam === '') {
+                            continue;
+                        }
+                        $fIns->execute([
+                            ':pid' => $id,
+                            ':fen' => mb_substr($fen !== '' ? $fen : $fam, 0, 180, 'UTF-8'),
+                            ':fam' => $fam !== '' ? mb_substr($fam, 0, 180, 'UTF-8') : null,
+                            ':ord' => $ordIdx++,
+                        ]);
                     }
                 }
 
@@ -1101,8 +1228,12 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
                 $row = $pdo->prepare('SELECT * FROM properties WHERE id = :id LIMIT 1');
                 $row->execute([':id' => $id]);
                 apiJson(mapPropertyRow($pdo, $row->fetch()));
+            } catch (RuntimeException $e) {
+                $pdo->rollBack();
+                apiError(400, $e->getMessage());
             } catch (Throwable $e) {
                 $pdo->rollBack();
+                error_log('Update property error: ' . $e->getMessage());
                 apiError(500, 'Unable to update property.');
             }
         }

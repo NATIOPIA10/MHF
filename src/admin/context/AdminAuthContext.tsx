@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import {adminApi, isPhpApiEnabled} from '../api/mockApi';
+import {adminApi, detectPhpBackend, isPhpBackendActive} from '../api/mockApi';
 import {fetchPhpSessionMe} from '../api/phpApi';
 import {
   getLoginRateLimit,
@@ -25,6 +25,7 @@ const SESSION_KEY = 'mhf_admin_session_v1';
 interface AdminAuthContextValue {
   user: PublicAdminUser | null;
   isAuthenticated: boolean;
+  isPhpBackend: boolean;
   adminLang: 'en' | 'am';
   setAdminLang: (lang: 'en' | 'am') => void;
   rateLimit: LoginRateLimitState;
@@ -60,10 +61,13 @@ function loadStoredSession(): AdminSession | null {
 }
 
 export function AdminAuthProvider({children}: {children: ReactNode}) {
+  const [isPhpBackend, setIsPhpBackend] = useState<boolean>(() => isPhpBackendActive());
   const [session, setSession] = useState<AdminSession | null>(() =>
-    isPhpApiEnabled ? null : loadStoredSession(),
+    import.meta.env.VITE_USE_PHP_API === 'false' ? loadStoredSession() : null,
   );
-  const [authReady, setAuthReady] = useState<boolean>(() => !isPhpApiEnabled);
+  const [authReady, setAuthReady] = useState<boolean>(
+    () => import.meta.env.VITE_USE_PHP_API === 'false',
+  );
   const [adminLang, setAdminLang] = useState<'en' | 'am'>('en');
   const [rateLimit, setRateLimit] = useState<LoginRateLimitState>(getLoginRateLimit);
   const [inactivityWarningOpen, setInactivityWarningOpen] = useState(false);
@@ -72,10 +76,11 @@ export function AdminAuthProvider({children}: {children: ReactNode}) {
   const [stalePricesBadge, setStalePricesBadge] = useState(0);
   const lastActivityRef = useRef<number>(session?.lastActiveAt ?? Date.now());
 
-  const saveSession = useCallback((next: AdminSession | null) => {
+  const saveSession = useCallback((next: AdminSession | null, phpActive?: boolean) => {
     setSession(next);
     if (typeof window === 'undefined') return;
-    if (isPhpApiEnabled) {
+    const usePhp = phpActive ?? isPhpBackendActive();
+    if (usePhp) {
       if (next) {
         lastActivityRef.current = next.lastActiveAt;
       }
@@ -90,24 +95,38 @@ export function AdminAuthProvider({children}: {children: ReactNode}) {
   }, []);
 
   useEffect(() => {
-    if (!isPhpApiEnabled) return;
+    if (import.meta.env.VITE_USE_PHP_API === 'false') return;
     let active = true;
-    void fetchPhpSessionMe()
-      .then((serverUser) => {
+
+    void detectPhpBackend()
+      .then(async (phpActive) => {
         if (!active) return;
-        if (serverUser) {
-          const now = Date.now();
-          saveSession({user: serverUser, issuedAt: now, lastActiveAt: now});
+        setIsPhpBackend(phpActive);
+        if (phpActive) {
+          try {
+            const serverUser = await fetchPhpSessionMe();
+            if (!active) return;
+            if (serverUser) {
+              const now = Date.now();
+              saveSession({user: serverUser, issuedAt: now, lastActiveAt: now}, true);
+            } else {
+              saveSession(null, true);
+            }
+          } catch {
+            if (active) saveSession(null, true);
+          }
         } else {
-          saveSession(null);
+          const local = loadStoredSession();
+          if (local) {
+            lastActivityRef.current = local.lastActiveAt;
+            setSession(local);
+          }
         }
-      })
-      .catch(() => {
-        if (active) saveSession(null);
       })
       .finally(() => {
         if (active) setAuthReady(true);
       });
+
     return () => {
       active = false;
     };
@@ -162,7 +181,7 @@ export function AdminAuthProvider({children}: {children: ReactNode}) {
       if (inactivityWarningOpen) {
         setInactivityWarningOpen(false);
       }
-      if (now - session.lastActiveAt > 15000) {
+      if (!isPhpBackend && now - session.lastActiveAt > 15000) {
         const updated: AdminSession = {...session, lastActiveAt: now};
         window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(updated));
       }
@@ -190,7 +209,7 @@ export function AdminAuthProvider({children}: {children: ReactNode}) {
       events.forEach((evt) => window.removeEventListener(evt, bumpActivity));
       window.clearInterval(interval);
     };
-  }, [inactivityWarningOpen, logout, session]);
+  }, [inactivityWarningOpen, isPhpBackend, logout, session]);
 
   useEffect(() => {
     if (!rateLimit.lockedUntil) return;
@@ -246,7 +265,7 @@ export function AdminAuthProvider({children}: {children: ReactNode}) {
   if (!authReady) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#FAF9F6] text-xs font-semibold text-stone-500 dark:bg-[#0B0B0A] dark:text-stone-400">
-        Verifying session...
+        Verifying database session...
       </div>
     );
   }
@@ -256,6 +275,7 @@ export function AdminAuthProvider({children}: {children: ReactNode}) {
       value={{
         user: session?.user ?? null,
         isAuthenticated: Boolean(session?.user),
+        isPhpBackend,
         adminLang,
         setAdminLang,
         rateLimit,

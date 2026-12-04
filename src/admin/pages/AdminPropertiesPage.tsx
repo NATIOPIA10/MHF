@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useState} from 'react';
 import {ArchiveRestore, Pencil, Plus, Trash2} from 'lucide-react';
+import {useAppContext} from '../../context/AppContext';
 import type {PropertyStatus} from '../../data/propertiesData';
 import {formatPrice} from '../../utils/formatters';
 import {adminApi} from '../api/mockApi';
@@ -17,6 +18,7 @@ import {PropertyFormDrawer} from './PropertyFormDrawer';
 
 export default function AdminPropertiesPage() {
   const {user, refreshBadges} = useAdminAuth();
+  const {refreshPublicData} = useAppContext();
   const {showToast} = useToast();
   const [properties, setProperties] = useState<AdminProperty[]>([]);
   const [loading, setLoading] = useState(true);
@@ -32,10 +34,12 @@ export default function AdminPropertiesPage() {
     setLoading(true);
     try {
       setProperties(await adminApi.properties.list(user, showDeleted));
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to load properties.', 'error');
     } finally {
       setLoading(false);
     }
-  }, [showDeleted, user]);
+  }, [showDeleted, showToast, user]);
 
   useEffect(() => {
     void load();
@@ -43,10 +47,14 @@ export default function AdminPropertiesPage() {
 
   const handleQuickStatus = async (id: string, status: PropertyStatus) => {
     if (!user) return;
-    const updated = await adminApi.properties.quickSetStatus(user, id, status);
-    setProperties((prev) => prev.map((p) => (p.id === id ? updated : p)));
-    await refreshBadges();
-    showToast(`Property marked as ${status}.`);
+    try {
+      const updated = await adminApi.properties.quickSetStatus(user, id, status);
+      setProperties((prev) => prev.map((p) => (p.id === id ? updated : p)));
+      await Promise.all([refreshBadges(), refreshPublicData()]);
+      showToast(`Property marked as ${status}.`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to update status.', 'error');
+    }
   };
 
   const columns: DataTableColumn<AdminProperty>[] = [
@@ -54,23 +62,30 @@ export default function AdminPropertiesPage() {
       key: 'title',
       header: 'Property',
       sortValue: (r) => r.title.en,
-      render: (r) => (
-        <div className="flex items-center gap-3">
-          {r.images[0] ? (
-            <img src={r.images[0]} alt={r.title.en} className="h-10 w-14 rounded-md object-cover" />
-          ) : (
-            <div className="flex h-10 w-14 items-center justify-center rounded-md bg-stone-200 text-[10px] font-bold dark:bg-stone-800">
-              No img
+      render: (r) => {
+        const displaySqm = r.areaSqm > 0 ? r.areaSqm : (r.plotSqm ?? 0);
+        const metricText =
+          r.type === 'land'
+            ? `Land${displaySqm > 0 ? ` · ${displaySqm} m²` : ''}`
+            : `${r.bedrooms} bd · ${displaySqm} m²`;
+        return (
+          <div className="flex items-center gap-3">
+            {r.images[0] ? (
+              <img src={r.images[0]} alt={r.title.en} className="h-10 w-14 rounded-md object-cover" />
+            ) : (
+              <div className="flex h-10 w-14 items-center justify-center rounded-md bg-stone-200 text-[10px] font-bold dark:bg-stone-800">
+                No img
+              </div>
+            )}
+            <div className="min-w-0">
+              <p className="truncate font-semibold">{r.title.en}</p>
+              <p className="text-xs text-stone-500 dark:text-stone-400">
+                {r.area} · {metricText} {r.finishedByMHF ? '· Finished by MHF' : ''}
+              </p>
             </div>
-          )}
-          <div className="min-w-0">
-            <p className="truncate font-semibold">{r.title.en}</p>
-            <p className="text-xs text-stone-500 dark:text-stone-400">
-              {r.area} · {r.bedrooms} bd · {r.areaSqm} m² {r.finishedByMHF ? '· Finished by MHF' : ''}
-            </p>
           </div>
-        </div>
-      ),
+        );
+      },
     },
     {
       key: 'type',
@@ -127,10 +142,16 @@ export default function AdminPropertiesPage() {
               type="button"
               onClick={async () => {
                 if (!user) return;
-                await adminApi.properties.restore(user, r.id);
-                await load();
-                await refreshBadges();
-                showToast('Property restored.');
+                try {
+                  await adminApi.properties.restore(user, r.id);
+                  await Promise.all([load(), refreshBadges(), refreshPublicData()]);
+                  showToast('Property restored.');
+                } catch (err) {
+                  showToast(
+                    err instanceof Error ? err.message : 'Unable to restore property.',
+                    'error',
+                  );
+                }
               }}
               aria-label={`Restore ${r.title.en}`}
               className="rounded-lg p-1.5 text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400"
@@ -206,8 +227,7 @@ export default function AdminPropertiesPage() {
             await adminApi.properties.create(user, payload);
             showToast('Property listing created.');
           }
-          await load();
-          await refreshBadges();
+          await Promise.all([load(), refreshBadges(), refreshPublicData()]);
         }}
       />
 
@@ -220,9 +240,10 @@ export default function AdminPropertiesPage() {
           try {
             await adminApi.properties.remove(user, deleteTarget.id);
             setDeleteTarget(null);
-            await load();
-            await refreshBadges();
+            await Promise.all([load(), refreshBadges(), refreshPublicData()]);
             showToast('Property archived.');
+          } catch (err) {
+            showToast(err instanceof Error ? err.message : 'Unable to archive property.', 'error');
           } finally {
             setDeleting(false);
           }

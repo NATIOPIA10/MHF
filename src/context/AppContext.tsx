@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import {isPhpApiEnabled} from '../admin/api/mockApi';
+import {detectPhpBackend, isPhpBackendActive} from '../admin/api/mockApi';
 import {
   DEFAULT_PUBLIC_SITE_DATA,
   fetchPublicSiteBootstrap,
@@ -20,6 +20,17 @@ export type ThemeMode = 'light' | 'dark';
 export interface QuoteRequestOptions {
   service?: string;
   message?: string;
+  inquiryType?: 'quote' | 'property';
+  propertyId?: string;
+  propertyType?: string;
+  areaSqm?: string;
+}
+
+export interface PrefilledInquiryMeta {
+  inquiryType: 'quote' | 'property';
+  propertyId?: string;
+  propertyType?: string;
+  areaSqm?: string;
 }
 
 interface AppContextValue {
@@ -29,11 +40,14 @@ interface AppContextValue {
   toggleTheme: () => void;
   preselectedService: string | null;
   prefilledQuoteMessage: string | null;
+  prefilledInquiryMeta: PrefilledInquiryMeta | null;
+  clearPrefilledInquiryMeta: () => void;
   quoteMessageTrigger: number;
   focusTrigger: number;
   requestQuote: (options?: QuoteRequestOptions) => void;
   publicData: PublicSiteData;
   isLoadingPublicData: boolean;
+  isPhpBackend: boolean;
   refreshPublicData: () => Promise<void>;
 }
 
@@ -51,10 +65,16 @@ export function AppProvider({children}: {children: ReactNode}) {
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
   const [preselectedService, setPreselectedService] = useState<string | null>(null);
   const [prefilledQuoteMessage, setPrefilledQuoteMessage] = useState<string | null>(null);
+  const [prefilledInquiryMeta, setPrefilledInquiryMeta] = useState<PrefilledInquiryMeta | null>(
+    null,
+  );
   const [quoteMessageTrigger, setQuoteMessageTrigger] = useState(0);
   const [focusTrigger, setFocusTrigger] = useState(0);
   const [publicData, setPublicData] = useState<PublicSiteData>(DEFAULT_PUBLIC_SITE_DATA);
-  const [isLoadingPublicData, setIsLoadingPublicData] = useState<boolean>(isPhpApiEnabled);
+  const [isPhpBackend, setIsPhpBackend] = useState<boolean>(() => isPhpBackendActive());
+  const [isLoadingPublicData, setIsLoadingPublicData] = useState<boolean>(
+    import.meta.env.VITE_USE_PHP_API !== 'false',
+  );
 
   useLayoutEffect(() => {
     const root = document.documentElement;
@@ -63,7 +83,9 @@ export function AppProvider({children}: {children: ReactNode}) {
   }, [theme]);
 
   const refreshPublicData = useCallback(async () => {
-    if (!isPhpApiEnabled) {
+    const phpActive = await detectPhpBackend();
+    setIsPhpBackend(phpActive);
+    if (!phpActive) {
       setPublicData(DEFAULT_PUBLIC_SITE_DATA);
       setIsLoadingPublicData(false);
       return;
@@ -78,15 +100,22 @@ export function AppProvider({children}: {children: ReactNode}) {
   }, []);
 
   useEffect(() => {
-    if (!isPhpApiEnabled) return;
     let cancelled = false;
-
     setIsLoadingPublicData(true);
-    void fetchPublicSiteBootstrap().then((next) => {
-      if (!cancelled) {
-        setPublicData(next);
+
+    void detectPhpBackend().then((phpActive) => {
+      if (cancelled) return;
+      setIsPhpBackend(phpActive);
+      if (!phpActive) {
         setIsLoadingPublicData(false);
+        return;
       }
+      void fetchPublicSiteBootstrap().then((next) => {
+        if (!cancelled) {
+          setPublicData(next);
+          setIsLoadingPublicData(false);
+        }
+      });
     });
 
     return () => {
@@ -98,9 +127,23 @@ export function AppProvider({children}: {children: ReactNode}) {
     setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
   }, []);
 
+  const clearPrefilledInquiryMeta = useCallback(() => {
+    setPrefilledInquiryMeta(null);
+  }, []);
+
   const requestQuote = useCallback((options?: QuoteRequestOptions) => {
     if (options?.service) {
       setPreselectedService(options.service);
+    }
+    if (options?.inquiryType === 'property') {
+      setPrefilledInquiryMeta({
+        inquiryType: 'property',
+        propertyId: options.propertyId,
+        propertyType: options.propertyType,
+        areaSqm: options.areaSqm,
+      });
+    } else {
+      setPrefilledInquiryMeta(null);
     }
     if (options?.message !== undefined) {
       setPrefilledQuoteMessage(options.message);
@@ -118,11 +161,14 @@ export function AppProvider({children}: {children: ReactNode}) {
         toggleTheme,
         preselectedService,
         prefilledQuoteMessage,
+        prefilledInquiryMeta,
+        clearPrefilledInquiryMeta,
         quoteMessageTrigger,
         focusTrigger,
         requestQuote,
         publicData,
         isLoadingPublicData,
+        isPhpBackend,
         refreshPublicData,
       }}
     >

@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useState, type FormEvent} from 'react';
 import {Mail, RotateCcw, Save, Send} from 'lucide-react';
+import {useAppContext} from '../../context/AppContext';
 import {adminApi} from '../api/mockApi';
 import {useAdminAuth} from '../context/AdminAuthContext';
 import {useToast} from '../context/ToastContext';
@@ -16,7 +17,8 @@ import {
 } from '../ui';
 
 export default function AdminSettingsPage() {
-  const {user, refreshBadges} = useAdminAuth();
+  const {refreshPublicData} = useAppContext();
+  const {user, isPhpBackend, refreshBadges} = useAdminAuth();
   const {showToast} = useToast();
 
   const [settings, setSettings] = useState<SiteSettings | null>(null);
@@ -67,7 +69,8 @@ export default function AdminSettingsPage() {
     try {
       const updated = await adminApi.settings.update(user, settings);
       setSettings(updated);
-      showToast('Site settings saved.');
+      await refreshPublicData();
+      showToast('Site settings saved to database.');
     } finally {
       setSaving(false);
     }
@@ -79,7 +82,11 @@ export default function AdminSettingsPage() {
     try {
       const entry = await adminApi.notifications.sendTestEmail(user);
       setNotifLog((prev) => [entry, ...prev]);
-      showToast('Simulated test email added to Notification Log.');
+      showToast(
+        isPhpBackend
+          ? 'Test alert logged in MySQL Notification Log.'
+          : 'Simulated test email added to Notification Log.',
+      );
     } finally {
       setSendingTest(false);
     }
@@ -107,16 +114,22 @@ export default function AdminSettingsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Site Settings & Notifications"
-        subtitle="Owner-only configuration for company contact details, bilingual hero, team profile, simulated email alerts, and demo reset."
+        subtitle={
+          isPhpBackend
+            ? 'Owner-only configuration stored in MySQL for company contact details, bilingual hero, social links, team profile, and alerts.'
+            : 'Owner-only configuration for company contact details, bilingual hero, team profile, simulated email alerts, and demo reset.'
+        }
         actions={
-          <button
-            type="button"
-            onClick={() => setResetConfirmOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-white px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 dark:border-red-900/60 dark:bg-stone-900 dark:text-red-400"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>Reset Demo Data</span>
-          </button>
+          !isPhpBackend ? (
+            <button
+              type="button"
+              onClick={() => setResetConfirmOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-white px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 dark:border-red-900/60 dark:bg-stone-900 dark:text-red-400"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Reset Demo Data</span>
+            </button>
+          ) : undefined
         }
       />
 
@@ -198,6 +211,13 @@ export default function AdminSettingsPage() {
             value={settings.companyProfile.mission}
             onChange={(mission) =>
               setSettings({...settings, companyProfile: {...settings.companyProfile, mission}})
+            }
+          />
+          <BilingualField
+            label="Vision"
+            value={settings.companyProfile.vision}
+            onChange={(vision) =>
+              setSettings({...settings, companyProfile: {...settings.companyProfile, vision}})
             }
           />
           <div className="max-w-xs">
@@ -285,13 +305,15 @@ export default function AdminSettingsPage() {
           </div>
         </section>
 
-        {/* Simulated Email Notification Settings */}
+        {/* Email Notification Settings */}
         <section className="space-y-4 rounded-xl border border-stone-200 bg-white p-5 shadow-xs dark:border-stone-800 dark:bg-stone-950">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-display text-base font-bold">Email Inquiry Alerts</h2>
-              <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
-                Simulated. Real emails will be sent by the PHP backend over SMTP.
+              <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
+                {isPhpBackend
+                  ? 'Inquiry alert recipient & database notification log.'
+                  : 'Simulated. Real emails will be sent by the PHP backend over SMTP.'}
               </p>
             </div>
             <button

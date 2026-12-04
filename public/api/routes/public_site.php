@@ -165,7 +165,7 @@ function mapPublicPropertyRow(PDO $pdo, array $r): array
         'plotSqm'         => $r['plot_sqm'] !== null ? (float) $r['plot_sqm'] : null,
         'floors'          => (int) $r['floors'],
         'parking'         => (int) $r['parking'],
-        'yearBuilt'       => (int) ($r['year_built'] ?? 2026),
+        'yearBuilt'       => $r['year_built'] !== null ? (int) $r['year_built'] : 0,
         'finishLevel'     => $finishLevel,
         'finishedByMHF'   => ((int) $r['finished_by_mhf']) === 1,
         'features'        => ['en' => $featuresEn, 'am' => $featuresAm],
@@ -192,6 +192,7 @@ function loadPublicSettings(PDO $pdo): array
         'hero_headline_am',
         'hero_subtitle_en',
         'hero_subtitle_am',
+        'brand_logo',
         'social_tiktok_url',
         'social_tiktok_enabled',
         'social_youtube_url',
@@ -238,7 +239,33 @@ function loadPublicSettings(PDO $pdo): array
         'heroHeadlineAm'  => $map['hero_headline_am'] ?? '',
         'heroSubtitleEn'  => $map['hero_subtitle_en'] ?? '',
         'heroSubtitleAm'  => $map['hero_subtitle_am'] ?? '',
+        'logo'            => $map['brand_logo'] ?? '',
         'socialLinks'     => $socialLinks,
+    ];
+}
+
+function loadPublicCompanyProfile(PDO $pdo): array
+{
+    $profile = $pdo->query(
+        'SELECT story_en, story_am, mission_en, mission_am, vision_en, vision_am, years_experience '
+        . 'FROM company_profile WHERE deleted_at IS NULL ORDER BY id ASC LIMIT 1'
+    )->fetch() ?: [];
+
+    $gmRow = $pdo->query(
+        'SELECT name, role_en, role_am FROM team_members '
+        . 'WHERE deleted_at IS NULL AND is_published = 1 ORDER BY sort_order ASC, id ASC LIMIT 1'
+    )->fetch() ?: [];
+
+    return [
+        'storyEn'          => (string) ($profile['story_en'] ?? ''),
+        'storyAm'          => (string) ($profile['story_am'] ?? ''),
+        'missionEn'        => (string) ($profile['mission_en'] ?? ''),
+        'missionAm'        => (string) ($profile['mission_am'] ?? ''),
+        'visionEn'         => (string) ($profile['vision_en'] ?? ''),
+        'visionAm'         => (string) ($profile['vision_am'] ?? ''),
+        'yearsExperience'  => (int) ($profile['years_experience'] ?? 0),
+        'generalManagerEn' => (string) ($gmRow['name'] ?? ''),
+        'generalManagerAm' => (string) ($gmRow['name'] ?? ''),
     ];
 }
 
@@ -559,6 +586,7 @@ function handlePublicSiteRoute(PDO $pdo, string $method, array $segments): bool
 
     if ($sub === 'bootstrap' && !isset($segments[2])) {
         $settings = loadPublicSettings($pdo);
+        $companyProfile = loadPublicCompanyProfile($pdo);
         $projects = loadPublicProjects($pdo);
         $suppliers = loadPublicSuppliers($pdo);
         [$materialCategories, $materials, $prices] = loadPublicMaterialsCatalog($pdo);
@@ -573,6 +601,7 @@ function handlePublicSiteRoute(PDO $pdo, string $method, array $segments): bool
 
         apiJson([
             'settings'           => $settings,
+            'companyProfile'     => $companyProfile,
             'projects'           => $projects,
             'suppliers'          => $suppliers,
             'materialCategories' => $materialCategories,

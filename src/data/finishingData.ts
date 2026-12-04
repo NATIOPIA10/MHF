@@ -40,7 +40,7 @@ export interface TikTokReel {
 
 export interface ServiceOffering {
   number: string;
-  key: Exclude<ServiceCategory, 'all'> | 'plumbing';
+  key: Exclude<ServiceCategory, 'all'> | 'plumbing' | 'aluminum';
   title: string;
   titleAm: string;
   description: string;
@@ -48,22 +48,114 @@ export interface ServiceOffering {
   deliverables: string[];
 }
 
+export interface CompanyValue {
+  id: 'quality' | 'punctuality';
+  titleEn: string;
+  titleAm: string;
+  descriptionEn: string;
+  descriptionAm: string;
+}
+
+export interface CompanyProfileContent {
+  overviewEn: string;
+  overviewAm: string;
+  visionEn: string;
+  visionAm: string;
+  missionEn: string;
+  missionAm: string;
+  trackRecordEn: string;
+  trackRecordAm: string;
+  values: CompanyValue[];
+  realEstateProjects: string[];
+  addisAreas: string[];
+  regionalCities: string[];
+}
+
 export const BRAND_INFO = {
   name: 'Modern Home Finishing',
   shortName: 'Modern Home Finishing',
-  amharicTagline: 'ሞደርን አጠቃላይ ፊኒሺንግ ስራዎች',
+  licenseName: 'TILAHUN BUILDING CONTRACTOR',
+  amharicTagline: 'ሞደርን ሆም ፊኒሺንግ · ጥላሁን የህንፃ ስራ ተቋራጭ',
+  establishedEc: '2010 E.C.',
+  generalManagerEn: 'Engineer Tilahun Geremew',
+  generalManagerAm: 'ኢንጂነር ጥላሁን ገረመው',
+  experienceYears: '18+',
+  sectorEn: 'Building, interior, and exterior finishing works',
+  sectorAm: 'የህንፃ፣ የውስጥ እና የውጭ ፊኒሺንግ ሥራዎች',
   handle: '@modernfinishing2026',
   tiktokProfileUrl: 'https://www.tiktok.com/@modernfinishing2026',
   telegramChannelUrl: 'https://t.me/Homefinishing',
   telegramDisplay: 't.me/Homefinishing',
-  phoneDisplay: '0960 13 10 20',
-  phoneRaw: '0960131020',
-  officeAddressEn: 'Bole Sub-City, Addis Ababa, Ethiopia',
-  officeAddressAm: 'ቦሌ ክፍለ ከተማ፣ አዲስ አበባ፣ ኢትዮጵያ',
+  instagramProfileUrl: 'https://www.instagram.com/modernfinishing2026/',
+  facebookPageUrl: 'https://www.facebook.com/modernfinishing2026',
+  youtubeChannelUrl: 'https://www.youtube.com/@modernfinishing2026',
+  phoneDisplay: '+251 960 131 020',
+  phoneRaw: '+251960131020',
+  email: 'natnaeltsedeke7@gmail.com',
+  officeAddressEn: 'Addis Ababa, opposite Lebu Medhane Alem',
+  officeAddressAm: 'አዲስ አበባ፣ ለቡ መድኃኔዓለም ፊት ለፊት',
   officeHoursEn: 'Mon – Sat · 8:30 AM – 6:00 PM',
   officeHoursAm: 'ሰኞ – ቅዳሜ · ከጠዋቱ 2:30 – ምሽቱ 12:00',
   followers: '29.6K',
   likes: '180.5K',
+};
+
+export const COMPANY_PROFILE: CompanyProfileContent = {
+  overviewEn:
+    'Established in 2010 E.C., Modern Home Finishing (Tilahun Building Contractor) is a leading firm specializing in building finishing, interior design, and decoration. Renowned for completing residential homes, apartments, villas, and modern commercial buildings to a high standard, the firm is led by General Manager Engineer Tilahun Geremew—bringing over 18 years of extensive construction and finishing experience. By combining high-quality materials, modern technologies, and skilled craftsmanship, we turn our clients’ dreams into reality.',
+  overviewAm:
+    'በ2010 ዓ.ም. የተመሰረተው ሞደርን ሆም ፊኒሺንግ (ጥላሁን የህንፃ ስራ ተቋራጭ) በህንፃ ማጠናቀቂያ፣ የውስጥ ዲዛይን እና ማስዋብ ሥራዎች ላይ የተሰማራ ግንባር ቀደም ድርጅት ነው። የመኖሪያ ቤቶችን፣ አፓርትመንቶችን፣ ቪላዎችን እና ዘመናዊ የንግድ ህንፃዎችን በከፍተኛ ጥራትና ውበት በማጠናቀቅ ይታወቃል። በዘርፉ ከ18 ዓመት በላይ ሰፊ ልምድ ባላቸው ዋና ስራ አስኪያጅ ኢንጂነር ጥላሁን ገረመው እየተመራ፣ ጥራት ያላቸውን ቁሳቁሶች፣ ዘመናዊ ቴክኖሎጂዎችን እና የባለሙያዎቻችንን ክህሎት በማቀናጀት የደንበኞቻችንን ህልም እውን እናደርጋለን።',
+  visionEn:
+    'To become a leading and highly-regarded institution in Ethiopia and East Africa, recognized for excellence and quality in building finishing and interior design works.',
+  visionAm:
+    'በህንፃ ማጠናቀቂያ እና የውስጥ ዲዛይን ሥራዎች በላቀ ጥራትና ብቃት የሚታወቅ፣ በኢትዮጵያና በምስራቅ አፍሪካ ግንባር ቀደም እና ተመራጭ ተቋም መሆን።',
+  missionEn:
+    'To provide our clients with modern, reliable, and high-quality finishing services at an affordable price.',
+  missionAm:
+    'ለደንበኞቻችን ዘመናዊ፣ አስተማማኝ እና ከፍተኛ ጥራት ያለው የማጠናቀቂያ አገልግሎት በተመጣጣኝ ዋጋ ማቅረብ።',
+  trackRecordEn:
+    'Successfully completed and handed over apartments, real estate developments, villas, condominiums, and large-scale G+3, G+4, and G+5 buildings—alongside numerous individual residential homes over the past 8 years.',
+  trackRecordAm:
+    'አፓርትመንቶችን፣ የሪል እስቴት ልማቶችን፣ ቪላዎችን፣ ኮንዶሚኒየሞችን እና ትላልቅ G+3፣ G+4 እና G+5 ህንፃዎችን እንዲሁም ባለፉት 8 ዓመታት በርካታ የግል መኖሪያ ቤቶችን በከፍተኛ ጥራት አጠናቀን አስረክበናል።',
+  values: [
+    {
+      id: 'quality',
+      titleEn: 'High Quality',
+      titleAm: 'ከፍተኛ ጥራት',
+      descriptionEn: 'We deliver all our work with great care, ensuring that high quality standards are maintained.',
+      descriptionAm: 'ሁሉንም ሥራዎቻችንን ከፍተኛ የጥራት ደረጃቸውን በጠበቀ መልኩ እና በጥንቃቄ እናከናውናለን።',
+    },
+    {
+      id: 'punctuality',
+      titleEn: 'Punctuality',
+      titleAm: 'ሰዓት አክባሪነት',
+      descriptionEn: 'We deliver the work entrusted to us with high quality and within the agreed-upon timeframe.',
+      descriptionAm: 'የተረከብነውን ሥራ በጥራት እና በተስማማንበት የጊዜ ሰሌዳ ውስጥ አጠናቀን እናስረክባለን።',
+    },
+  ],
+  realEstateProjects: [
+    'Trakon Real Estate',
+    'Noh Real Estate',
+    'Reality Real Estate',
+    'Palm Real Estate',
+    'Hosea Real Estate',
+  ],
+  addisAreas: [
+    'Lebu',
+    'Jemo',
+    'Likanda',
+    'Bulbula',
+    'Bole',
+    'Gerji',
+    'Ayat',
+    'Haile Garment',
+    'Enkulal Fabrika',
+    'Piazza',
+    'Arat Kilo',
+    'Alem Bank',
+    'Legetafo',
+  ],
+  regionalCities: ['Adama', 'Ambo', 'Welenchiti', 'Harar', 'Dire Dawa'],
 };
 
 export type SocialPlatformId =
@@ -80,7 +172,6 @@ export interface SocialLink {
   enabled: boolean;
 }
 
-// Set enabled: true and paste the real URL for each platform; only enabled links are shown.
 export const SOCIAL_LINKS: SocialLink[] = [
   {
     id: 'tiktok',
@@ -101,32 +192,30 @@ export const SOCIAL_LINKS: SocialLink[] = [
     enabled: true,
   },
   {
-    id: 'youtube',
+    id: 'instagram',
     label: {
-      en: 'Visit our YouTube channel (sample)',
-      am: 'የYouTube ቻናላችንን ይጎብኙ (ናሙና)',
+      en: 'Visit our Instagram profile (@modernfinishing2026)',
+      am: 'የInstagram ገጻችንን ይጎብኙ (@modernfinishing2026)',
     },
-    // Sample URL — replace with your real YouTube channel URL
-    url: 'https://www.youtube.com/@modernhomefinishing',
+    url: BRAND_INFO.instagramProfileUrl,
     enabled: true,
   },
   {
     id: 'facebook',
     label: {
-      en: 'Visit our Facebook page (sample)',
-      am: 'የFacebook ገጻችንን ይጎብኙ (ናሙና)',
+      en: 'Visit our Facebook page (Modern Home Finishing)',
+      am: 'የFacebook ገጻችንን ይጎብኙ (Modern Home Finishing)',
     },
-    // Sample URL — replace with your real Facebook page URL
-    url: 'https://www.facebook.com/modernhomefinishing',
+    url: BRAND_INFO.facebookPageUrl,
     enabled: true,
   },
   {
-    id: 'instagram',
+    id: 'youtube',
     label: {
-      en: 'Visit our Instagram profile (@modernhomefinishing)',
-      am: 'የInstagram ገጻችንን ይጎብኙ (@modernhomefinishing)',
+      en: 'Visit our YouTube channel (@modernfinishing2026)',
+      am: 'የYouTube ቻናላችንን ይጎብኙ (@modernfinishing2026)',
     },
-    url: 'https://www.instagram.com/modernhomefinishing',
+    url: BRAND_INFO.youtubeChannelUrl,
     enabled: true,
   },
 ];
@@ -378,7 +467,7 @@ export const TIKTOK_REELS: TikTokReel[] = [
     titleAm: 'ሙሉ የቲክቶክ ቻናላችንን ይጎብኙ',
     category: '29.6K Followers · 180.5K Likes',
     categoryAm: '29.6K ተከታዮች · 180.5K ላይክ',
-    location: 'Bole Sub-City, Addis Ababa',
+    location: 'Lebu Medhane Alem, Addis Ababa',
     description:
       'Watch daily site walkthroughs, material comparisons, and before-and-after home finishing reveals from our Addis Ababa crew.',
     descriptionAm:
@@ -393,58 +482,69 @@ export const TIKTOK_REELS: TikTokReel[] = [
 export const SERVICES: ServiceOffering[] = [
   {
     number: '01',
-    key: 'gypsum',
-    title: 'Modern Gypsum Board Ceilings',
-    titleAm: 'ዘመናዊ የጂፕሰም ቦርድ ስራዎች',
+    key: 'aluminum',
+    title: 'Aluminum and Metal Works',
+    titleAm: 'የአልሙኒየም እና የብረታ ብረት ሥራዎች',
     description:
-      'Custom recessed ceiling designs, shadow-gap perimeters, TV feature walls, and moisture-resistant board framing built to exact laser levels.',
+      'Modern aluminum windows and doors crafted for clean sealing and natural light, alongside durable metal works and security-related installations.',
     descriptionAm:
-      'ባለብዙ ደረጃ የጂፕሰም ጣሪያዎች፣ የቲቪ ግድግዳ ዲዛይኖች እና ውሃ መቋቋም የሚችሉ ዘመናዊ የቦርድ ስራዎች።',
-    deliverables: ['Suspended Ceilings', 'Hidden LED Coves', 'Partition Walls'],
+      'ዘመናዊ የአልሙኒየም መስኮቶችና በሮች እንዲሁም የተለያዩ የብረታ ብረት እና የደህንነት ማጠናከሪያ ሥራዎች።',
+    deliverables: ['Modern Aluminum Windows & Doors', 'Custom Metal Works', 'Security Installations'],
   },
   {
     number: '02',
-    key: 'ceramic',
-    title: 'Ceramic & Porcelain Tiling',
-    titleAm: 'የሴራሚክ እና የፖርሴሊን ንጣፍ ስራ',
+    key: 'paint-electrical',
+    title: 'Painting and Decorative Works',
+    titleAm: 'የቀለም እና የማስዋቢያ ሥራዎች',
     description:
-      'Large-format floor and wall tiling with precision mitered edges, waterproof bathroom membranes, and uniform minimal grout lines.',
+      'Premium Turkish and Italian decorative interior finishes paired with Contextra, Jotun, Granite Finish, and Quartz exterior protective coatings.',
     descriptionAm:
-      'ትላልቅ እና ዘመናዊ የሴራሚክ ንጣፎች ለወለል፣ ለግድግዳ እና ለመታጠቢያ ቤት በጥራት እና በትክክለኛ ልኬት።',
-    deliverables: ['Floor & Wall Porcelain', 'Bathroom Waterproofing', 'Granite & Marble Steps'],
+      'የውስጥ ቀለሞች (የቱርክ እና የጣሊያን ዲኮሬቲቭ ቀለሞች) እንዲሁም የውጭ ቀለሞች (ኮንቴክስትራ፣ ጆቱን፣ ግራናይት ፊኒሽ እና ኳርትዝ ቀለም)።',
+    deliverables: ['Turkish & Italian Decorative Paints', 'Contextra & Jotun Exterior', 'Granite Finish & Quartz Paint'],
   },
   {
     number: '03',
-    key: 'paint-electrical',
-    title: 'Interior & Exterior Painting',
-    titleAm: 'ዘመናዊ የቀለም ስራዎች',
+    key: 'gypsum',
+    title: 'Cornice and Gypsum Works',
+    titleAm: 'የኮርኒስ እና የጂፕሰም ሥራዎች',
     description:
-      'Multi-coat putty preparation, smooth matte and washable satin finishes, decorative textures, and weather-shield exterior coatings.',
+      'Installation and fine finishing of modern gypsum ceiling designs, cornices, and feature partitions with seamlessly integrated lighting.',
     descriptionAm:
-      'ለስላሳ የግድግዳ ዝግጅት፣ የሚታጠብ ዘመናዊ የውስጥ ቀለም፣ ዲኮሬቲቭ ቀለም እና የውጭ ግድግዳ ቅብ።',
-    deliverables: ['Fine Skim Coating', 'Matte & Satin Finishes', 'Decorative Feature Walls'],
+      'ዘመናዊ የጂፕሰም ዲዛይኖችን እና ኮርኒሶችን መግጠምና ማጠናቀቅ፣ ከተቀናጀ የውስጥ መብራት ሥራ ጋር።',
+    deliverables: ['Modern Gypsum Designs', 'Architectural Cornices', 'Integrated Lighting Coves'],
   },
   {
     number: '04',
-    key: 'plumbing',
-    title: 'Electrical & Plumbing Installations',
-    titleAm: 'የኤሌክትሪክ እና የቧንቧ ስራዎች',
+    key: 'paint-electrical',
+    title: 'Electrical and Lighting Installation',
+    titleAm: 'የኤሌክትሪክ እና የመብራት ገጠማ',
     description:
-      'Safe full-home conduit wiring, breaker panels, architectural LED lighting layouts, concealed sanitary piping, and fixture mounting.',
+      'Complete, code-safe building electrical wiring plus precision installation of spotlights, concealed LED strips, and feature chandeliers.',
     descriptionAm:
-      'ደህንነቱ የተጠበቀ የኤሌክትሪክ መስመር ዝርጋታ፣ ስፖትላይቶች፣ የተደበቁ የውሃና ፍሳሽ ቧንቧዎች እና የሳኒተሪ ገጠማ።',
-    deliverables: ['Distribution Panels', 'Recessed Lighting', 'Concealed Sanitary Lines'],
+      'ሙሉ የህንፃ ኤሌክትሪክ ዝርጋታ፣ ስፖትላይቶች፣ የኤልኢዲ ስትሪፖች እና ቻንድለር መብራቶች ገጠማ።',
+    deliverables: ['Complete Electrical Wiring', 'Spotlights & LED Strips', 'Chandelier Installation'],
   },
   {
     number: '05',
-    key: 'furniture',
-    title: 'Custom Built-In Furniture',
-    titleAm: 'የፈርኒቸር እና የካቢኔት ስራዎች',
+    key: 'plumbing',
+    title: 'Plumbing and Water Line Works',
+    titleAm: 'የቧንቧ እና የውሃ መስመር ሥራዎች',
     description:
-      'Tailored kitchen cabinets, walk-in closets, floating bathroom vanities, and solid-wood wall paneling crafted to fit every room.',
+      'Clean, pressure-tested plumbing installations for modern bathrooms and kitchens, including sanitary fixture mounting and maintenance.',
     descriptionAm:
-      'ዘመናዊ የኪችን ካቢኔቶች፣ ቁምሳጥኖች፣ የመታጠቢያ ካቢኔቶች እና የሳሎን የእንጨት ስራዎች በትዕዛዝ።',
-    deliverables: ['Fitted Kitchens', 'Wardrobe Systems', 'TV & Media Consoles'],
+      'ለዘመናዊ መታጠቢያ ቤቶች እና ኩሽናዎች የቧንቧ ዝርጋታ፣ እንዲሁም የሳኒተሪ ዕቃዎች ገጠማ እና ጥገና።',
+    deliverables: ['Bathroom & Kitchen Plumbing', 'Sanitary Fixture Installation', 'System Testing & Repair'],
+  },
+  {
+    number: '06',
+    key: 'ceramic',
+    title: 'Floor and Wall Tiling',
+    titleAm: 'የወለል እና የግድግዳ ንጣፍ ሥራዎች',
+    description:
+      'Precision-leveled ceramic and granite tiling works for floors, stairs, and wet areas alongside refined parquet flooring installations.',
+    descriptionAm:
+      'ለወለል እና ለግድግዳ የሚውሉ የሴራሚክ እና የግራናይት ንጣፍ ሥራዎች እንዲሁም የፓርኬ (Parquet) ወለል ንጣፍ ሥራዎች።',
+    deliverables: ['Ceramic & Granite Tiling', 'Parquet Flooring Works', 'Precision Grout & Leveling'],
   },
 ];
 

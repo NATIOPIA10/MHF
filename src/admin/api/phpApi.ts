@@ -42,6 +42,24 @@ function buildApiUrl(route: string, query?: Record<string, string | number | boo
   return `${API_BASE}/index.php?${params.toString()}`;
 }
 
+function parseSafeApiJson(text: string): unknown {
+  const trimmed = text.trim();
+  if (!trimmed) return {};
+  if (trimmed.startsWith('<?php')) {
+    throw new Error(
+      'PHP is not executing /api/index.php on this server (received raw PHP source). Open the site via your Laragon web server (e.g. http://localhost:8080).',
+    );
+  }
+  if (trimmed.startsWith('<')) {
+    throw new Error('Server returned HTML instead of API JSON.');
+  }
+  try {
+    return JSON.parse(trimmed) as unknown;
+  } catch {
+    throw new Error('Invalid JSON response returned by PHP API.');
+  }
+}
+
 async function ensureCsrfToken(): Promise<void> {
   if (inMemoryCsrfToken) return;
   try {
@@ -50,7 +68,7 @@ async function ensureCsrfToken(): Promise<void> {
       credentials: 'include',
     });
     if (res.ok) {
-      const data = (await res.json()) as {csrfToken?: string};
+      const data = parseSafeApiJson(await res.text()) as {csrfToken?: string};
       if (data.csrfToken) {
         inMemoryCsrfToken = data.csrfToken;
       }
@@ -89,7 +107,7 @@ async function apiRequest<T>(
   });
 
   const text = await response.text();
-  const parsed = text ? (JSON.parse(text) as unknown) : {};
+  const parsed = parseSafeApiJson(text);
 
   if (!response.ok) {
     const errPayload = parsed as {error?: string};
@@ -108,6 +126,8 @@ export async function fetchPhpSessionMe(): Promise<PublicAdminUser | null> {
 }
 
 export interface PublicInquirySubmission {
+  type?: 'quote' | 'property';
+  propertyId?: string;
   customerName: string;
   phone: string;
   email?: string;
@@ -123,8 +143,8 @@ export async function submitPublicInquiryToPhp(
 ): Promise<Inquiry & {referenceCode?: string}> {
   return apiRequest<Inquiry & {referenceCode?: string}>('POST', '/inquiries', {
     body: {
-      type: 'quote',
       ...payload,
+      type: payload.type ?? 'quote',
     },
   });
 }

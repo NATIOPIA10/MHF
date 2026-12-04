@@ -1,8 +1,9 @@
 import {useEffect, useState, type FormEvent} from 'react';
 import {Link, useLocation, useNavigate} from 'react-router-dom';
-import {Building2, ChevronDown, ChevronUp, Lock, Mail, Moon, ShieldAlert, Sun} from 'lucide-react';
+import {ChevronDown, ChevronUp, Lock, Mail, Moon, ShieldAlert, Sun} from 'lucide-react';
+import {BrandLogoMark} from '../../components/Navbar';
 import {useAppContext} from '../../context/AppContext';
-import {adminApi, isPhpApiEnabled} from '../api/mockApi';
+import {adminApi} from '../api/mockApi';
 import {useAdminAuth} from '../context/AdminAuthContext';
 import {StatusBadge} from '../ui';
 
@@ -15,7 +16,7 @@ interface DemoAccountPreview {
 
 export default function AdminLoginPage() {
   const {theme, toggleTheme} = useAppContext();
-  const {isAuthenticated, login, loginDemoAccount, rateLimit} = useAdminAuth();
+  const {isAuthenticated, isPhpBackend, login, loginDemoAccount, rateLimit} = useAdminAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const redirectTarget =
@@ -36,9 +37,9 @@ export default function AdminLoginPage() {
   }, [isAuthenticated, navigate, redirectTarget]);
 
   useEffect(() => {
-    if (isPhpApiEnabled) return;
+    if (isPhpBackend) return;
     void adminApi.users.listDemoPreviews().then(setDemoAccounts);
-  }, []);
+  }, [isPhpBackend]);
 
   useEffect(() => {
     if (!rateLimit.lockedUntil) return;
@@ -99,8 +100,8 @@ export default function AdminLoginPage() {
 
       <div className="mx-auto my-8 w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-xl sm:p-8 dark:border-stone-800 dark:bg-stone-950">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#CA8A04] text-white dark:bg-[#FACC15] dark:text-stone-950">
-            <Building2 className="h-5 w-5" />
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-stone-200 bg-[#FAF9F6] dark:border-stone-800 dark:bg-stone-900">
+            <BrandLogoMark className="h-7 w-7 shrink-0" />
           </div>
           <div>
             <h1 className="font-display text-xl font-bold text-stone-900 dark:text-white">
@@ -112,15 +113,15 @@ export default function AdminLoginPage() {
           </div>
         </div>
 
-        {isPhpApiEnabled ? (
+        {isPhpBackend ? (
           <div className="mt-4 rounded-xl border border-emerald-300/70 bg-emerald-50 p-3 text-xs text-emerald-950 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-200">
-            Connected to MySQL backend: sign in with your owner or editor account created via CLI/Admin.
+            Connected to MySQL database: sign in with your owner or editor account.
           </div>
         ) : (
           <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-300/70 bg-amber-50 p-3 text-xs text-amber-950 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
             <span>
-              Prototype Demo Mode: credentials are verified locally against SHA-256 digests in browser storage. Production will authenticate via PHP + MySQL.
+              Prototype Demo Mode: credentials are verified locally against SHA-256 digests in browser storage. Connect PHP + MySQL for live database storage.
             </span>
           </div>
         )}
@@ -142,7 +143,7 @@ export default function AdminLoginPage() {
                 autoComplete="username"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder={isPhpApiEnabled ? 'you@example.com' : 'owner@mhf-demo.local'}
+                placeholder={isPhpBackend ? 'you@example.com' : 'owner@mhf-demo.local'}
                 className="w-full rounded-lg border border-stone-300 bg-white py-2.5 pr-3 pl-9 text-sm text-stone-900 focus:border-[#CA8A04] focus:outline-none focus:ring-2 focus:ring-[#CA8A04]/25 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:focus:border-[#FACC15]"
               />
             </div>
@@ -198,7 +199,7 @@ export default function AdminLoginPage() {
         </form>
 
         {/* Collapsible Demo Accounts (prototype only) */}
-        {!isPhpApiEnabled && (
+        {!isPhpBackend && (
           <div className="mt-6 border-t border-stone-200 pt-4 dark:border-stone-800">
             <button
               type="button"
@@ -260,7 +261,7 @@ export default function AdminLoginPage() {
       </div>
 
       <p className="text-center text-[11px] text-stone-500 dark:text-stone-400">
-        Modern Home Finishing · Addis Ababa {isPhpApiEnabled ? 'Admin Portal' : 'Admin Prototype'}
+        Modern Home Finishing · Addis Ababa {isPhpBackend ? 'Admin Portal' : 'Admin Prototype'}
       </p>
     </div>
   );

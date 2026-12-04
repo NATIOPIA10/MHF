@@ -2,7 +2,6 @@ import {type FormEvent, useEffect, useRef, useState} from 'react';
 import {AlertCircle, CheckCircle2, Phone, Send} from 'lucide-react';
 import {AnimatePresence, motion} from 'motion/react';
 import {useAppContext} from '../context/AppContext';
-import {isPhpApiEnabled} from '../admin/api/mockApi';
 import {submitPublicInquiryToPhp} from '../admin/api/phpApi';
 import {SocialLinks} from './SocialLinks';
 
@@ -15,18 +14,20 @@ interface ContactSectionProps {
 }
 
 const TRADE_OPTIONS = [
-  {id: 'Gypsum Board', labelEn: 'Gypsum Board', labelAm: 'የጂፕሰም ቦርድ'},
-  {id: 'Ceramic Tiling', labelEn: 'Ceramic Tiling', labelAm: 'የሴራሚክ ስራ'},
-  {id: 'Interior Painting', labelEn: 'Painting', labelAm: 'የቀለም ስራ'},
-  {id: 'Electrical & Plumbing', labelEn: 'Electrical & Plumbing', labelAm: 'ኤሌክትሪክና ቧንቧ'},
-  {id: 'Custom Furniture', labelEn: 'Custom Furniture', labelAm: 'የፈርኒቸር ስራ'},
+  {id: 'Aluminum & Metal Works', labelEn: 'Aluminum & Metal', labelAm: 'አልሙኒየምና ብረታ ብረት'},
+  {id: 'Painting & Decorative Works', labelEn: 'Painting & Decorative', labelAm: 'ቀለምና ማስዋቢያ'},
+  {id: 'Cornice & Gypsum Works', labelEn: 'Cornice & Gypsum', labelAm: 'ኮርኒስና ጂፕሰም'},
+  {id: 'Electrical & Lighting', labelEn: 'Electrical & Lighting', labelAm: 'ኤሌክትሪክና መብራት'},
+  {id: 'Plumbing & Water Line', labelEn: 'Plumbing & Water Line', labelAm: 'ቧንቧና የውሃ መስመር'},
+  {id: 'Floor & Wall Tiling', labelEn: 'Floor & Wall Tiling', labelAm: 'የወለልና ግድግዳ ንጣፍ'},
   {id: 'Full Turnkey Finishing', labelEn: 'Full Finishing', labelAm: 'አጠቃላይ ፊኒሺንግ'},
 ];
 
 const PROPERTY_TYPES = [
   {value: 'Apartment', labelEn: 'Apartment / Condo', labelAm: 'አፓርትመንት / ኮንዶሚኒየም'},
   {value: 'Villa', labelEn: 'Private Villa / House', labelAm: 'ቪላ / የግል መኖሪያ ቤት'},
-  {value: 'Commercial', labelEn: 'Office / Retail Space', labelAm: 'ቢሮ / የንግድ ቦታ'},
+  {value: 'Commercial', labelEn: 'G+3–G+5 / Commercial Building', labelAm: 'G+3–G+5 / የንግድ ህንፃ'},
+  {value: 'Land', labelEn: 'Land / Plot', labelAm: 'መሬት / ቦታ'},
   {value: 'Renovation', labelEn: 'Remodel / Renovation', labelAm: 'እድሳት'},
 ];
 
@@ -44,7 +45,7 @@ export function ContactSection({
   messageTrigger = 0,
   focusTrigger,
 }: ContactSectionProps) {
-  const {publicData} = useAppContext();
+  const {publicData, isPhpBackend, prefilledInquiryMeta, clearPrefilledInquiryMeta} = useAppContext();
   const brand = publicData.brand;
   const nameInputRef = useRef<HTMLInputElement>(null);
 
@@ -53,7 +54,9 @@ export function ContactSection({
   const [email, setEmail] = useState('');
   const [propertyType, setPropertyType] = useState('Apartment');
   const [areaSize, setAreaSize] = useState('');
-  const [selectedTrades, setSelectedTrades] = useState<string[]>(['Gypsum Board']);
+  const [inquiryType, setInquiryType] = useState<'quote' | 'property'>('quote');
+  const [linkedPropertyId, setLinkedPropertyId] = useState<string | undefined>(undefined);
+  const [selectedTrades, setSelectedTrades] = useState<string[]>(['Cornice & Gypsum Works']);
   const [message, setMessage] = useState('');
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitting, setSubmitting] = useState(false);
@@ -62,9 +65,11 @@ export function ContactSection({
 
   useEffect(() => {
     if (preselectedService) {
-      const match = TRADE_OPTIONS.find((t) =>
-        preselectedService.toLowerCase().includes(t.id.toLowerCase().split(' ')[0]),
-      );
+      const normalized = preselectedService.toLowerCase();
+      const match = TRADE_OPTIONS.find((t) => {
+        const keywords = t.id.toLowerCase().split(/[\s&]+/).filter((w) => w.length > 2);
+        return keywords.some((kw) => normalized.includes(kw));
+      }) ?? (normalized.includes('ceramic') ? TRADE_OPTIONS[5] : undefined);
       if (match) {
         setSelectedTrades((prev) => (prev.includes(match.id) ? prev : [...prev, match.id]));
       }
@@ -78,6 +83,23 @@ export function ContactSection({
       setSubmittedRef(null);
     }
   }, [prefilledMessage, messageTrigger]);
+
+  useEffect(() => {
+    if (prefilledInquiryMeta?.inquiryType === 'property') {
+      setInquiryType('property');
+      setLinkedPropertyId(prefilledInquiryMeta.propertyId);
+      if (prefilledInquiryMeta.propertyType) {
+        setPropertyType(prefilledInquiryMeta.propertyType);
+      }
+      if (prefilledInquiryMeta.areaSqm !== undefined) {
+        setAreaSize(prefilledInquiryMeta.areaSqm);
+      }
+      setSubmittedRef(null);
+    } else if (prefilledInquiryMeta === null && messageTrigger > 0) {
+      setInquiryType('quote');
+      setLinkedPropertyId(undefined);
+    }
+  }, [prefilledInquiryMeta, messageTrigger]);
 
   useEffect(() => {
     if (focusTrigger > 0) {
@@ -108,8 +130,8 @@ export function ContactSection({
     if (!/^\+?\d{9,15}$/.test(cleanedPhone)) {
       nextErrors.phone =
         lang === 'en'
-          ? 'Enter a valid phone number (e.g. 0960 13 10 20).'
-          : 'እባክዎ ትክክለኛ ስልክ ቁጥር ያስገቡ (ለምሳሌ 0960131020)።';
+          ? 'Enter a valid phone number (e.g. +251 960 131 020).'
+          : 'እባክዎ ትክክለኛ ስልክ ቁጥር ያስገቡ (ለምሳሌ +251 960 131 020)።';
     }
 
     if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
@@ -117,7 +139,7 @@ export function ContactSection({
         lang === 'en' ? 'Please enter a valid email address.' : 'እባክዎ ትክክለኛ ኢሜይል ያስገቡ።';
     }
 
-    if (selectedTrades.length === 0) {
+    if (inquiryType !== 'property' && selectedTrades.length === 0) {
       nextErrors.trades =
         lang === 'en' ? 'Select at least one finishing service.' : 'ቢያንስ አንድ የስራ አይነት ይምረጡ።';
     }
@@ -132,18 +154,27 @@ export function ContactSection({
 
     setSubmitError(null);
 
-    if (isPhpApiEnabled) {
+    if (isPhpBackend) {
       setSubmitting(true);
       try {
         const created = await submitPublicInquiryToPhp({
+          type: inquiryType,
+          propertyId: linkedPropertyId,
           customerName: name.trim(),
           phone: phone.trim(),
           email: email.trim() || undefined,
           trades: selectedTrades,
           propertyType,
           areaSqm: areaSize.trim() || undefined,
-          message: message.trim() || 'Quote inquiry submitted via website.',
-          sourcePage: window.location.pathname || '/',
+          message:
+            message.trim() ||
+            (inquiryType === 'property'
+              ? 'Property viewing / purchase inquiry submitted via website.'
+              : 'Quote inquiry submitted via website.'),
+          sourcePage:
+            linkedPropertyId && inquiryType === 'property'
+              ? `/properties/${linkedPropertyId}`
+              : window.location.pathname || '/',
         });
         setSubmittedRef(
           created.referenceCode || `MF-${new Date().getFullYear()}-${String(created.id).padStart(4, '0')}`,
@@ -172,7 +203,10 @@ export function ContactSection({
     setEmail('');
     setAreaSize('');
     setMessage('');
-    setSelectedTrades(['Gypsum Board']);
+    setInquiryType('quote');
+    setLinkedPropertyId(undefined);
+    clearPrefilledInquiryMeta();
+    setSelectedTrades(['Cornice & Gypsum Works']);
     setErrors({});
     setSubmitError(null);
     setSubmittedRef(null);
@@ -204,20 +238,22 @@ export function ContactSection({
                   src="/assets/aistudio/photo_2026-12-03_13-17-24_25cb5e1e.jpg"
                   alt={
                     lang === 'en'
-                      ? 'Owner of Modern Home Finishing'
-                      : 'የሞደርን ሆም ፊኒሺንግ ባለቤት'
+                      ? 'Engineer Tilahun Geremew, General Manager of Modern Home Finishing'
+                      : 'ኢንጂነር ጥላሁን ገረመው፣ የሞደርን ሆም ፊኒሺንግ ዋና ስራ አስኪያጅ'
                   }
                   referrerPolicy="no-referrer"
                   className="h-12 w-12 shrink-0 rounded-full border border-stone-900/15 object-cover object-top dark:border-white/20"
                 />
                 <div>
                   <p className="text-sm font-semibold text-[#141413] dark:text-white">
-                    {lang === 'en' ? 'Founder & Owner · Direct Desk' : 'ባለቤት እና መስራች · ቀጥታ ምክክር'}
+                    {lang === 'en'
+                      ? `General Manager · ${brand.generalManagerEn}`
+                      : `ዋና ስራ አስኪያጅ · ${brand.generalManagerAm}`}
                   </p>
                   <p className="text-xs text-stone-500 dark:text-stone-400">
                     {lang === 'en'
-                      ? 'On-site inspection & estimate supervision in Addis Ababa'
-                      : 'በአዲስ አበባ የቦታ ጉብኝት እና የዋጋ ግምት ክትትል'}
+                      ? `${brand.experienceYears} years experience · Addis Ababa & regional sites`
+                      : `ከ${brand.experienceYears} ዓመት በላይ ልምድ · አዲስ አበባ እና የክልል ከተሞች`}
                   </p>
                 </div>
               </div>
@@ -244,7 +280,7 @@ export function ContactSection({
 
               <div>
                 <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
-                  {lang === 'en' ? 'Office Address' : 'የቢሮ አድራሻ'}
+                  {lang === 'en' ? 'Main Address' : 'ዋና አድራሻ'}
                 </p>
                 <p className="mt-1 text-sm font-medium text-stone-800 dark:text-stone-200">
                   {lang === 'en' ? brand.officeAddressEn : brand.officeAddressAm}
@@ -256,10 +292,10 @@ export function ContactSection({
 
               <div>
                 <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
-                  {lang === 'en' ? 'Business Name (Amharic)' : 'የድርጅቱ ስም'}
+                  {lang === 'en' ? 'Business License Name' : 'የንግድ ፈቃድ ስም'}
                 </p>
                 <p className="mt-1 text-sm font-medium text-stone-800 dark:text-stone-200">
-                  {brand.amharicTagline}
+                  {brand.licenseName} · {lang === 'en' ? `Est. ${brand.establishedEc}` : brand.establishedEc}
                 </p>
               </div>
             </div>
@@ -400,7 +436,7 @@ export function ContactSection({
                           setPhone(e.target.value);
                           if (errors.phone) setErrors((p) => ({...p, phone: undefined}));
                         }}
-                        placeholder="0960 13 10 20"
+                        placeholder="+251 960 131 020"
                         className={`mt-1.5 min-h-[44px] w-full rounded-lg border px-3.5 py-2.5 text-base text-[#141413] tabular-nums outline-none transition-colors placeholder:text-stone-400 focus:border-[#141413] sm:text-sm dark:text-white dark:placeholder:text-stone-500 dark:focus:border-[#FACC15] ${
                           errors.phone
                             ? 'border-red-500 bg-red-50/40 dark:border-red-500/80 dark:bg-red-950/30'
@@ -521,8 +557,8 @@ export function ContactSection({
                       onChange={(e) => setMessage(e.target.value)}
                       placeholder={
                         lang === 'en'
-                          ? 'Tell us your location (e.g. Bole, CMC, Summit), rooms to finish, and target start date...'
-                          : 'የቤቱን አድራሻ (ለምሳሌ ቦሌ፣ ሲኤምሲ፣ ሰሚት) እና መጀመር የሚፈልጉበትን ጊዜ ይግለጹ...'
+                          ? 'Tell us your location (e.g. Lebu, Bole, CMC, Jemo), rooms to finish, and target start date...'
+                          : 'የቤቱን አድራሻ (ለምሳሌ ለቡ፣ ቦሌ፣ ሲኤምሲ፣ ጀሞ) እና መጀመር የሚፈልጉበትን ጊዜ ይግለጹ...'
                       }
                       className="mt-1.5 w-full rounded-lg border border-stone-900/15 bg-white/50 px-3.5 py-2.5 text-base text-[#141413] outline-none transition-colors placeholder:text-stone-400 focus:border-[#141413] sm:text-sm dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-stone-500 dark:focus:border-[#FACC15]"
                     />

@@ -101,7 +101,7 @@ function OfficeMapInner({
         setLookupError(null);
 
         const {places} = await placesLib!.Place.searchByText({
-          textQuery: 'MODERN HOME FINISHING, Addis Ababa',
+          textQuery: 'MODERN HOME FINISHING, Lebu Medhane Alem, Addis Ababa',
           fields: ['displayName', 'formattedAddress', 'location'],
           maxResultCount: 1,
         });
@@ -111,7 +111,7 @@ function OfficeMapInner({
 
         if (!matchedPlace?.location) {
           const fallbackRes = await placesLib!.Place.searchByText({
-            textQuery: 'Addis Ababa, Ethiopia',
+            textQuery: 'Lebu Medhane Alem, Addis Ababa, Ethiopia',
             fields: ['displayName', 'formattedAddress', 'location'],
             maxResultCount: 1,
           });
@@ -127,7 +127,8 @@ function OfficeMapInner({
             name: isDirectMatch
               ? (matchedPlace.displayName ?? 'MODERN HOME FINISHING')
               : 'MODERN HOME FINISHING',
-            formattedAddress: matchedPlace.formattedAddress ?? 'Addis Ababa, Ethiopia',
+            formattedAddress:
+              matchedPlace.formattedAddress ?? 'Addis Ababa, opposite Lebu Medhane Alem',
           });
           setCameraProps({center: {lat, lng}, zoom: 15});
         } else if (!cancelled) {
@@ -238,7 +239,7 @@ function OfficeMapInner({
   const directionsHref = officePlace
     ? `https://www.google.com/maps/dir/?api=1&destination=${officePlace.lat},${officePlace.lng}`
     : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-        'MODERN HOME FINISHING, Addis Ababa',
+        'Lebu Medhane Alem, Addis Ababa, Ethiopia',
       )}`;
 
   return (
@@ -247,17 +248,17 @@ function OfficeMapInner({
       <div className="flex flex-col justify-between gap-6 lg:col-span-5">
         <div>
           <p className="text-xs font-medium tracking-wide text-[#A16207] dark:text-[#FACC15]">
-            {lang === 'en' ? 'Office & Studio Location' : 'የቢሮ አድራሻና መገኛ'}
+            {lang === 'en' ? 'Main Office Location' : 'ዋና የቢሮ መገኛ'}
           </p>
           <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#141413] sm:text-4xl [text-wrap:balance] dark:text-white">
             {lang === 'en'
-              ? 'Visit our finishing office in Addis Ababa.'
-              : 'አዲስ አበባ የሚገኘውን ቢሯችንን ይጎብኙ።'}
+              ? 'Visit our main office opposite Lebu Medhane Alem.'
+              : 'ለቡ መድኃኔዓለም ፊት ለፊት የሚገኘውን ዋና ቢሯችንን ይጎብኙ።'}
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-stone-600 sm:text-base dark:text-stone-300">
             {lang === 'en'
-              ? 'Meet our finishing engineers in person to review gypsum ceiling profiles, ceramic tile samples, paint swatches, and custom cabinetry materials.'
-              : 'የጂፕሰም ዲዛይኖችን፣ የሴራሚክ ናሙናዎችን፣ የቀለም አይነቶችን እና የፈርኒቸር ማቴሪያሎችን በአካል ለማየት ቢሯችንን ይጎብኙ።'}
+              ? 'Visit our main office opposite Lebu Medhane Alem to meet General Manager Engineer Tilahun Geremew and review aluminum, paint, gypsum, lighting, plumbing, and tiling options.'
+              : 'ለቡ መድኃኔዓለም ፊት ለፊት የሚገኘውን ዋና ቢሯችንን በመጎብኘት ከዋና ስራ አስኪያጅ ኢንጂነር ጥላሁን ገረመው ጋር በአካል ይመካከሩ።'}
           </p>
 
           <div className="mt-6 space-y-4 rounded-2xl border border-stone-900/10 bg-white/60 p-5 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]">

@@ -3,6 +3,29 @@ import type {FinishLevel, PropertyStatus, PropertyType} from '../../data/propert
 import type {AdminProperty} from '../types';
 import {BilingualField, Drawer, ImageUploader} from '../ui';
 
+const MHF_AREA_SUGGESTIONS = [
+  'Lebu',
+  'Jemo',
+  'Bole',
+  'CMC',
+  'Gerji',
+  'Ayat',
+  'Summit',
+  'Bulbula',
+  'Likanda',
+  'Haile Garment',
+  'Enkulal Fabrika',
+  'Piazza',
+  'Arat Kilo',
+  'Alem Bank',
+  'Legetafo',
+  'Adama',
+  'Ambo',
+  'Welenchiti',
+  'Harar',
+  'Dire Dawa',
+];
+
 export type PropertyFormState = {
   title: {en: string; am: string};
   type: PropertyType;
@@ -18,7 +41,7 @@ export type PropertyFormState = {
   plotSqm: string;
   floors: number;
   parking: number;
-  yearBuilt: number;
+  yearBuilt: string;
   finishLevel: FinishLevel;
   finishedByMHF: boolean;
   featuresEnText: string;
@@ -32,22 +55,22 @@ const EMPTY_FORM: PropertyFormState = {
   title: {en: '', am: ''},
   type: 'villa',
   status: 'available',
-  priceETB: 25000000,
+  priceETB: 0,
   priceNegotiable: true,
-  area: 'Bole',
+  area: '',
   city: 'Addis Ababa',
   address: {en: '', am: ''},
   bedrooms: 4,
   bathrooms: 3,
-  areaSqm: 260,
+  areaSqm: 250,
   plotSqm: '',
   floors: 2,
   parking: 2,
-  yearBuilt: 2025,
+  yearBuilt: '2026',
   finishLevel: 'premium',
   finishedByMHF: true,
-  featuresEnText: 'Gypsum board ceilings, Fitted kitchen, Backup water tank',
-  featuresAmText: 'የጂፕሰም ጣሪያ, ዘመናዊ ኩሽና, የውሃ ታንከር',
+  featuresEnText: '',
+  featuresAmText: '',
   description: {en: '', am: ''},
   images: [],
   featured: false,
@@ -68,8 +91,10 @@ export function PropertyFormDrawer({
 }: PropertyFormDrawerProps) {
   const [form, setForm] = useState<PropertyFormState>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
+    setSubmitError(null);
     if (editing) {
       setForm({
         title: {...editing.title},
@@ -86,7 +111,7 @@ export function PropertyFormDrawer({
         plotSqm: editing.plotSqm ? String(editing.plotSqm) : '',
         floors: editing.floors,
         parking: editing.parking,
-        yearBuilt: editing.yearBuilt,
+        yearBuilt: editing.yearBuilt > 0 ? String(editing.yearBuilt) : '',
         finishLevel: editing.finishLevel,
         finishedByMHF: editing.finishedByMHF,
         featuresEnText: editing.features.en.join(', '),
@@ -102,6 +127,17 @@ export function PropertyFormDrawer({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setSubmitError(null);
+
+    if (!form.title.en.trim()) {
+      setSubmitError('English listing title is required.');
+      return;
+    }
+    if (!form.area.trim()) {
+      setSubmitError('Neighborhood / area is required.');
+      return;
+    }
+
     setSaving(true);
     try {
       const splitList = (raw: string) =>
@@ -110,33 +146,50 @@ export function PropertyFormDrawer({
           .map((s) => s.trim())
           .filter(Boolean);
 
+      const parsedYear = Number(form.yearBuilt.trim());
+      const normalizedYear =
+        form.type === 'land' || !form.yearBuilt.trim() || !Number.isFinite(parsedYear) || parsedYear < 1900
+          ? 0
+          : Math.round(parsedYear);
+
       await onSave({
-        title: form.title,
+        title: {
+          en: form.title.en.trim(),
+          am: form.title.am.trim(),
+        },
         type: form.type,
         status: form.status,
-        priceETB: form.priceETB,
+        priceETB: Math.max(0, Number(form.priceETB) || 0),
         priceNegotiable: form.priceNegotiable,
         area: form.area.trim(),
         city: form.city.trim() || 'Addis Ababa',
-        address: form.address,
-        bedrooms: form.bedrooms,
-        bathrooms: form.bathrooms,
-        areaSqm: form.areaSqm,
-        plotSqm: form.plotSqm.trim() ? Number(form.plotSqm) : undefined,
-        floors: form.floors,
-        parking: form.parking,
-        yearBuilt: form.yearBuilt,
+        address: {
+          en: form.address.en.trim() || form.area.trim(),
+          am: form.address.am.trim(),
+        },
+        bedrooms: form.type === 'land' ? 0 : Math.max(0, form.bedrooms),
+        bathrooms: form.type === 'land' ? 0 : Math.max(0, form.bathrooms),
+        areaSqm: Math.max(0, form.areaSqm),
+        plotSqm: form.plotSqm.trim() ? Math.max(0, Number(form.plotSqm) || 0) : undefined,
+        floors: form.type === 'land' ? 0 : Math.max(0, form.floors),
+        parking: Math.max(0, form.parking),
+        yearBuilt: normalizedYear,
         finishLevel: form.finishLevel,
         finishedByMHF: form.finishedByMHF,
         features: {
           en: splitList(form.featuresEnText),
           am: splitList(form.featuresAmText),
         },
-        description: form.description,
+        description: {
+          en: form.description.en.trim(),
+          am: form.description.am.trim(),
+        },
         images: form.images,
         featured: form.featured,
       });
       onClose();
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : 'Unable to save property listing.');
     } finally {
       setSaving(false);
     }
@@ -161,7 +214,7 @@ export function PropertyFormDrawer({
             type="submit"
             form="property-form"
             disabled={saving}
-            className="rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white dark:bg-[#FACC15] dark:text-stone-950"
+            className="rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white disabled:opacity-60 dark:bg-[#FACC15] dark:text-stone-950"
           >
             {saving ? 'Saving...' : 'Save Property'}
           </button>
@@ -169,6 +222,12 @@ export function PropertyFormDrawer({
       }
     >
       <form id="property-form" onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+        {submitError && (
+          <div className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
+            {submitError}
+          </div>
+        )}
+
         <BilingualField
           label="Listing Title"
           value={form.title}
@@ -184,7 +243,16 @@ export function PropertyFormDrawer({
             <select
               id="prop-type"
               value={form.type}
-              onChange={(e) => setForm({...form, type: e.target.value as PropertyType})}
+              onChange={(e) => {
+                const nextType = e.target.value as PropertyType;
+                setForm({
+                  ...form,
+                  type: nextType,
+                  ...(nextType === 'land'
+                    ? {bedrooms: 0, bathrooms: 0, areaSqm: 0, floors: 0, yearBuilt: ''}
+                    : {}),
+                });
+              }}
               className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
             >
               <option value="villa">Villa</option>
@@ -249,11 +317,18 @@ export function PropertyFormDrawer({
             <input
               id="prop-area-loc"
               type="text"
+              list="mhf-area-suggestions"
+              placeholder="e.g. Lebu, Bole, CMC"
               required
               value={form.area}
               onChange={(e) => setForm({...form, area: e.target.value})}
               className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
             />
+            <datalist id="mhf-area-suggestions">
+              {MHF_AREA_SUGGESTIONS.map((loc) => (
+                <option key={loc} value={loc} />
+              ))}
+            </datalist>
           </div>
           <div>
             <label htmlFor="prop-city" className="mb-1 block text-xs font-semibold">
@@ -275,7 +350,7 @@ export function PropertyFormDrawer({
           onChange={(address) => setForm({...form, address})}
         />
 
-        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <div>
             <label htmlFor="prop-bed" className="mb-1 block text-[11px] font-semibold">
               Beds
@@ -284,9 +359,10 @@ export function PropertyFormDrawer({
               id="prop-bed"
               type="number"
               min={0}
+              disabled={form.type === 'land'}
               value={form.bedrooms}
               onChange={(e) => setForm({...form, bedrooms: Number(e.target.value) || 0})}
-              className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm dark:border-stone-700 dark:bg-stone-900"
+              className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm disabled:opacity-50 dark:border-stone-700 dark:bg-stone-900"
             />
           </div>
           <div>
@@ -297,9 +373,10 @@ export function PropertyFormDrawer({
               id="prop-bath"
               type="number"
               min={0}
+              disabled={form.type === 'land'}
               value={form.bathrooms}
               onChange={(e) => setForm({...form, bathrooms: Number(e.target.value) || 0})}
-              className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm dark:border-stone-700 dark:bg-stone-900"
+              className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm disabled:opacity-50 dark:border-stone-700 dark:bg-stone-900"
             />
           </div>
           <div>
@@ -336,20 +413,37 @@ export function PropertyFormDrawer({
               id="prop-floors"
               type="number"
               min={0}
+              disabled={form.type === 'land'}
               value={form.floors}
               onChange={(e) => setForm({...form, floors: Number(e.target.value) || 0})}
-              className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm dark:border-stone-700 dark:bg-stone-900"
+              className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm disabled:opacity-50 dark:border-stone-700 dark:bg-stone-900"
             />
           </div>
           <div>
+            <label htmlFor="prop-parking" className="mb-1 block text-[11px] font-semibold">
+              Parking Spaces
+            </label>
+            <input
+              id="prop-parking"
+              type="number"
+              min={0}
+              value={form.parking}
+              onChange={(e) => setForm({...form, parking: Number(e.target.value) || 0})}
+              className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm dark:border-stone-700 dark:bg-stone-900"
+            />
+          </div>
+          <div className="col-span-2">
             <label htmlFor="prop-year" className="mb-1 block text-[11px] font-semibold">
-              Year
+              Year Built {form.type === 'land' ? '(Optional for land)' : ''}
             </label>
             <input
               id="prop-year"
               type="number"
+              min={1900}
+              max={2100}
+              placeholder={form.type === 'land' ? 'N/A' : 'e.g. 2026'}
               value={form.yearBuilt}
-              onChange={(e) => setForm({...form, yearBuilt: Number(e.target.value) || 2025})}
+              onChange={(e) => setForm({...form, yearBuilt: e.target.value})}
               className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm dark:border-stone-700 dark:bg-stone-900"
             />
           </div>
@@ -393,6 +487,7 @@ export function PropertyFormDrawer({
             <input
               id="prop-feat-en"
               type="text"
+              placeholder="e.g. Gypsum ceiling, Fitted kitchen, Backup tank"
               value={form.featuresEnText}
               onChange={(e) => setForm({...form, featuresEnText: e.target.value})}
               className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs dark:border-stone-700 dark:bg-stone-900"
@@ -405,6 +500,7 @@ export function PropertyFormDrawer({
             <input
               id="prop-feat-am"
               type="text"
+              placeholder="ለምሳሌ፡ የጂፕሰም ጣሪያ, ዘመናዊ ኩሽና, የውሃ ታንከር"
               value={form.featuresAmText}
               onChange={(e) => setForm({...form, featuresAmText: e.target.value})}
               className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs dark:border-stone-700 dark:bg-stone-900"

@@ -36,7 +36,24 @@ interface NavCategory {
   items: NavDropdownItem[];
 }
 
-export function BrandLogoMark() {
+export function BrandLogoMark({
+  className = 'h-6 w-6 shrink-0 sm:h-7 sm:w-7',
+}: {
+  className?: string;
+} = {}) {
+  const {publicData} = useAppContext();
+  const customLogo = publicData.brand.logo;
+
+  if (customLogo) {
+    return (
+      <img
+        src={customLogo}
+        alt={`${publicData.brand.name} logo`}
+        className={`${className} rounded-md object-contain`.trim()}
+      />
+    );
+  }
+
   return (
     <svg
       width="28"
@@ -45,7 +62,7 @@ export function BrandLogoMark() {
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
-      className="h-6 w-6 shrink-0 sm:h-7 sm:w-7"
+      className={className}
     >
       <path
         d="M6 18.5L20 7.5L28 13.8V10H32V17L34 18.5V32H6V18.5Z"
@@ -99,6 +116,14 @@ export function Navbar({onRequestQuote}: NavbarProps) {
             lang === 'en' ? 'Short video walkthroughs & clips' : 'የስራ ሂደት አጫጭር ቪዲዮዎች',
           icon: Film,
         },
+        {
+          id: 'about',
+          hash: '#about',
+          label: lang === 'en' ? 'About & Track Record' : 'ስለ ድርጅቱ እና ልምድ',
+          description:
+            lang === 'en' ? 'Est. 2010 E.C. · Vision, G+3–G+5 & areas' : '2010 ዓ.ም. · ራዕይ፣ ፕሮጀክቶች እና አካባቢዎች',
+          icon: Building2,
+        },
       ],
     },
     {
@@ -140,7 +165,7 @@ export function Navbar({onRequestQuote}: NavbarProps) {
           hash: '#location',
           label: lang === 'en' ? 'Office Location' : 'የቢሮ አድራሻ',
           description:
-            lang === 'en' ? 'Bole office map & visiting hours' : 'የቦሌ ቢሮ ካርታና የስራ ሰዓት',
+            lang === 'en' ? 'Opposite Lebu Medhane Alem · map & hours' : 'ለቡ መድኃኔዓለም ፊት ለፊት · ካርታና ሰዓት',
           icon: MapPin,
         },
         {

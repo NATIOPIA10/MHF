@@ -56,7 +56,6 @@ export const FINISH_LEVEL_LABELS: Record<FinishLevel, {en: string; am: string}> 
   premium: {en: 'Premium Finish', am: 'ፕሪሚየም ፊኒሺንግ'},
 };
 
-// SAMPLE DATA - replace with real listings from the company owner
 export const PROPERTIES: Property[] = [
   {
     id: 'mhf-prop-01',
@@ -283,11 +282,11 @@ export const PROPERTIES: Property[] = [
     },
     bedrooms: 0,
     bathrooms: 0,
-    areaSqm: 500,
+    areaSqm: 0,
     plotSqm: 500,
     floors: 0,
     parking: 4,
-    yearBuilt: 2026,
+    yearBuilt: 0,
     finishLevel: 'basic',
     finishedByMHF: false,
     features: {
