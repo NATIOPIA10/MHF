@@ -1,0 +1,632 @@
+import {useEffect, useRef, useState} from 'react';
+import {createPortal} from 'react-dom';
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Heart,
+  Link2,
+  MapPin,
+  Maximize2,
+  Play,
+  RotateCcw,
+  X,
+} from 'lucide-react';
+import {AnimatePresence, motion, useReducedMotion} from 'motion/react';
+import {BRAND_INFO, TIKTOK_REELS, type TikTokReel} from '../data/finishingData';
+import {TelegramIcon, TikTokIcon} from './SocialIcons';
+
+interface TikTokShowcaseProps {
+  lang: 'en' | 'am';
+}
+
+const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
+
+export function TikTokShowcase({lang}: TikTokShowcaseProps) {
+  const prefersReducedMotion = useReducedMotion();
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [slideDirection, setSlideDirection] = useState<1 | -1>(1);
+  const [playingReelId, setPlayingReelId] = useState<string | null>(null);
+  const [expandedReel, setExpandedReel] = useState<TikTokReel | null>(null);
+  const [likedIds, setLikedIds] = useState<Record<string, boolean>>({});
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [isPaused, setIsPaused] = useState(false);
+  const dragStartXRef = useRef<number | null>(null);
+
+  const total = TIKTOK_REELS.length;
+  const safeActiveIndex = ((activeIndex % total) + total) % total;
+  const activeReel = TIKTOK_REELS[safeActiveIndex];
+  const visibleOffsets = [-2, -1, 0, 1, 2];
+
+  const stepReel = (delta: number) => {
+    setSlideDirection(delta >= 0 ? 1 : -1);
+    setPlayingReelId(null);
+    setActiveIndex((prev) => (prev + delta + total) % total);
+  };
+
+  const jumpToReel = (targetIndex: number) => {
+    if (targetIndex === safeActiveIndex) return;
+    setSlideDirection(targetIndex > safeActiveIndex ? 1 : -1);
+    setPlayingReelId(null);
+    setActiveIndex(targetIndex);
+  };
+
+  const toggleLike = (id: string) => {
+    setLikedIds((prev) => ({...prev, [id]: !prev[id]}));
+  };
+
+  const handleCopyReelLink = async (reel: TikTokReel) => {
+    try {
+      await navigator.clipboard.writeText(reel.url);
+      setCopiedId(reel.id);
+      window.setTimeout(() => {
+        setCopiedId((prev) => (prev === reel.id ? null : prev));
+      }, 1800);
+    } catch {
+      window.open(reel.url, '_blank', 'noopener,noreferrer');
+    }
+  };
+
+  // Auto-advance every 2 seconds when idle (not hovered, not playing inline, not in theater modal)
+  useEffect(() => {
+    if (prefersReducedMotion || isPaused || playingReelId || expandedReel) return;
+    const timer = window.setInterval(() => {
+      setSlideDirection(1);
+      setActiveIndex((prev) => (prev + 1) % total);
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [prefersReducedMotion, isPaused, playingReelId, expandedReel, total]);
+
+  // Lock page scroll and bind Escape key when expanded theater modal is open
+  useEffect(() => {
+    if (!expandedReel) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setExpandedReel(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [expandedReel]);
+
+  const isActiveLiked = Boolean(likedIds[activeReel.id]);
+
+  return (
+    <section
+      id="reels"
+      className="relative overflow-hidden border-y border-stone-900/15 bg-[#11100E]/86 py-16 text-white backdrop-blur-xl sm:py-24 dark:border-white/10 dark:bg-[#090908]/78"
+    >
+      {/* Warm architectural ambient lamp glow behind spatial reel stage */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(234,179,8,0.14)_0%,rgba(120,82,25,0.06)_42%,transparent_72%)]"
+      />
+
+      <div className="relative z-10 w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
+        {/* Clean Editorial Header */}
+        <div className="mx-auto max-w-2xl text-center">
+          <p className="text-xs font-semibold tracking-widest text-[#FACC15]">
+            {BRAND_INFO.handle} · {BRAND_INFO.followers}{' '}
+            {lang === 'en' ? 'Followers' : 'ተከታዮች'}
+          </p>
+          <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-white sm:text-4xl [text-wrap:balance]">
+            {lang === 'en'
+              ? 'On-site walkthroughs & finished reels'
+              : 'በስራ ቦታ የተቀረጹ የፊኒሺንግ ቪዲዮዎች'}
+          </h2>
+          <p className="mt-2.5 text-sm leading-relaxed text-stone-300">
+            {lang === 'en'
+              ? 'Swipe or click any reel card to bring it forward, play inline, or expand in full theater view.'
+              : 'ማንኛውንም የቪዲዮ ካርድ በመጫን ወደ መሃል ያምጡ፣ በቀጥታ ያጫውቱ ወይም በሰፊው ይመልከቱ።'}
+          </p>
+
+          <div className="mt-5 flex items-center justify-center gap-3">
+            <a
+              href={BRAND_INFO.tiktokProfileUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`TikTok ${BRAND_INFO.handle}`}
+              title={`TikTok · ${BRAND_INFO.handle}`}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white backdrop-blur-md transition-all duration-150 hover:scale-105 hover:border-[#FACC15] hover:bg-[#FACC15] hover:text-[#141413] focus-visible:outline-2 focus-visible:outline-[#FACC15]"
+            >
+              <TikTokIcon className="h-[18px] w-[18px]" />
+            </a>
+
+            <a
+              href={BRAND_INFO.telegramChannelUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Telegram ${BRAND_INFO.telegramDisplay}`}
+              title={`Telegram · ${BRAND_INFO.telegramDisplay}`}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white backdrop-blur-md transition-all duration-150 hover:scale-105 hover:border-[#FACC15] hover:bg-[#FACC15] hover:text-[#141413] focus-visible:outline-2 focus-visible:outline-[#FACC15]"
+            >
+              <TelegramIcon className="h-[18px] w-[18px]" />
+            </a>
+          </div>
+        </div>
+
+        {/* 3D Curved Spatial Frosted-Glass Carousel Stage */}
+        <div
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+          onPointerDown={(e) => {
+            dragStartXRef.current = e.clientX;
+          }}
+          onPointerUp={(e) => {
+            if (dragStartXRef.current === null) return;
+            const diff = e.clientX - dragStartXRef.current;
+            dragStartXRef.current = null;
+            if (Math.abs(diff) > 48) {
+              stepReel(diff < 0 ? 1 : -1);
+            }
+          }}
+          style={{perspective: '1400px'}}
+          className="relative mx-auto mt-10 flex h-[485px] w-full max-w-[1380px] items-center justify-center select-none sm:h-[545px] lg:h-[580px]"
+        >
+          {/* Floating Left Vertical Glass Utility Strip */}
+          <div className="absolute top-1/2 left-1 z-40 hidden -translate-y-1/2 flex-col items-center gap-1.5 rounded-full border border-white/20 bg-white/10 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.4)] backdrop-blur-2xl md:flex lg:left-4">
+            <button
+              type="button"
+              onClick={() => void handleCopyReelLink(activeReel)}
+              aria-label={lang === 'en' ? 'Copy reel link' : 'የቪዲዮ ሊንክ ቅዳ'}
+              title={lang === 'en' ? 'Copy link' : 'ሊንክ ቅዳ'}
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-stone-200 transition-colors hover:bg-white/15 hover:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FACC15]"
+            >
+              {copiedId === activeReel.id ? (
+                <Check className="h-4 w-4 text-[#FACC15]" />
+              ) : (
+                <Link2 className="h-4 w-4" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => toggleLike(activeReel.id)}
+              aria-label={lang === 'en' ? 'Like active reel' : 'ቪዲዮውን ውደድ'}
+              aria-pressed={isActiveLiked}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-stone-200 transition-colors hover:bg-white/15 hover:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FACC15]"
+            >
+              <Heart
+                className={`h-4 w-4 transition-colors ${
+                  isActiveLiked ? 'fill-[#FACC15] text-[#FACC15]' : ''
+                }`}
+              />
+            </button>
+
+            <a
+              href={BRAND_INFO.tiktokProfileUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={lang === 'en' ? 'Visit @modernfinishing2026 on TikTok' : 'የቲክቶክ ገጻችንን ይጎብኙ'}
+              title={`TikTok · ${BRAND_INFO.handle}`}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-stone-200 transition-colors hover:bg-white/15 hover:text-[#FACC15] focus-visible:outline-2 focus-visible:outline-[#FACC15]"
+            >
+              <TikTokIcon className="h-4 w-4" />
+            </a>
+
+            <a
+              href={BRAND_INFO.telegramChannelUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={lang === 'en' ? 'Join Telegram t.me/Homefinishing' : 'የቴሌግራም ቻናላችንን ይቀላቀሉ'}
+              title={`Telegram · ${BRAND_INFO.telegramDisplay}`}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-stone-200 transition-colors hover:bg-white/15 hover:text-[#FACC15] focus-visible:outline-2 focus-visible:outline-[#FACC15]"
+            >
+              <TelegramIcon className="h-4 w-4" />
+            </a>
+          </div>
+
+          <AnimatePresence initial={false} custom={slideDirection}>
+            {visibleOffsets.map((offset) => {
+              const idx = (safeActiveIndex + offset + total) % total;
+              const reel = TIKTOK_REELS[idx];
+              if (!reel) return null;
+
+              const absOffset = Math.abs(offset);
+              const isCenter = offset === 0;
+              const isPlayingInline = isCenter && playingReelId === reel.id && !reel.isChannelCard;
+
+              // Curved spatial fan matching reference: inner edges angle inward toward viewer depth
+              const xPercent =
+                offset === 0 ? 0 : Math.sign(offset) * (absOffset === 1 ? 76 : 132);
+              const yPx = absOffset === 0 ? 0 : absOffset === 1 ? 4 : 10;
+              const scale = isCenter ? 1 : absOffset === 1 ? 0.84 : 0.7;
+              const rotateY =
+                offset === 0 ? 0 : Math.sign(offset) * -(absOffset === 1 ? 20 : 28);
+              const zIndex = isCenter ? 30 : absOffset === 1 ? 20 : 10;
+              const opacity = isCenter ? 1 : absOffset === 1 ? 0.92 : 0.78;
+
+              return (
+                <motion.article
+                  key={reel.id}
+                  custom={slideDirection}
+                  style={{zIndex}}
+                  variants={{
+                    enter: (dir: number) => ({
+                      x: `${(dir > 0 ? 185 : -185)}%`,
+                      y: 16,
+                      scale: 0.58,
+                      rotateY: dir > 0 ? -34 : 34,
+                      opacity: 0,
+                    }),
+                    exit: (dir: number) => ({
+                      x: `${(dir > 0 ? -185 : 185)}%`,
+                      y: 16,
+                      scale: 0.58,
+                      rotateY: dir > 0 ? 34 : -34,
+                      opacity: 0,
+                      transition: {duration: 0.76, ease: EASE_SMOOTH},
+                    }),
+                  }}
+                  initial="enter"
+                  animate={{
+                    x: `${xPercent}%`,
+                    y: yPx,
+                    scale,
+                    rotateY,
+                    opacity,
+                  }}
+                  exit="exit"
+                  transition={{duration: 0.76, ease: EASE_SMOOTH}}
+                  onClick={() => {
+                    if (!isCenter) {
+                      stepReel(offset);
+                    }
+                  }}
+                  className={`group absolute flex h-[465px] w-[285px] flex-col overflow-hidden rounded-[24px] border backdrop-blur-2xl will-change-transform sm:h-[525px] sm:w-[335px] lg:h-[565px] lg:w-[375px] ${
+                    isCenter
+                      ? 'border-white/30 bg-black/55 shadow-[0_32px_90px_rgba(0,0,0,0.62)]'
+                      : 'cursor-pointer border-white/20 bg-black/45 shadow-[0_20px_50px_rgba(0,0,0,0.45)]'
+                  }`}
+                >
+                  {isCenter ? (
+                    <>
+                      {/* Upper Visual / Live TikTok Embed Zone */}
+                      <div className="relative min-h-0 flex-1 overflow-hidden bg-black">
+                        {isPlayingInline ? (
+                          <iframe
+                            src={reel.embedUrl}
+                            title={reel.title}
+                            className="h-full w-full border-0"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share"
+                            allowFullScreen
+                          />
+                        ) : (
+                          <>
+                            <img
+                              src={reel.posterImage}
+                              alt={reel.title}
+                              referrerPolicy="no-referrer"
+                              loading="eager"
+                              decoding="async"
+                              className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                            />
+                            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-black/35" />
+
+                            {/* Centered Play Trigger */}
+                            <div className="absolute inset-0 flex items-center justify-center">
+                              {reel.isChannelCard ? (
+                                <a
+                                  href={reel.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-2 rounded-full border border-white/35 bg-black/45 px-5 py-2.5 text-xs font-semibold text-white backdrop-blur-xl transition-all duration-200 hover:border-[#FACC15] hover:bg-[#FACC15] hover:text-[#141413]"
+                                >
+                                  <span>
+                                    {lang === 'en' ? 'Open Full TikTok Feed' : 'ሙሉ የቲክቶክ ገጽ ይክፈቱ'}
+                                  </span>
+                                  <ExternalLink className="h-3.5 w-3.5" />
+                                </a>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setPlayingReelId(reel.id);
+                                  }}
+                                  aria-label={`Play TikTok video: ${reel.title}`}
+                                  className="flex h-14 w-14 items-center justify-center rounded-full border border-white/40 bg-black/35 text-white shadow-xl backdrop-blur-xl transition-all duration-200 hover:scale-110 hover:border-[#FACC15] hover:bg-[#FACC15] hover:text-[#141413] cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
+                                >
+                                  <Play className="ml-0.5 h-6 w-6 fill-current" />
+                                </button>
+                              )}
+                            </div>
+                          </>
+                        )}
+
+                        {/* Top Translucent Glass Controls Inside Center Card */}
+                        <div className="pointer-events-none absolute top-3.5 right-3.5 left-3.5 z-20 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                          <div className="pointer-events-auto justify-self-start">
+                            {isPlayingInline && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setPlayingReelId(null);
+                                }}
+                                aria-label="Stop inline video preview"
+                                className="inline-flex h-8 items-center gap-1 rounded-full border border-white/25 bg-black/45 px-3 text-[11px] font-medium text-white backdrop-blur-xl transition-colors hover:bg-black/70 cursor-pointer"
+                              >
+                                <RotateCcw className="h-3 w-3" />
+                                <span>{lang === 'en' ? 'Preview' : 'መልስ'}</span>
+                              </button>
+                            )}
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setExpandedReel(reel);
+                            }}
+                            className="pointer-events-auto justify-self-center inline-flex h-8 items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3.5 text-xs font-medium text-white backdrop-blur-xl transition-colors hover:bg-white/25 cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
+                          >
+                            <Maximize2 className="h-3.5 w-3.5" />
+                            <span>{lang === 'en' ? 'Expand' : 'አስፋ'}</span>
+                          </button>
+
+                          <a
+                            href={reel.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            aria-label="Open video on TikTok"
+                            title="Open on TikTok"
+                            className="pointer-events-auto justify-self-end inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-xl transition-colors hover:bg-[#FACC15] hover:border-[#FACC15] hover:text-[#141413] focus-visible:outline-2 focus-visible:outline-white"
+                          >
+                            <TikTokIcon className="h-3.5 w-3.5" />
+                          </a>
+                        </div>
+                      </div>
+
+                      {/* Lower Frosted Glass Details Panel */}
+                      <div className="relative shrink-0 border-t border-white/15 bg-white/[0.08] p-5 text-white backdrop-blur-2xl sm:p-6">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <h3 className="truncate font-display text-lg font-semibold tracking-tight text-white sm:text-[22px]">
+                            {lang === 'en' ? reel.title : reel.titleAm}
+                          </h3>
+                          <span className="shrink-0 text-xs font-medium text-stone-300 tabular-nums">
+                            {safeActiveIndex + 1} / {total}
+                          </span>
+                        </div>
+
+                        <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-stone-200/90 sm:text-[13px]">
+                          {lang === 'en' ? reel.description : reel.descriptionAm}
+                        </p>
+
+                        <div className="mt-3.5 flex items-center gap-1.5 text-[11px] text-stone-300">
+                          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#FACC15]" />
+                          <span className="truncate">
+                            {reel.location} · {lang === 'en' ? reel.category : reel.categoryAm}
+                          </span>
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    /* Wing Cards: Crisp Full-Height Portrait Photo + Subtle Bottom Title/Subtitle */
+                    <div className="relative h-full w-full overflow-hidden">
+                      <img
+                        src={reel.posterImage}
+                        alt={reel.title}
+                        referrerPolicy="no-referrer"
+                        loading="eager"
+                        decoding="async"
+                        className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05]"
+                      />
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/88 via-black/25 to-black/15" />
+
+                      <div className="pointer-events-none absolute right-0 bottom-0 left-0 p-4 text-white sm:p-5">
+                        <p className="font-display text-sm font-semibold leading-snug text-white sm:text-base">
+                          {lang === 'en' ? reel.title : reel.titleAm}
+                        </p>
+                        <p className="mt-1 truncate text-[11px] text-stone-300">
+                          {lang === 'en' ? reel.category : reel.categoryAm}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </motion.article>
+              );
+            })}
+          </AnimatePresence>
+        </div>
+
+        {/* Floating Frosted-Glass Bottom Control Dock */}
+        <div className="mt-6 flex flex-col items-center justify-center">
+          <div className="flex w-full max-w-[440px] items-center justify-between gap-2.5 rounded-full border border-white/20 bg-white/10 p-2 shadow-[0_20px_55px_rgba(0,0,0,0.45)] backdrop-blur-2xl sm:gap-3">
+            <button
+              type="button"
+              onClick={() => stepReel(-1)}
+              aria-label="Previous TikTok reel"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white transition-all duration-150 hover:bg-white/20 active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FACC15]"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <img
+                src={activeReel.posterImage}
+                alt={activeReel.title}
+                referrerPolicy="no-referrer"
+                className="h-11 w-11 shrink-0 rounded-full border border-white/25 object-cover"
+              />
+              <div className="min-w-0 flex-1 text-left">
+                <p className="truncate font-display text-sm font-semibold text-white">
+                  {lang === 'en' ? activeReel.title : activeReel.titleAm}
+                </p>
+                <p className="truncate text-[11px] text-stone-300">
+                  {lang === 'en' ? activeReel.category : activeReel.categoryAm} · {BRAND_INFO.handle}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => toggleLike(activeReel.id)}
+              aria-label={lang === 'en' ? 'Favorite reel' : 'ቪዲዮውን ውደድ'}
+              aria-pressed={isActiveLiked}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white transition-all duration-150 hover:bg-white/20 active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FACC15]"
+            >
+              <Heart
+                className={`h-4 w-4 transition-colors ${
+                  isActiveLiked ? 'fill-[#FACC15] text-[#FACC15]' : ''
+                }`}
+              />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => stepReel(1)}
+              aria-label="Next TikTok reel"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white transition-all duration-150 hover:bg-white/20 active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FACC15]"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+
+          {/* Pagination Dots Beneath Dock */}
+          <div className="mt-4 flex items-center justify-center gap-2" role="tablist" aria-label="TikTok reel slides">
+            {TIKTOK_REELS.map((reel, idx) => {
+              const active = idx === safeActiveIndex;
+              return (
+                <button
+                  key={reel.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  aria-label={`Select reel ${idx + 1}: ${reel.title}`}
+                  onClick={() => jumpToReel(idx)}
+                  className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                    active ? 'w-6 bg-white' : 'w-1.5 bg-white/35 hover:bg-white/65'
+                  }`}
+                />
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Expanded Theater Modal Rendered into document.body Portal */}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {expandedReel && (
+              <motion.div
+                initial={{opacity: 0}}
+                animate={{opacity: 1}}
+                exit={{opacity: 0}}
+                transition={{duration: 0.22}}
+                onClick={() => setExpandedReel(null)}
+                role="dialog"
+                aria-modal="true"
+                aria-label={expandedReel.title}
+                className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 backdrop-blur-lg"
+              >
+                <motion.div
+                  initial={{opacity: 0, scale: 0.96, y: 12}}
+                  animate={{opacity: 1, scale: 1, y: 0}}
+                  exit={{opacity: 0, scale: 0.97, y: 10}}
+                  transition={{duration: 0.25, ease: EASE_SMOOTH}}
+                  onClick={(e) => e.stopPropagation()}
+                  className="relative grid max-h-[90dvh] w-full max-w-4xl grid-cols-1 overflow-y-auto rounded-3xl border border-white/20 bg-[#121210] text-white shadow-2xl md:grid-cols-12 md:overflow-hidden"
+                >
+              <button
+                type="button"
+                onClick={() => setExpandedReel(null)}
+                aria-label="Close reel theater"
+                className="absolute top-4 right-4 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/65 text-white backdrop-blur-md transition-colors hover:bg-black cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+
+              <div className="aspect-[9/16] max-h-[65vh] w-full bg-black md:col-span-6 md:max-h-[82vh]">
+                {expandedReel.isChannelCard ? (
+                  <img
+                    src={expandedReel.posterImage}
+                    alt={expandedReel.title}
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <iframe
+                    src={expandedReel.embedUrl}
+                    title={expandedReel.title}
+                    className="h-full w-full border-0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
+                  />
+                )}
+              </div>
+
+              <div className="flex flex-col justify-between p-6 sm:p-8 md:col-span-6">
+                <div>
+                  <p className="text-xs font-medium text-[#FACC15]">
+                    {lang === 'en' ? expandedReel.category : expandedReel.categoryAm}
+                  </p>
+                  <h3 className="mt-2 font-display text-2xl font-semibold tracking-tight text-white">
+                    {lang === 'en' ? expandedReel.title : expandedReel.titleAm}
+                  </h3>
+                  <p className="mt-3 text-sm leading-relaxed text-stone-300">
+                    {lang === 'en' ? expandedReel.description : expandedReel.descriptionAm}
+                  </p>
+                  <p className="mt-4 flex items-center gap-1.5 text-xs text-stone-400">
+                    <MapPin className="h-3.5 w-3.5 text-[#FACC15]" />
+                    <span>{expandedReel.location}</span>
+                  </p>
+                </div>
+
+                <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-white/10 pt-5">
+                  <a
+                    href={expandedReel.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Watch on TikTok"
+                    title={`TikTok · ${BRAND_INFO.handle}`}
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#FACC15] text-[#141413] transition-transform hover:scale-105"
+                  >
+                    <TikTokIcon className="h-4 w-4" />
+                  </a>
+                  <a
+                    href={BRAND_INFO.telegramChannelUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Join Telegram channel"
+                    title={`Telegram · ${BRAND_INFO.telegramDisplay}`}
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-white/5 text-white transition-colors hover:border-[#FACC15] hover:text-[#FACC15]"
+                  >
+                    <TelegramIcon className="h-4 w-4" />
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyReelLink(expandedReel)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-white/10 cursor-pointer"
+                  >
+                    {copiedId === expandedReel.id ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-[#FACC15]" />
+                        <span>{lang === 'en' ? 'Link Copied' : 'ሊንክ ተቀድቷል'}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Link2 className="h-3.5 w-3.5" />
+                        <span>{lang === 'en' ? 'Copy Link' : 'ሊንክ ቅዳ'}</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+          </AnimatePresence>,
+          document.body,
+        )}
+    </section>
+  );
+}

@@ -1,0 +1,211 @@
+import {useEffect, useState} from 'react';
+import {
+  AnimatePresence,
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'motion/react';
+
+const BACKGROUND_SCENES = [
+  {
+    src: '/src/assets/images/hero_modern_living_1796114248612.jpg',
+    panX: ['-1%', '1%'] as const,
+    panY: ['0.5%', '-0.8%'] as const,
+  },
+  {
+    src: '/src/assets/images/gallery_tv_feature_wall_1796234339468.jpg',
+    panX: ['1%', '-1%'] as const,
+    panY: ['-0.5%', '0.8%'] as const,
+  },
+  {
+    src: '/src/assets/images/gallery_master_bedroom_1796234338215.jpg',
+    panX: ['-0.8%', '0.9%'] as const,
+    panY: ['-0.6%', '0.6%'] as const,
+  },
+  {
+    src: '/src/assets/images/project_custom_kitchen_1796114249763.jpg',
+    panX: ['0.9%', '-0.9%'] as const,
+    panY: ['0.6%', '-0.6%'] as const,
+  },
+  {
+    src: '/src/assets/images/gallery_staircase_marble_1796234339579.jpg',
+    panX: ['-0.7%', '0.7%'] as const,
+    panY: ['0.9%', '-0.7%'] as const,
+  },
+];
+
+const EASE_VELVET = [0.22, 1, 0.36, 1] as const;
+
+export function DynamicBackground() {
+  const prefersReducedMotion = useReducedMotion();
+  const [sceneIndex, setSceneIndex] = useState(0);
+
+  // Preload all architectural background scenes so crossfades never stutter
+  useEffect(() => {
+    BACKGROUND_SCENES.forEach((scene) => {
+      const img = new Image();
+      img.referrerPolicy = 'no-referrer';
+      img.src = scene.src;
+    });
+  }, []);
+
+  // Gentle 8-second crossfade cycle between curated interior scenes
+  useEffect(() => {
+    if (prefersReducedMotion) return;
+    const interval = window.setInterval(() => {
+      setSceneIndex((prev) => (prev + 1) % BACKGROUND_SCENES.length);
+    }, 8000);
+    return () => window.clearInterval(interval);
+  }, [prefersReducedMotion]);
+
+  // Cushioned scroll depth parallax
+  const {scrollYProgress} = useScroll();
+  const smoothScroll = useSpring(scrollYProgress, {
+    stiffness: 42,
+    damping: 26,
+    restDelta: 0.001,
+  });
+  const parallaxY = useTransform(smoothScroll, [0, 1], ['0%', '-3.5%']);
+  const veilOpacity = useTransform(smoothScroll, [0, 0.25, 1], [0.06, 0.28, 0.36]);
+  const gridShiftY = useTransform(smoothScroll, [0, 1], ['0px', '-48px']);
+
+  // Whisper-soft cursor lighting response (pointer devices only)
+  const pointerX = useMotionValue(50);
+  const pointerY = useMotionValue(38);
+  const smoothPointerX = useSpring(pointerX, {stiffness: 32, damping: 28});
+  const smoothPointerY = useSpring(pointerY, {stiffness: 32, damping: 28});
+
+  useEffect(() => {
+    if (prefersReducedMotion) return;
+    const finePointer = window.matchMedia('(pointer: fine)').matches;
+    if (!finePointer) return;
+
+    const handlePointerMove = (e: PointerEvent) => {
+      const xPct = (e.clientX / window.innerWidth) * 100;
+      const yPct = (e.clientY / window.innerHeight) * 100;
+      pointerX.set(xPct);
+      pointerY.set(yPct);
+    };
+
+    window.addEventListener('pointermove', handlePointerMove, {passive: true});
+    return () => window.removeEventListener('pointermove', handlePointerMove);
+  }, [prefersReducedMotion, pointerX, pointerY]);
+
+  const lightCursorGlow = useMotionTemplate`radial-gradient(640px circle at ${smoothPointerX}% ${smoothPointerY}%, rgba(250, 204, 21, 0.14), rgba(255, 250, 238, 0.08) 45%, transparent 75%)`;
+  const darkCursorGlow = useMotionTemplate`radial-gradient(640px circle at ${smoothPointerX}% ${smoothPointerY}%, rgba(250, 204, 21, 0.10), rgba(180, 130, 45, 0.05) 45%, transparent 75%)`;
+
+  const currentScene = BACKGROUND_SCENES[sceneIndex];
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#FAF7F0] transition-colors duration-500 dark:bg-[#0B0B0A]"
+    >
+      {/* Layer 1: Crossfading interior photography with slow parallax & soothing Ken Burns drift */}
+      <motion.div
+        style={prefersReducedMotion ? undefined : {y: parallaxY}}
+        className="absolute -inset-[4%] will-change-transform"
+      >
+        <AnimatePresence mode="sync" initial={false}>
+          <motion.div
+            key={currentScene.src}
+            initial={{opacity: 0}}
+            animate={{opacity: 1}}
+            exit={{opacity: 0}}
+            transition={{duration: 2.2, ease: EASE_VELVET}}
+            className="absolute inset-0 will-change-[opacity]"
+          >
+            <motion.img
+              src={currentScene.src}
+              alt=""
+              referrerPolicy="no-referrer"
+              loading="eager"
+              decoding="async"
+              initial={
+                prefersReducedMotion
+                  ? false
+                  : {
+                      scale: 1.01,
+                      x: currentScene.panX[0],
+                      y: currentScene.panY[0],
+                    }
+              }
+              animate={
+                prefersReducedMotion
+                  ? {scale: 1.02}
+                  : {
+                      scale: 1.075,
+                      x: currentScene.panX[1],
+                      y: currentScene.panY[1],
+                    }
+              }
+              transition={{duration: 10.2, ease: 'linear'}}
+              className="h-full w-full object-cover will-change-transform"
+            />
+          </motion.div>
+        </AnimatePresence>
+      </motion.div>
+
+      {/* Layer 2: Breathing warm sunlight & indirect LED architectural cove glows */}
+      {!prefersReducedMotion && (
+        <>
+          <motion.div
+            animate={{
+              x: ['-6%', '8%', '-6%'],
+              y: ['-4%', '7%', '-4%'],
+              scale: [1, 1.12, 1],
+              opacity: [0.42, 0.62, 0.42],
+            }}
+            transition={{duration: 18, repeat: Infinity, ease: 'easeInOut'}}
+            className="absolute -top-[18%] -left-[12%] h-[62vh] w-[62vw] rounded-full bg-[radial-gradient(circle,rgba(254,240,138,0.45)_0%,rgba(253,230,138,0.14)_48%,transparent_75%)] blur-3xl will-change-transform dark:bg-[radial-gradient(circle,rgba(250,204,21,0.16)_0%,rgba(161,98,7,0.08)_48%,transparent_75%)]"
+          />
+
+          <motion.div
+            animate={{
+              x: ['7%', '-7%', '7%'],
+              y: ['6%', '-5%', '6%'],
+              scale: [1.06, 0.96, 1.06],
+              opacity: [0.35, 0.55, 0.35],
+            }}
+            transition={{duration: 22, repeat: Infinity, ease: 'easeInOut'}}
+            className="absolute -right-[14%] -bottom-[16%] h-[65vh] w-[65vw] rounded-full bg-[radial-gradient(circle,rgba(255,248,231,0.55)_0%,rgba(234,179,8,0.16)_46%,transparent_76%)] blur-3xl will-change-transform dark:bg-[radial-gradient(circle,rgba(202,138,4,0.15)_0%,rgba(120,80,25,0.08)_48%,transparent_76%)]"
+          />
+        </>
+      )}
+
+      {/* Layer 3: Subtle pointer-reactive interior lighting bloom */}
+      {!prefersReducedMotion && (
+        <>
+          <motion.div
+            style={{background: lightCursorGlow}}
+            className="absolute inset-0 transition-opacity duration-500 dark:opacity-0"
+          />
+          <motion.div
+            style={{background: darkCursorGlow}}
+            className="absolute inset-0 opacity-0 transition-opacity duration-500 dark:opacity-100"
+          />
+        </>
+      )}
+
+      {/* Layer 4: Subtle architectural drafting hairline grid moving smoothly on scroll */}
+      <motion.div
+        style={prefersReducedMotion ? undefined : {y: gridShiftY}}
+        className="absolute -inset-y-16 inset-x-0 text-stone-900 opacity-[0.045] dark:text-stone-200 dark:opacity-[0.055]"
+      >
+        <div className="h-full w-full bg-[linear-gradient(to_right,currentColor_1px,transparent_1px),linear-gradient(to_bottom,currentColor_1px,transparent_1px)] bg-[size:96px_96px]" />
+      </motion.div>
+
+      {/* Layer 5: Calibrated radial & scroll-adaptive scrim for guaranteed text legibility */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_42%,rgba(250,249,246,0.72)_0%,rgba(250,249,246,0.34)_52%,rgba(250,249,246,0.14)_100%)] transition-colors duration-300 dark:bg-[radial-gradient(ellipse_at_50%_42%,rgba(11,11,10,0.74)_0%,rgba(11,11,10,0.40)_54%,rgba(11,11,10,0.22)_100%)]" />
+
+      <motion.div
+        style={{opacity: veilOpacity}}
+        className="absolute inset-0 bg-[#FAF9F6] dark:bg-[#0B0B0A]"
+      />
+    </div>
+  );
+}

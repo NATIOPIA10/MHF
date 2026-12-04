@@ -1,0 +1,622 @@
+import {useEffect, useRef, useState} from 'react';
+import {createPortal} from 'react-dom';
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  Layers,
+  Maximize2,
+  X,
+} from 'lucide-react';
+import {AnimatePresence, motion, useReducedMotion} from 'motion/react';
+import {PROJECTS, type ProjectItem, type ServiceCategory} from '../data/finishingData';
+
+interface ProjectGalleryProps {
+  lang: 'en' | 'am';
+  onInquireProject: (tradeLabel: string) => void;
+}
+
+const FILTERS: {key: ServiceCategory; labelEn: string; labelAm: string}[] = [
+  {key: 'all', labelEn: 'All Works', labelAm: 'ሁሉም ስራዎች'},
+  {key: 'gypsum', labelEn: 'Gypsum & Ceilings', labelAm: 'የጂፕሰም ቦርድ'},
+  {key: 'ceramic', labelEn: 'Ceramic & Bath', labelAm: 'ሴራሚክ እና ቧንቧ'},
+  {key: 'furniture', labelEn: 'Kitchen & Furniture', labelAm: 'ፈርኒቸር እና ካቢኔት'},
+  {key: 'paint-electrical', labelEn: 'Paint & Electrical', labelAm: 'ቀለም እና ኤሌክትሪክ'},
+];
+
+const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
+
+function ProjectImage({
+  src,
+  alt,
+  title,
+  className,
+}: {
+  src: string;
+  alt: string;
+  title: string;
+  className?: string;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  if (failed) {
+    return (
+      <div
+        className={`flex flex-col items-center justify-center bg-gradient-to-br from-stone-200 to-stone-300 p-6 text-center text-stone-700 dark:from-stone-800 dark:to-stone-900 dark:text-stone-300 ${className ?? ''}`}
+      >
+        <Layers className="mb-2 h-7 w-7 text-stone-500 dark:text-stone-400" />
+        <span className="text-sm font-medium">{title}</span>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className={className}
+      loading="eager"
+      decoding="async"
+    />
+  );
+}
+
+function getVisibleOffsets(total: number): number[] {
+  if (total <= 1) return [0];
+  if (total === 2) return [0, 1];
+  if (total <= 4) return [-1, 0, 1];
+  return [-2, -1, 0, 1, 2];
+}
+
+export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
+  const prefersReducedMotion = useReducedMotion();
+  const [activeFilter, setActiveFilter] = useState<ServiceCategory>('all');
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [slideDirection, setSlideDirection] = useState<1 | -1>(1);
+  const [isPaused, setIsPaused] = useState(false);
+  const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
+  const [lightboxDirection, setLightboxDirection] = useState<1 | -1>(1);
+  const dragStartXRef = useRef<number | null>(null);
+
+  const filteredProjects =
+    activeFilter === 'all' ? PROJECTS : PROJECTS.filter((item) => item.category === activeFilter);
+
+  const total = filteredProjects.length;
+  const safeActiveIndex = total > 0 ? ((activeIndex % total) + total) % total : 0;
+  const activeProject = filteredProjects[safeActiveIndex] ?? PROJECTS[0];
+
+  const handleSelectFilter = (category: ServiceCategory) => {
+    setSlideDirection(1);
+    setActiveFilter(category);
+    setActiveIndex(0);
+  };
+
+  const stepSlide = (delta: number) => {
+    if (total < 2) return;
+    setSlideDirection(delta >= 0 ? 1 : -1);
+    setActiveIndex((prev) => (prev + delta + total) % total);
+  };
+
+  // Smooth auto-slide every 2s unless hovered, in lightbox, or reduced motion
+  useEffect(() => {
+    if (prefersReducedMotion || isPaused || selectedProject || total < 2) return;
+    const timer = window.setInterval(() => {
+      setSlideDirection(1);
+      setActiveIndex((prev) => (prev + 1) % total);
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [prefersReducedMotion, isPaused, selectedProject, total]);
+
+  // Lock page scroll while project inspector modal is open
+  useEffect(() => {
+    if (!selectedProject) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [selectedProject]);
+
+  useEffect(() => {
+    if (!selectedProject) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedProject(null);
+      } else if (e.key === 'ArrowRight') {
+        const idx = filteredProjects.findIndex((p) => p.id === selectedProject.id);
+        if (idx !== -1 && filteredProjects.length > 1) {
+          setLightboxDirection(1);
+          setSelectedProject(filteredProjects[(idx + 1) % filteredProjects.length]);
+        }
+      } else if (e.key === 'ArrowLeft') {
+        const idx = filteredProjects.findIndex((p) => p.id === selectedProject.id);
+        if (idx !== -1 && filteredProjects.length > 1) {
+          setLightboxDirection(-1);
+          setSelectedProject(
+            filteredProjects[(idx - 1 + filteredProjects.length) % filteredProjects.length],
+          );
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedProject, filteredProjects]);
+
+  const navigateLightbox = (direction: 'prev' | 'next') => {
+    if (!selectedProject || filteredProjects.length < 2) return;
+    const idx = filteredProjects.findIndex((p) => p.id === selectedProject.id);
+    if (idx === -1) return;
+    setLightboxDirection(direction === 'next' ? 1 : -1);
+    const nextIdx =
+      direction === 'next'
+        ? (idx + 1) % filteredProjects.length
+        : (idx - 1 + filteredProjects.length) % filteredProjects.length;
+    setSelectedProject(filteredProjects[nextIdx]);
+  };
+
+  const openLightboxForProject = (project: ProjectItem) => {
+    setLightboxDirection(1);
+    setSelectedProject(project);
+  };
+
+  const selectedIndex = selectedProject
+    ? filteredProjects.findIndex((p) => p.id === selectedProject.id)
+    : -1;
+
+  const visibleOffsets = getVisibleOffsets(total);
+
+  return (
+    <section
+      id="projects"
+      className="w-full overflow-hidden py-16 sm:py-24"
+    >
+      {/* Centered Editorial Gallery Header */}
+      <div className="mx-auto max-w-3xl px-4 text-center sm:px-8">
+        <p className="text-xs font-semibold tracking-widest text-[#A16207] dark:text-[#FACC15]">
+          {lang === 'en' ? 'GALLERY' : 'የስራዎች ጋለሪ'}
+        </p>
+        <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#141413] sm:text-5xl [text-wrap:balance] dark:text-white">
+          {lang === 'en'
+            ? 'Our Finishing Portfolio'
+            : 'የተጠናቀቁ የፊኒሺንግ ስራዎች'}
+        </h2>
+        <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-stone-700 sm:text-base dark:text-stone-300">
+          {lang === 'en'
+            ? 'Explore sculpted gypsum ceilings, porcelain ceramics, custom kitchens, and architectural finishes across Addis Ababa.'
+            : 'በአዲስ አበባ የተከናወኑ ዘመናዊ የጂፕሰም ጣሪያ፣ የሴራሚክ፣ የፈርኒቸር እና የቀለም ስራዎችን ይመልከቱ።'}
+        </p>
+      </div>
+
+      {/* Centered Oval Filter Row + View Fullscreen Button */}
+      <div
+        role="tablist"
+        aria-label="Filter projects by trade"
+        className="mx-auto mt-8 flex max-w-5xl flex-wrap items-center justify-center gap-2.5 px-4 sm:px-8"
+      >
+        {FILTERS.map((filter) => {
+          const isActive = activeFilter === filter.key;
+          return (
+            <button
+              key={filter.key}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => handleSelectFilter(filter.key)}
+              className={`min-h-[40px] rounded-full border px-5 py-2 text-xs font-medium transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] ${
+                isActive
+                  ? 'border-[#141413] bg-[#141413] text-white shadow-sm dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
+                  : 'border-stone-900/20 bg-white/75 text-[#141413] hover:border-stone-900/50 hover:bg-white dark:border-white/20 dark:bg-white/[0.05] dark:text-stone-200 dark:hover:border-white/45 dark:hover:bg-white/10'
+              }`}
+            >
+              {lang === 'en' ? filter.labelEn : filter.labelAm}
+            </button>
+          );
+        })}
+
+        <button
+          type="button"
+          onClick={() => openLightboxForProject(activeProject)}
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-stone-900/25 bg-white/85 px-5 py-2 text-xs font-semibold text-[#141413] transition-all duration-200 hover:border-[#141413] hover:bg-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/25 dark:bg-white/[0.06] dark:text-white dark:hover:border-white/60 dark:hover:bg-white/12"
+        >
+          <span>{lang === 'en' ? 'View More' : 'ሁሉንም ይመልከቱ'}</span>
+          <ArrowRight className="h-3.5 w-3.5" />
+        </button>
+      </div>
+
+      {/* Interactive Carousel Stage + Bottom Controls Wrapper (pauses auto-slide on hover across both) */}
+      <div
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+      >
+        {/* Smooth Horizontal Depth-Scaled Showcase Stage (matching video motion) */}
+        <div
+          onPointerDown={(e) => {
+            dragStartXRef.current = e.clientX;
+          }}
+          onPointerUp={(e) => {
+            if (dragStartXRef.current === null) return;
+            const diff = e.clientX - dragStartXRef.current;
+            dragStartXRef.current = null;
+            if (Math.abs(diff) > 48) {
+              stepSlide(diff < 0 ? 1 : -1);
+            }
+          }}
+          className="relative mx-auto mt-10 flex h-[385px] w-full max-w-[1440px] items-center justify-center select-none sm:h-[445px] lg:h-[490px]"
+        >
+        {/* Warm ambient radial spotlight halo centered behind active card */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 left-1/2 h-[340px] w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(234,179,8,0.28)_0%,rgba(202,138,4,0.12)_44%,transparent_72%)] blur-2xl sm:h-[420px] sm:w-[460px] dark:bg-[radial-gradient(circle,rgba(250,204,21,0.22)_0%,rgba(161,98,7,0.10)_46%,transparent_74%)]"
+        />
+
+        <AnimatePresence initial={false} custom={slideDirection}>
+          {visibleOffsets.map((offset) => {
+            const idx = (safeActiveIndex + offset + total) % total;
+            const project = filteredProjects[idx];
+            if (!project) return null;
+
+            const absOffset = Math.abs(offset);
+            const isCenter = offset === 0;
+
+            // Non-overlapping proportional spacing & scale matching reference video
+            const xPercent =
+              offset === 0 ? 0 : Math.sign(offset) * (absOffset === 1 ? 97 : 174);
+            const scale = isCenter ? 1 : absOffset === 1 ? 0.78 : 0.6;
+            const zIndex = isCenter ? 30 : absOffset === 1 ? 20 : 10;
+            const opacity = isCenter ? 1 : absOffset === 1 ? 0.8 : 0.42;
+
+            const maxPositiveOffset = visibleOffsets[visibleOffsets.length - 1] ?? 0;
+            const minNegativeOffset = visibleOffsets[0] ?? 0;
+            const enterX = maxPositiveOffset >= 2 ? 242 : maxPositiveOffset === 1 ? 168 : 95;
+            const exitX = minNegativeOffset <= -2 ? -242 : minNegativeOffset === -1 ? -168 : -95;
+
+            return (
+              <motion.article
+                key={project.id}
+                custom={slideDirection}
+                style={{zIndex}}
+                variants={{
+                  enter: (dir: number) => ({
+                    x: `${dir > 0 ? enterX : exitX}%`,
+                    scale: 0.45,
+                    opacity: 0,
+                  }),
+                  exit: (dir: number) => ({
+                    x: `${dir > 0 ? exitX : enterX}%`,
+                    scale: 0.45,
+                    opacity: 0,
+                    transition: {duration: 0.78, ease: EASE_SMOOTH},
+                  }),
+                }}
+                initial="enter"
+                animate={{
+                  x: `${xPercent}%`,
+                  scale,
+                  opacity,
+                }}
+                exit="exit"
+                transition={{
+                  duration: 0.78,
+                  ease: EASE_SMOOTH,
+                }}
+                whileHover={
+                  isCenter
+                    ? {y: -6, transition: {duration: 0.25, ease: EASE_SMOOTH}}
+                    : {scale: scale + 0.04, opacity: Math.min(opacity + 0.16, 1), transition: {duration: 0.25, ease: EASE_SMOOTH}}
+                }
+                onClick={() => {
+                  if (isCenter) {
+                    openLightboxForProject(project);
+                  } else {
+                    stepSlide(offset);
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+                aria-label={
+                  isCenter
+                    ? `Inspect ${project.title}`
+                    : `Bring ${project.title} to center`
+                }
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    if (isCenter) {
+                      openLightboxForProject(project);
+                    } else {
+                      stepSlide(offset);
+                    }
+                  }
+                }}
+                className={`group absolute h-[355px] w-[240px] cursor-pointer overflow-hidden rounded-[22px] bg-[#141413] will-change-transform focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04] sm:h-[410px] sm:w-[275px] lg:h-[450px] lg:w-[305px] ${
+                  isCenter
+                    ? 'border border-white/25 shadow-[0_28px_80px_rgba(0,0,0,0.52)]'
+                    : 'border border-white/12 shadow-[0_18px_45px_rgba(0,0,0,0.32)]'
+                }`}
+              >
+                <ProjectImage
+                  src={project.image}
+                  alt={project.title}
+                  title={project.title}
+                  className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05]"
+                />
+
+                {/* Top + bottom measured editorial gradient scrim */}
+                <div
+                  className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ${
+                    isCenter
+                      ? 'bg-[linear-gradient(to_bottom,rgba(0,0,0,0.45)_0%,transparent_28%,transparent_52%,rgba(0,0,0,0.88)_100%)]'
+                      : 'bg-[linear-gradient(to_bottom,rgba(0,0,0,0.5)_0%,rgba(0,0,0,0.18)_40%,rgba(0,0,0,0.88)_100%)]'
+                  }`}
+                />
+
+                {/* Top row inside every card: architectural emblem on left, area highlight on right */}
+                <div className="pointer-events-none absolute top-3.5 right-3.5 left-3.5 flex items-center justify-between">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-black/55 text-[#FACC15] backdrop-blur-sm">
+                    <Layers className="h-3.5 w-3.5" />
+                  </span>
+
+                  <span className="text-base font-bold tracking-tight text-white tabular-nums drop-shadow-sm sm:text-lg">
+                    {project.area}
+                  </span>
+                </div>
+
+                {/* Expand affordance hint on hover for center card */}
+                {isCenter && (
+                  <span className="pointer-events-none absolute top-1/2 left-1/2 inline-flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-black/45 text-white opacity-0 backdrop-blur-md transition-all duration-200 group-hover:scale-105 group-hover:opacity-100">
+                    <Maximize2 className="h-4 w-4" />
+                  </span>
+                )}
+
+                {/* Bottom Title + Year · Location line */}
+                <div className="pointer-events-none absolute right-0 bottom-0 left-0 p-4 text-white sm:p-5">
+                  <h3 className="font-display text-lg font-semibold leading-snug tracking-tight text-white sm:text-xl [text-wrap:balance]">
+                    {lang === 'en' ? project.title : project.titleAm}
+                  </h3>
+                  <p className="mt-1 text-xs font-medium text-stone-300 tabular-nums">
+                    <span>{project.year}</span>
+                    <span aria-hidden="true"> · </span>
+                    <span>{project.location}</span>
+                  </p>
+                </div>
+              </motion.article>
+            );
+          })}
+        </AnimatePresence>
+      </div>
+
+      {/* Centered Circular Prev/Next Controls Beneath Stack */}
+      <div className="mt-8 flex flex-col items-center justify-center gap-3 px-4">
+        <div className="flex items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => stepSlide(-1)}
+            disabled={total < 2}
+            aria-label="Previous project slide"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-stone-900/25 bg-white/80 text-[#141413] transition-all duration-150 hover:border-[#141413] hover:bg-white active:scale-95 disabled:opacity-40 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/25 dark:bg-white/[0.06] dark:text-white dark:hover:border-white/60 dark:hover:bg-white/12"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => stepSlide(1)}
+            disabled={total < 2}
+            aria-label="Next project slide"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-stone-900/25 bg-white/80 text-[#141413] transition-all duration-150 hover:border-[#141413] hover:bg-white active:scale-95 disabled:opacity-40 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/25 dark:bg-white/[0.06] dark:text-white dark:hover:border-white/60 dark:hover:bg-white/12"
+          >
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-center gap-3 text-xs font-medium text-stone-600 tabular-nums dark:text-stone-400">
+          <span>
+            {String(safeActiveIndex + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
+          </span>
+          <span aria-hidden="true">·</span>
+          <button
+            type="button"
+            onClick={() => openLightboxForProject(activeProject)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-stone-900/20 bg-white/80 px-4 py-1.5 text-xs font-semibold text-[#A16207] transition-all duration-150 hover:border-[#141413] hover:bg-white hover:text-[#141413] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/20 dark:bg-white/[0.06] dark:text-[#FACC15] dark:hover:border-[#FACC15] dark:hover:text-white"
+          >
+            <span>{lang === 'en' ? 'Inspect full details' : 'ዝርዝሩን ይመልከቱ'}</span>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      </div>
+      </div>
+
+      {/* Centered Viewport Lightbox Modal Rendered into document.body Portal */}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {selectedProject && (
+              <motion.div
+                initial={{opacity: 0}}
+                animate={{opacity: 1}}
+                exit={{opacity: 0}}
+                transition={{duration: 0.22}}
+                onClick={() => setSelectedProject(null)}
+                role="dialog"
+                aria-modal="true"
+                aria-label={selectedProject.title}
+                className="fixed inset-0 z-[100] flex items-center justify-center bg-black/88 p-3 backdrop-blur-md sm:p-6"
+              >
+                <motion.div
+                  initial={{opacity: 0, scale: 0.96, y: 14}}
+                  animate={{opacity: 1, scale: 1, y: 0}}
+                  exit={{opacity: 0, scale: 0.97, y: 10}}
+                  transition={{duration: 0.26, ease: EASE_SMOOTH}}
+                  onClick={(e) => e.stopPropagation()}
+                  className="relative flex max-h-[90dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-white/20 bg-[#121210] text-white shadow-2xl"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setSelectedProject(null)}
+                    aria-label="Close project lightbox"
+                    className="absolute top-4 right-4 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/75 text-white backdrop-blur-sm transition-colors hover:bg-black cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+
+                  <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-12">
+                    <div className="relative flex min-h-[240px] items-center justify-center overflow-hidden bg-black lg:col-span-7 lg:min-h-[440px]">
+                      <AnimatePresence mode="wait" custom={lightboxDirection}>
+                        <motion.div
+                          key={selectedProject.id}
+                          custom={lightboxDirection}
+                          initial={{
+                            opacity: 0,
+                            x: lightboxDirection * 24,
+                          }}
+                          animate={{opacity: 1, x: 0}}
+                          exit={{
+                            opacity: 0,
+                            x: lightboxDirection * -24,
+                          }}
+                          transition={{duration: 0.28, ease: EASE_SMOOTH}}
+                          className="h-full w-full"
+                        >
+                          <ProjectImage
+                            src={selectedProject.image}
+                            alt={selectedProject.title}
+                            title={selectedProject.title}
+                            className="h-full max-h-[46dvh] w-full object-cover lg:max-h-[68dvh]"
+                          />
+                        </motion.div>
+                      </AnimatePresence>
+
+                  {filteredProjects.length > 1 && (
+                    <div className="absolute right-4 bottom-4 z-10 flex items-center gap-2">
+                      <span className="rounded-lg bg-black/70 px-3 py-2 text-xs font-medium text-stone-200 tabular-nums backdrop-blur-sm">
+                        {selectedIndex + 1} / {filteredProjects.length}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => navigateLightbox('prev')}
+                        aria-label="Previous project"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-black/70 text-white backdrop-blur-sm transition-colors hover:bg-black cursor-pointer"
+                      >
+                        <ChevronLeft className="h-5 w-5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigateLightbox('next')}
+                        aria-label="Next project"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-black/70 text-white backdrop-blur-sm transition-colors hover:bg-black cursor-pointer"
+                      >
+                        <ChevronRight className="h-5 w-5" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-5">
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={selectedProject.id}
+                      initial={{opacity: 0, y: 8}}
+                      animate={{opacity: 1, y: 0}}
+                      exit={{opacity: 0, y: -6}}
+                      transition={{duration: 0.22, ease: EASE_SMOOTH}}
+                    >
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-stone-400 tabular-nums">
+                        <span className="font-medium text-[#FACC15]">
+                          {lang === 'en'
+                            ? selectedProject.categoryLabel
+                            : selectedProject.categoryLabelAm}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>{selectedProject.location}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{selectedProject.area}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{selectedProject.year}</span>
+                      </div>
+
+                      <h3 className="mt-3 font-display text-2xl font-semibold tracking-tight text-white">
+                        {lang === 'en' ? selectedProject.title : selectedProject.titleAm}
+                      </h3>
+
+                      <p className="mt-4 text-sm leading-relaxed text-stone-300">
+                        {lang === 'en' ? selectedProject.summary : selectedProject.summaryAm}
+                      </p>
+
+                      <div className="mt-6 border-t border-white/10 pt-5">
+                        <p className="text-xs font-medium text-stone-400">
+                          {lang === 'en' ? 'Trades Executed' : 'የተከናወኑ ስራዎች'}
+                        </p>
+                        <p className="mt-2 text-sm text-stone-200">
+                          {selectedProject.trades.join(' · ')}
+                        </p>
+                      </div>
+                    </motion.div>
+                  </AnimatePresence>
+
+                  <div className="mt-8 flex flex-col gap-3 border-t border-white/10 pt-6">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const label = selectedProject.categoryLabel;
+                        setSelectedProject(null);
+                        onInquireProject(label);
+                      }}
+                      className="w-full rounded-lg bg-[#EAB308] px-5 py-3 text-sm font-semibold text-[#141413] transition-colors hover:bg-[#FACC15] cursor-pointer"
+                    >
+                      {lang === 'en'
+                        ? 'Request Similar Project Quote'
+                        : 'ተመሳሳይ ስራ ለማሰራት ይጠይቁ'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Quick-switch gallery thumbnail strip */}
+              {filteredProjects.length > 1 && (
+                <div className="flex items-center gap-2.5 overflow-x-auto border-t border-white/10 bg-black/60 px-4 py-3">
+                  {filteredProjects.map((item, idx) => {
+                    const active = item.id === selectedProject.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setLightboxDirection(idx >= selectedIndex ? 1 : -1);
+                          setSelectedProject(item);
+                        }}
+                        aria-label={`View ${item.title}`}
+                        className={`relative h-14 w-20 shrink-0 overflow-hidden rounded-lg transition-opacity cursor-pointer ${
+                          active ? 'opacity-100' : 'opacity-50 hover:opacity-90'
+                        }`}
+                      >
+                        <img
+                          src={item.image}
+                          alt={item.title}
+                          referrerPolicy="no-referrer"
+                          className="h-full w-full object-cover"
+                        />
+                        {active && (
+                          <motion.span
+                            layoutId="lightboxThumbFrame"
+                            transition={{type: 'spring', stiffness: 420, damping: 32}}
+                            className="pointer-events-none absolute inset-0 rounded-lg border-2 border-[#FACC15]"
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+          </AnimatePresence>,
+          document.body,
+        )}
+    </section>
+  );
+}

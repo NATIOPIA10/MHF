@@ -1,0 +1,6 @@
+{
+  "name": "Modern Home Finishing",
+  "description": "General home finishing portfolio and inquiry platform for Modern Home Finishing (@modernfinishing2026) — gypsum board ceilings, ceramic tiling, painting, electrical, plumbing, and custom furniture.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
