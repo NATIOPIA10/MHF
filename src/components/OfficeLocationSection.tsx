@@ -14,7 +14,7 @@ import {
   useMapsLibrary,
 } from '@vis.gl/react-google-maps';
 import {Clock, ExternalLink, MapPin, Navigation, Phone, Search} from 'lucide-react';
-import {BRAND_INFO} from '../data/finishingData';
+import {useAppContext} from '../context/AppContext';
 
 interface OfficeLocationSectionProps {
   lang: 'en' | 'am';
@@ -45,6 +45,8 @@ function OfficeMapInner({
   lang: 'en' | 'am';
   onQuotaExceeded: () => void;
 }) {
+  const {publicData} = useAppContext();
+  const brand = publicData.brand;
   const placesLib = useMapsLibrary('places');
   const loadingStatus = useApiLoadingStatus();
   const [markerRef, marker] = useAdvancedMarkerRef();
@@ -270,7 +272,7 @@ function OfficeMapInner({
                 </p>
                 <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
                   {officePlace?.formattedAddress ??
-                    (lang === 'en' ? 'Addis Ababa, Ethiopia' : 'አዲስ አበባ፣ ኢትዮጵያ')}
+                    (lang === 'en' ? brand.officeAddressEn : brand.officeAddressAm)}
                 </p>
               </div>
             </div>
@@ -282,7 +284,7 @@ function OfficeMapInner({
                   {lang === 'en' ? 'Consultation Hours' : 'የስራ ሰዓት'}
                 </p>
                 <p className="mt-0.5 text-sm font-medium text-[#141413] dark:text-stone-200">
-                  {lang === 'en' ? BRAND_INFO.officeHoursEn : BRAND_INFO.officeHoursAm}
+                  {lang === 'en' ? brand.officeHoursEn : brand.officeHoursAm}
                 </p>
               </div>
             </div>
@@ -294,10 +296,10 @@ function OfficeMapInner({
                   {lang === 'en' ? 'Office Direct Phone' : 'ቀጥታ የቢሮ ስልክ'}
                 </p>
                 <a
-                  href={`tel:${BRAND_INFO.phoneRaw}`}
+                  href={`tel:${brand.phoneRaw}`}
                   className="mt-0.5 inline-block text-sm font-semibold text-[#141413] tabular-nums hover:text-[#A16207] dark:text-white dark:hover:text-[#FACC15]"
                 >
-                  {BRAND_INFO.phoneDisplay}
+                  {brand.phoneDisplay}
                 </a>
               </div>
             </div>
@@ -418,7 +420,7 @@ function OfficeMapInner({
                       {officePlace.formattedAddress}
                     </p>
                     <p className="mt-1 text-[11px] font-medium text-[#A16207]">
-                      {BRAND_INFO.phoneDisplay}
+                      {brand.phoneDisplay}
                     </p>
                   </div>
                 </InfoWindow>
@@ -432,6 +434,8 @@ function OfficeMapInner({
 }
 
 export function OfficeLocationSection({lang}: OfficeLocationSectionProps) {
+  const {publicData} = useAppContext();
+  const brand = publicData.brand;
   const handleQuotaExceeded = useCallback(() => {
     window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
   }, []);
@@ -453,10 +457,10 @@ export function OfficeLocationSection({lang}: OfficeLocationSectionProps) {
       ) : (
         <div className="rounded-2xl border border-stone-900/10 bg-white/60 p-6 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]">
           <p className="text-sm font-semibold text-[#141413] dark:text-white">
-            {lang === 'en' ? BRAND_INFO.officeAddressEn : BRAND_INFO.officeAddressAm}
+            {lang === 'en' ? brand.officeAddressEn : brand.officeAddressAm}
           </p>
           <p className="mt-1 text-xs text-stone-600 dark:text-stone-300">
-            {lang === 'en' ? BRAND_INFO.officeHoursEn : BRAND_INFO.officeHoursAm}
+            {lang === 'en' ? brand.officeHoursEn : brand.officeHoursAm}
           </p>
         </div>
       )}

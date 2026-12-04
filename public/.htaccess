@@ -1,0 +1,14 @@
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Never rewrite /api requests to index.html
+  RewriteRule ^api(/|$) - [L]
+
+  # Serve existing files and directories directly
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # SPA fallback so /materials, /partners, /properties, /admin/* load index.html
+  RewriteRule ^ index.html [L]
+</IfModule>

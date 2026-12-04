@@ -1,0 +1,340 @@
+<?php
+/**
+ * Modern Home Finishing (MHF) - Shared PHP API Bootstrap & Security Helpers
+ * Compatible with PHP 8.1+ on Laragon (Windows) and Plesk (Shared Linux).
+ */
+
+declare(strict_types=1);
+
+if (!defined('MHF_API_ENTRY')) {
+    http_response_code(403);
+    exit('Forbidden');
+}
+
+header('Content-Type: application/json; charset=utf-8');
+header('X-Content-Type-Options: nosniff');
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+
+function apiError(int $status, string $message): never
+{
+    http_response_code($status);
+    echo json_encode(['error' => $message], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+function apiJson(mixed $data, int $status = 200): never
+{
+    http_response_code($status);
+    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+function isHttpsRequest(): bool
+{
+    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+        return true;
+    }
+    if (($_SERVER['SERVER_PORT'] ?? null) === '443') {
+        return true;
+    }
+    return (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+}
+
+function configureOptionalDevCors(): void
+{
+    // Only allow an explicitly configured local dev origin (never wildcard '*' with credentials).
+    $allowedOrigin = getenv('MHF_ALLOWED_ORIGIN') ?: '';
+    $requestOrigin = $_SERVER['HTTP_ORIGIN'] ?? '';
+    if ($allowedOrigin !== '' && $requestOrigin !== '' && hash_equals($allowedOrigin, $requestOrigin)) {
+        header('Access-Control-Allow-Origin: ' . $allowedOrigin);
+        header('Access-Control-Allow-Credentials: true');
+        header('Access-Control-Allow-Headers: Content-Type, X-CSRF-Token');
+        header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
+        header('Vary: Origin');
+    }
+}
+
+function startApiSession(): void
+{
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        return;
+    }
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
+    session_name('MHF_ADMIN_SESS');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path'     => '/',
+        'domain'   => '',
+        'secure'   => isHttpsRequest(),
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    session_start();
+
+    // Enforce 30-minute idle timeout matching AdminAuthContext
+    $now = time();
+    if (isset($_SESSION['last_active_at']) && ($now - (int) $_SESSION['last_active_at']) > 1800) {
+        $_SESSION = [];
+        session_regenerate_id(true);
+    }
+    if (isset($_SESSION['user_id'])) {
+        $_SESSION['last_active_at'] = $now;
+    }
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+}
+
+function loadDbConfig(): array
+{
+    $envHost = getenv('MHF_DB_HOST');
+    $envName = getenv('MHF_DB_NAME');
+    $envUser = getenv('MHF_DB_USER');
+    $envPass = getenv('MHF_DB_PASS');
+    $envPort = getenv('MHF_DB_PORT') ?: '3306';
+
+    if ($envHost !== false && $envName !== false && $envUser !== false && $envPass !== false) {
+        return [
+            'host'   => $envHost,
+            'port'   => (string) $envPort,
+            'dbname' => $envName,
+            'user'   => $envUser,
+            'pass'   => $envPass,
+        ];
+    }
+
+    $candidates = [];
+    $customConfig = getenv('MHF_DB_CONFIG');
+    if ($customConfig !== false && $customConfig !== '') {
+        $candidates[] = $customConfig;
+    }
+    // Plesk layout: /var/www/vhosts/domain/mhf-config/db.php (api/ sits inside httpdocs/api/)
+    $candidates[] = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'mhf-config' . DIRECTORY_SEPARATOR . 'db.php';
+    // Laragon layout: C:\laragon\mhf-config\db.php (api/ sits inside C:\laragon\www\mhf\api\)
+    $candidates[] = dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'mhf-config' . DIRECTORY_SEPARATOR . 'db.php';
+
+    foreach ($candidates as $path) {
+        if (is_file($path) && is_readable($path)) {
+            $loaded = require $path;
+            if (is_array($loaded) && isset($loaded['host'], $loaded['dbname'], $loaded['user'], $loaded['pass'])) {
+                return [
+                    'host'   => (string) $loaded['host'],
+                    'port'   => (string) ($loaded['port'] ?? '3306'),
+                    'dbname' => (string) $loaded['dbname'],
+                    'user'   => (string) $loaded['user'],
+                    'pass'   => (string) $loaded['pass'],
+                ];
+            }
+        }
+    }
+
+    error_log('MHF API: Database config not found outside web root.');
+    apiError(500, 'Server database configuration is not available.');
+}
+
+function getPdo(): PDO
+{
+    static $pdo = null;
+    if ($pdo instanceof PDO) {
+        return $pdo;
+    }
+
+    $config = loadDbConfig();
+    $dsn = sprintf(
+        'mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4',
+        $config['host'],
+        $config['port'],
+        $config['dbname']
+    );
+
+    try {
+        $pdo = new PDO($dsn, $config['user'], $config['pass'], [
+            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES   => false,
+        ]);
+        return $pdo;
+    } catch (PDOException $e) {
+        error_log('MHF API DB connection error: ' . $e->getMessage());
+        apiError(500, 'Database connection unavailable.');
+    }
+}
+
+function readJsonBody(): array
+{
+    $raw = file_get_contents('php://input');
+    if ($raw === false || trim($raw) === '') {
+        return [];
+    }
+    $decoded = json_decode($raw, true);
+    if (!is_array($decoded)) {
+        apiError(400, 'Invalid JSON request payload.');
+    }
+    return $decoded;
+}
+
+function verifyCsrfToken(): void
+{
+    $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+    if (in_array($method, ['GET', 'HEAD', 'OPTIONS'], true)) {
+        return;
+    }
+
+    $sessionToken = (string) ($_SESSION['csrf_token'] ?? '');
+    $headerToken = (string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+    if ($sessionToken === '' || $headerToken === '' || !hash_equals($sessionToken, $headerToken)) {
+        apiError(403, 'Invalid or missing CSRF token.');
+    }
+}
+
+function formatPublicUser(array $row): array
+{
+    return [
+        'id'          => (string) $row['id'],
+        'name'        => (string) $row['name'],
+        'email'       => (string) $row['email'],
+        'role'        => (string) $row['role'],
+        'active'      => ((int) $row['is_active']) === 1,
+        'lastLoginAt' => toIsoDate($row['last_login_at'] ?? null),
+        'createdAt'   => toIsoDate($row['created_at'] ?? null) ?? gmdate('c'),
+        'updatedAt'   => toIsoDate($row['updated_at'] ?? null) ?? gmdate('c'),
+    ];
+}
+
+function requireAuth(PDO $pdo): array
+{
+    $userId = $_SESSION['user_id'] ?? null;
+    if ($userId === null) {
+        apiError(401, 'Authentication required.');
+    }
+
+    $stmt = $pdo->prepare(
+        'SELECT id, name, email, role, is_active, last_login_at, created_at, updated_at '
+        . 'FROM users WHERE id = :id AND deleted_at IS NULL LIMIT 1'
+    );
+    $stmt->execute([':id' => (int) $userId]);
+    $user = $stmt->fetch();
+
+    if (!$user || ((int) $user['is_active']) !== 1) {
+        $_SESSION = [];
+        apiError(401, 'Your session is no longer active.');
+    }
+
+    return formatPublicUser($user);
+}
+
+function requireRole(array $user, string $role): void
+{
+    if (($user['role'] ?? '') !== $role) {
+        apiError(403, 'You do not have permission for this action.');
+    }
+}
+
+function toIsoDate(?string $mysqlDate): ?string
+{
+    if ($mysqlDate === null || $mysqlDate === '') {
+        return null;
+    }
+    $ts = strtotime($mysqlDate);
+    if ($ts === false) {
+        return $mysqlDate;
+    }
+    return gmdate('c', $ts);
+}
+
+function toMysqlDateTime(?string $input, ?string $default = null): ?string
+{
+    if ($input === null || trim($input) === '') {
+        return $default;
+    }
+    $ts = strtotime($input);
+    if ($ts === false) {
+        return $default;
+    }
+    return gmdate('Y-m-d H:i:s', $ts);
+}
+
+function getClientIp(): string
+{
+    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+    return substr($ip, 0, 45);
+}
+
+function isSafeLinkUrl(string $url, bool $allowHttp = false): bool
+{
+    $trimmed = trim($url);
+    if ($trimmed === '') {
+        return false;
+    }
+    if (preg_match('/[\s<>"\'`]/', $trimmed)) {
+        return false;
+    }
+    if (str_starts_with($trimmed, '#')) {
+        return strlen($trimmed) > 1;
+    }
+    if (str_starts_with($trimmed, '/')) {
+        return !str_starts_with($trimmed, '//');
+    }
+    $lower = strtolower($trimmed);
+    if (str_starts_with($lower, 'https://')) {
+        return filter_var($trimmed, FILTER_VALIDATE_URL) !== false;
+    }
+    if ($allowHttp && str_starts_with($lower, 'http://')) {
+        return filter_var($trimmed, FILTER_VALIDATE_URL) !== false;
+    }
+    return false;
+}
+
+function logActivity(
+    PDO $pdo,
+    ?int $userId,
+    string $action,
+    string $module,
+    ?string $recordId,
+    string $summary
+): void {
+    $stmt = $pdo->prepare(
+        'INSERT INTO activity_log (user_id, action, module, record_id, summary, ip_address) '
+        . 'VALUES (:user_id, :action, :module, :record_id, :summary, :ip)'
+    );
+    $stmt->execute([
+        ':user_id'   => $userId,
+        ':action'    => $action,
+        ':module'    => substr($module, 0, 60),
+        ':record_id' => $recordId !== null ? substr($recordId, 0, 64) : null,
+        ':summary'   => mb_substr($summary, 0, 500, 'UTF-8'),
+        ':ip'        => getClientIp(),
+    ]);
+}
+
+function validatePasswordStrength(string $password): ?string
+{
+    if (strlen($password) < 12) {
+        return 'Password must be at least 12 characters long.';
+    }
+    if (trim($password) !== $password) {
+        return 'Password must not begin or end with whitespace.';
+    }
+    if (!preg_match('/[A-Z]/', $password)) {
+        return 'Password must contain at least one uppercase letter.';
+    }
+    if (!preg_match('/[a-z]/', $password)) {
+        return 'Password must contain at least one lowercase letter.';
+    }
+    if (!preg_match('/[0-9]/', $password)) {
+        return 'Password must contain at least one number.';
+    }
+    if (!preg_match('/[^A-Za-z0-9]/', $password)) {
+        return 'Password must contain at least one special character.';
+    }
+    return null;
+}
+
+function parseNumericId(string $id): int
+{
+    if (!ctype_digit($id) || (int) $id <= 0) {
+        apiError(400, 'Invalid record ID.');
+    }
+    return (int) $id;
+}

@@ -1,0 +1,562 @@
+import {sha256Hex} from '../auth/crypto';
+import {assertPermission} from '../auth/permissions';
+import type {AdminApi} from './AdminApi';
+import {
+  cloneResult,
+  loadDb,
+  makeId,
+  nowIso,
+  persistDb,
+  pushActivity,
+  pushSimulatedNotification,
+  resetDb,
+  simulateDelay,
+  toPublicUser,
+} from './mockDb';
+
+export function computeAdState(
+  ad: {active: boolean; startDate: string; endDate: string},
+  now = new Date(),
+): 'Scheduled' | 'Live' | 'Expired' | 'Paused' {
+  if (!ad.active) return 'Paused';
+  const today = now.toISOString().slice(0, 10);
+  if (today < ad.startDate) return 'Scheduled';
+  if (today > ad.endDate) return 'Expired';
+  return 'Live';
+}
+
+export function createMockAdminOpsApi(): Omit<
+  AdminApi,
+  'projects' | 'suppliers' | 'partners' | 'materialCategories' | 'materials' | 'prices'
+> {
+  return {
+    auth: {
+      async login({email, password}) {
+        await simulateDelay(220, 380);
+        const db = loadDb();
+        const normalized = email.trim().toLowerCase();
+        const user = db.users.find((u) => !u.deletedAt && u.email.toLowerCase() === normalized);
+        if (!user) throw new Error('Invalid email or password.');
+        if (!user.active) throw new Error('This account has been deactivated by the owner.');
+        const hash = await sha256Hex(password);
+        if (hash !== user.passwordHash) throw new Error('Invalid email or password.');
+        user.lastLoginAt = nowIso();
+        user.updatedAt = user.lastLoginAt;
+        const pub = toPublicUser(user);
+        pushActivity(db, pub, 'login', 'auth', user.id, 'Signed into admin portal');
+        persistDb(db);
+        return cloneResult(pub);
+      },
+      async loginDemoAccount(actorId) {
+        await simulateDelay(200, 300);
+        const db = loadDb();
+        const user = db.users.find((u) => !u.deletedAt && u.id === actorId);
+        if (!user || !user.active) throw new Error('Demo account unavailable.');
+        user.lastLoginAt = nowIso();
+        user.updatedAt = user.lastLoginAt;
+        const pub = toPublicUser(user);
+        pushActivity(db, pub, 'login', 'auth', user.id, 'Signed in via demo account selector');
+        persistDb(db);
+        return cloneResult(pub);
+      },
+      async logout(actor) {
+        await simulateDelay(100, 180);
+        const db = loadDb();
+        pushActivity(db, actor, 'logout', 'auth', actor.id, 'Signed out of admin portal');
+        persistDb(db);
+      },
+    },
+
+    dashboard: {
+      async getSummary(actor, staleDaysThreshold = 14) {
+        assertPermission(actor, 'dashboard:view');
+        await simulateDelay();
+        const db = loadDb();
+        const nowMs = Date.now();
+
+        const activeInquiries = db.inquiries.filter((i) => !i.deletedAt);
+        const newInquiriesCount = activeInquiries.filter((i) => i.status === 'new').length;
+        const unreadInquiriesCount = activeInquiries.filter((i) => !i.read).length;
+        const unansweredOver24hCount = activeInquiries.filter(
+          (i) => i.status === 'new' && nowMs - Date.parse(i.createdAt) > 24 * 3600 * 1000,
+        ).length;
+
+        const activeListingsCount = db.properties.filter(
+          (p) => !p.deletedAt && p.status !== 'sold',
+        ).length;
+
+        const stalePricesCount = db.prices.filter((p) => {
+          if (p.deletedAt) return false;
+          const ageDays = Math.floor((nowMs - Date.parse(p.updatedAt)) / 86400000);
+          return ageDays >= staleDaysThreshold;
+        }).length;
+
+        const activeAdsCount = db.ads.filter(
+          (a) => !a.deletedAt && computeAdState(a) === 'Live',
+        ).length;
+
+        const weeklyBuckets = [
+          {label: 'W-5', min: 35, max: 42},
+          {label: 'W-4', min: 28, max: 35},
+          {label: 'W-3', min: 21, max: 28},
+          {label: 'W-2', min: 14, max: 21},
+          {label: 'Last wk', min: 7, max: 14},
+          {label: 'This wk', min: 0, max: 7},
+        ];
+
+        const weeklyInquiries = weeklyBuckets.map((bucket) => ({
+          label: bucket.label,
+          count: activeInquiries.filter((inq) => {
+            const ageDays = (nowMs - Date.parse(inq.createdAt)) / 86400000;
+            return ageDays >= bucket.min && ageDays < bucket.max;
+          }).length,
+        }));
+
+        const latestInquiries = cloneResult(
+          [...activeInquiries]
+            .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+            .slice(0, 5),
+        );
+
+        const recentActivity = cloneResult(db.activityLog.slice(0, 8));
+
+        return {
+          newInquiriesCount,
+          unreadInquiriesCount,
+          unansweredOver24hCount,
+          activeListingsCount,
+          stalePricesCount,
+          activeAdsCount,
+          weeklyInquiries,
+          latestInquiries,
+          recentActivity,
+        };
+      },
+    },
+
+    inquiries: {
+      async list(actor, includeDeleted = false) {
+        assertPermission(actor, 'inquiries:read');
+        await simulateDelay();
+        return cloneResult(
+          loadDb()
+            .inquiries.filter((i) => includeDeleted || !i.deletedAt)
+            .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
+        );
+      },
+      async get(actor, id) {
+        assertPermission(actor, 'inquiries:read');
+        await simulateDelay();
+        return cloneResult(loadDb().inquiries.find((i) => i.id === id) ?? null);
+      },
+      async create(actor, input) {
+        await simulateDelay();
+        const db = loadDb();
+        const ts = nowIso();
+        const created = {
+          ...cloneResult(input),
+          id: makeId('inq'),
+          notes: [],
+          createdAt: ts,
+          updatedAt: ts,
+          deletedAt: null,
+        };
+        db.inquiries.unshift(created);
+        pushSimulatedNotification(
+          db,
+          `[New ${created.type.replace('_', ' ')}] ${created.customerName}`,
+          created.id,
+          'Sent',
+        );
+        if (actor) {
+          pushActivity(db, actor, 'create', 'inquiries', created.id, `Added inquiry from ${created.customerName}`);
+        }
+        persistDb(db);
+        return cloneResult(created);
+      },
+      async updateStatus(actor, id, status) {
+        assertPermission(actor, 'inquiries:write');
+        await simulateDelay();
+        const db = loadDb();
+        const item = db.inquiries.find((i) => i.id === id);
+        if (!item) throw new Error('Inquiry not found.');
+        item.status = status;
+        item.read = true;
+        item.updatedAt = nowIso();
+        pushActivity(db, actor, 'update', 'inquiries', id, `Changed inquiry ${id} status to ${status}`);
+        persistDb(db);
+        return cloneResult(item);
+      },
+      async markRead(actor, id, read) {
+        assertPermission(actor, 'inquiries:write');
+        await simulateDelay(140, 240);
+        const db = loadDb();
+        const item = db.inquiries.find((i) => i.id === id);
+        if (!item) throw new Error('Inquiry not found.');
+        item.read = read;
+        item.updatedAt = nowIso();
+        persistDb(db);
+        return cloneResult(item);
+      },
+      async addNote(actor, id, text) {
+        assertPermission(actor, 'inquiries:write');
+        await simulateDelay();
+        const db = loadDb();
+        const item = db.inquiries.find((i) => i.id === id);
+        if (!item) throw new Error('Inquiry not found.');
+        item.notes.push({
+          id: makeId('note'),
+          authorId: actor.id,
+          authorName: actor.name,
+          text: text.trim(),
+          createdAt: nowIso(),
+        });
+        item.updatedAt = nowIso();
+        pushActivity(db, actor, 'update', 'inquiries', id, `Added internal note on inquiry ${id}`);
+        persistDb(db);
+        return cloneResult(item);
+      },
+      async remove(actor, id) {
+        assertPermission(actor, 'inquiries:write');
+        await simulateDelay();
+        const db = loadDb();
+        const item = db.inquiries.find((i) => i.id === id);
+        if (!item) throw new Error('Inquiry not found.');
+        item.deletedAt = nowIso();
+        item.updatedAt = item.deletedAt;
+        pushActivity(db, actor, 'delete', 'inquiries', id, `Archived inquiry from ${item.customerName}`);
+        persistDb(db);
+      },
+      async restore(actor, id) {
+        assertPermission(actor, 'inquiries:write');
+        await simulateDelay();
+        const db = loadDb();
+        const item = db.inquiries.find((i) => i.id === id);
+        if (!item) throw new Error('Inquiry not found.');
+        item.deletedAt = null;
+        item.updatedAt = nowIso();
+        pushActivity(db, actor, 'restore', 'inquiries', id, `Restored inquiry from ${item.customerName}`);
+        persistDb(db);
+        return cloneResult(item);
+      },
+      async hardDelete(actor, id) {
+        assertPermission(actor, 'inquiries:delete_permanent');
+        await simulateDelay();
+        const db = loadDb();
+        const idx = db.inquiries.findIndex((i) => i.id === id);
+        if (idx === -1) throw new Error('Inquiry not found.');
+        const customer = db.inquiries[idx].customerName;
+        db.inquiries.splice(idx, 1);
+        pushActivity(db, actor, 'delete', 'inquiries', id, `Permanently deleted inquiry from ${customer}`);
+        persistDb(db);
+      },
+    },
+
+    notifications: {
+      async list(actor) {
+        assertPermission(actor, 'settings:manage');
+        await simulateDelay(150, 260);
+        return cloneResult(loadDb().notifications);
+      },
+      async sendTestEmail(actor) {
+        assertPermission(actor, 'settings:manage');
+        await simulateDelay();
+        const db = loadDb();
+        const entry = pushSimulatedNotification(
+          db,
+          `[Test Alert] Modern Home Finishing Admin (${actor.name})`,
+          undefined,
+          'Sent',
+        );
+        pushActivity(db, actor, 'setting_change', 'notifications', entry.id, 'Triggered simulated test inquiry email');
+        persistDb(db);
+        return cloneResult(entry);
+      },
+    },
+
+    activity: {
+      async list(actor) {
+        assertPermission(actor, 'activity:view');
+        await simulateDelay();
+        return cloneResult(loadDb().activityLog);
+      },
+    },
+
+    properties: {
+      async list(actor, includeDeleted = false) {
+        assertPermission(actor, 'dashboard:view');
+        await simulateDelay();
+        return cloneResult(loadDb().properties.filter((p) => includeDeleted || !p.deletedAt));
+      },
+      async get(actor, id) {
+        assertPermission(actor, 'dashboard:view');
+        await simulateDelay();
+        return cloneResult(loadDb().properties.find((p) => p.id === id) ?? null);
+      },
+      async create(actor, input) {
+        assertPermission(actor, 'properties:write');
+        await simulateDelay();
+        const db = loadDb();
+        const ts = nowIso();
+        const created = {...cloneResult(input), id: makeId('prop'), createdAt: ts, updatedAt: ts, deletedAt: null};
+        db.properties.unshift(created);
+        pushActivity(db, actor, 'create', 'properties', created.id, `Created property "${created.title.en}"`);
+        persistDb(db);
+        return cloneResult(created);
+      },
+      async update(actor, id, patch) {
+        assertPermission(actor, 'properties:write');
+        await simulateDelay();
+        const db = loadDb();
+        const idx = db.properties.findIndex((p) => p.id === id);
+        if (idx === -1) throw new Error('Property not found.');
+        db.properties[idx] = {...db.properties[idx], ...cloneResult(patch), updatedAt: nowIso()};
+        pushActivity(db, actor, 'update', 'properties', id, `Updated property "${db.properties[idx].title.en}"`);
+        persistDb(db);
+        return cloneResult(db.properties[idx]);
+      },
+      async quickSetStatus(actor, id, status) {
+        assertPermission(actor, 'properties:write');
+        await simulateDelay(150, 260);
+        const db = loadDb();
+        const item = db.properties.find((p) => p.id === id);
+        if (!item) throw new Error('Property not found.');
+        item.status = status;
+        item.updatedAt = nowIso();
+        pushActivity(db, actor, 'update', 'properties', id, `Changed "${item.title.en}" status to ${status}`);
+        persistDb(db);
+        return cloneResult(item);
+      },
+      async remove(actor, id) {
+        assertPermission(actor, 'properties:write');
+        await simulateDelay();
+        const db = loadDb();
+        const item = db.properties.find((p) => p.id === id);
+        if (!item) throw new Error('Property not found.');
+        item.deletedAt = nowIso();
+        item.updatedAt = item.deletedAt;
+        pushActivity(db, actor, 'delete', 'properties', id, `Soft-deleted property "${item.title.en}"`);
+        persistDb(db);
+      },
+      async restore(actor, id) {
+        assertPermission(actor, 'properties:write');
+        await simulateDelay();
+        const db = loadDb();
+        const item = db.properties.find((p) => p.id === id);
+        if (!item) throw new Error('Property not found.');
+        item.deletedAt = null;
+        item.updatedAt = nowIso();
+        pushActivity(db, actor, 'restore', 'properties', id, `Restored property "${item.title.en}"`);
+        persistDb(db);
+        return cloneResult(item);
+      },
+    },
+
+    ads: {
+      async list(actor, includeDeleted = false) {
+        assertPermission(actor, 'dashboard:view');
+        await simulateDelay();
+        return cloneResult(loadDb().ads.filter((a) => includeDeleted || !a.deletedAt));
+      },
+      async create(actor, input) {
+        assertPermission(actor, 'ads:write');
+        await simulateDelay();
+        const db = loadDb();
+        const ts = nowIso();
+        const created = {...cloneResult(input), id: makeId('ad'), createdAt: ts, updatedAt: ts, deletedAt: null};
+        db.ads.unshift(created);
+        pushActivity(db, actor, 'create', 'ads', created.id, `Created ad "${created.title.en}"`);
+        persistDb(db);
+        return cloneResult(created);
+      },
+      async update(actor, id, patch) {
+        assertPermission(actor, 'ads:write');
+        await simulateDelay();
+        const db = loadDb();
+        const idx = db.ads.findIndex((a) => a.id === id);
+        if (idx === -1) throw new Error('Ad not found.');
+        db.ads[idx] = {...db.ads[idx], ...cloneResult(patch), updatedAt: nowIso()};
+        pushActivity(db, actor, 'update', 'ads', id, `Updated ad "${db.ads[idx].title.en}"`);
+        persistDb(db);
+        return cloneResult(db.ads[idx]);
+      },
+      async remove(actor, id) {
+        assertPermission(actor, 'ads:write');
+        await simulateDelay();
+        const db = loadDb();
+        const item = db.ads.find((a) => a.id === id);
+        if (!item) throw new Error('Ad not found.');
+        item.deletedAt = nowIso();
+        item.updatedAt = item.deletedAt;
+        pushActivity(db, actor, 'delete', 'ads', id, `Soft-deleted ad "${item.title.en}"`);
+        persistDb(db);
+      },
+      async restore(actor, id) {
+        assertPermission(actor, 'ads:write');
+        await simulateDelay();
+        const db = loadDb();
+        const item = db.ads.find((a) => a.id === id);
+        if (!item) throw new Error('Ad not found.');
+        item.deletedAt = null;
+        item.updatedAt = nowIso();
+        pushActivity(db, actor, 'restore', 'ads', id, `Restored ad "${item.title.en}"`);
+        persistDb(db);
+        return cloneResult(item);
+      },
+    },
+
+    socialPosts: {
+      async list(actor, includeDeleted = false) {
+        assertPermission(actor, 'dashboard:view');
+        await simulateDelay();
+        return cloneResult(
+          loadDb()
+            .socialPosts.filter((p) => includeDeleted || !p.deletedAt)
+            .sort((a, b) => a.sortOrder - b.sortOrder),
+        );
+      },
+      async create(actor, input) {
+        assertPermission(actor, 'social:write');
+        await simulateDelay();
+        const db = loadDb();
+        const ts = nowIso();
+        const created = {...cloneResult(input), id: makeId('soc'), createdAt: ts, updatedAt: ts, deletedAt: null};
+        db.socialPosts.push(created);
+        pushActivity(db, actor, 'create', 'social', created.id, `Added ${created.platform} post "${created.caption.en}"`);
+        persistDb(db);
+        return cloneResult(created);
+      },
+      async update(actor, id, patch) {
+        assertPermission(actor, 'social:write');
+        await simulateDelay();
+        const db = loadDb();
+        const idx = db.socialPosts.findIndex((p) => p.id === id);
+        if (idx === -1) throw new Error('Social post not found.');
+        db.socialPosts[idx] = {...db.socialPosts[idx], ...cloneResult(patch), updatedAt: nowIso()};
+        pushActivity(db, actor, 'update', 'social', id, `Updated social post "${db.socialPosts[idx].caption.en}"`);
+        persistDb(db);
+        return cloneResult(db.socialPosts[idx]);
+      },
+      async remove(actor, id) {
+        assertPermission(actor, 'social:write');
+        await simulateDelay();
+        const db = loadDb();
+        const item = db.socialPosts.find((p) => p.id === id);
+        if (!item) throw new Error('Social post not found.');
+        item.deletedAt = nowIso();
+        item.updatedAt = item.deletedAt;
+        pushActivity(db, actor, 'delete', 'social', id, `Soft-deleted social post "${item.caption.en}"`);
+        persistDb(db);
+      },
+      async restore(actor, id) {
+        assertPermission(actor, 'social:write');
+        await simulateDelay();
+        const db = loadDb();
+        const item = db.socialPosts.find((p) => p.id === id);
+        if (!item) throw new Error('Social post not found.');
+        item.deletedAt = null;
+        item.updatedAt = nowIso();
+        pushActivity(db, actor, 'restore', 'social', id, `Restored social post "${item.caption.en}"`);
+        persistDb(db);
+        return cloneResult(item);
+      },
+    },
+
+    settings: {
+      async get(actor) {
+        assertPermission(actor, 'settings:manage');
+        await simulateDelay();
+        return cloneResult(loadDb().settings);
+      },
+      async update(actor, patch) {
+        assertPermission(actor, 'settings:manage');
+        await simulateDelay();
+        const db = loadDb();
+        db.settings = {...db.settings, ...cloneResult(patch), updatedAt: nowIso()};
+        pushActivity(db, actor, 'setting_change', 'settings', 'site-settings', 'Updated site settings & configuration');
+        persistDb(db);
+        return cloneResult(db.settings);
+      },
+    },
+
+    users: {
+      async list(actor, includeDeleted = false) {
+        assertPermission(actor, 'users:manage');
+        await simulateDelay();
+        return cloneResult(loadDb().users.filter((u) => includeDeleted || !u.deletedAt).map(toPublicUser));
+      },
+      async listDemoPreviews() {
+        await simulateDelay(80, 140);
+        return loadDb()
+          .users.filter((u) => !u.deletedAt && u.active)
+          .slice(0, 3)
+          .map((u) => ({id: u.id, name: u.name, email: u.email, role: u.role}));
+      },
+      async create(actor, input) {
+        assertPermission(actor, 'users:manage');
+        await simulateDelay();
+        const db = loadDb();
+        if (db.users.some((u) => !u.deletedAt && u.email.toLowerCase() === input.email.trim().toLowerCase())) {
+          throw new Error('An account with this email already exists.');
+        }
+        const ts = nowIso();
+        const passwordHash = await sha256Hex(input.password);
+        const created = {
+          id: makeId('usr'),
+          name: input.name.trim(),
+          email: input.email.trim().toLowerCase(),
+          role: input.role,
+          active: input.active,
+          passwordHash,
+          lastLoginAt: null,
+          createdAt: ts,
+          updatedAt: ts,
+          deletedAt: null,
+        };
+        db.users.push(created);
+        pushActivity(db, actor, 'create', 'users', created.id, `Created ${created.role} account ${created.email}`);
+        persistDb(db);
+        return cloneResult(toPublicUser(created));
+      },
+      async update(actor, id, patch) {
+        assertPermission(actor, 'users:manage');
+        await simulateDelay();
+        const db = loadDb();
+        const user = db.users.find((u) => u.id === id);
+        if (!user) throw new Error('User not found.');
+        if (patch.name !== undefined) user.name = patch.name.trim();
+        if (patch.email !== undefined) user.email = patch.email.trim().toLowerCase();
+        if (patch.role !== undefined) user.role = patch.role;
+        if (patch.active !== undefined) user.active = patch.active;
+        if (patch.newPassword && patch.newPassword.trim().length > 0) {
+          user.passwordHash = await sha256Hex(patch.newPassword);
+        }
+        user.updatedAt = nowIso();
+        pushActivity(db, actor, 'update', 'users', id, `Updated user ${user.email}`);
+        persistDb(db);
+        return cloneResult(toPublicUser(user));
+      },
+      async remove(actor, id) {
+        assertPermission(actor, 'users:manage');
+        await simulateDelay();
+        if (actor.id === id) throw new Error('You cannot deactivate your own active session.');
+        const db = loadDb();
+        const user = db.users.find((u) => u.id === id);
+        if (!user) throw new Error('User not found.');
+        user.deletedAt = nowIso();
+        user.active = false;
+        user.updatedAt = user.deletedAt;
+        pushActivity(db, actor, 'delete', 'users', id, `Removed user ${user.email}`);
+        persistDb(db);
+      },
+    },
+
+    async resetDemoData(actor) {
+      assertPermission(actor, 'settings:manage');
+      await simulateDelay();
+      const fresh = resetDb();
+      pushActivity(fresh, actor, 'setting_change', 'settings', 'reset-demo', 'Reset all demo data back to initial seed');
+      persistDb(fresh);
+    },
+  };
+}

@@ -1,37 +1,262 @@
-import {useEffect, useLayoutEffect, useState} from 'react';
+// DEPLOY NOTE: Configure your static host / CDN with an SPA fallback rewrite so
+// routes such as /materials, /partners, /properties, /properties/:id, and /admin/* serve /index.html.
+
+// Set to true to enable the fixed desktop-only vertical social bar
+const SHOW_FLOATING_SOCIAL_BAR = false;
+
+import {lazy, Suspense, useEffect, useState} from 'react';
+import {
+  BrowserRouter,
+  Link,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom';
 import {ArrowDownRight, MapPin, Phone} from 'lucide-react';
 import {motion, MotionConfig} from 'motion/react';
+import {
+  AnnouncementBar,
+  BetweenSectionsBanner,
+  HomeBannerCarousel,
+} from './components/ads';
 import {ContactSection} from './components/ContactSection';
 import {DynamicBackground} from './components/DynamicBackground';
 import {BrandLogoMark, Navbar} from './components/Navbar';
 import {OfficeLocationSection} from './components/OfficeLocationSection';
 import {ProjectGallery} from './components/ProjectGallery';
 import {ServicesSection} from './components/ServicesSection';
-import {TelegramIcon, TikTokIcon} from './components/SocialIcons';
+import {SocialLinks} from './components/SocialLinks';
+import {FeaturedSuppliersStrip} from './components/SuppliersSection';
 import {TikTokShowcase} from './components/TikTokShowcase';
-import {BRAND_INFO} from './data/finishingData';
+import {AppProvider, useAppContext} from './context/AppContext';
+import {MaterialsPage} from './pages/MaterialsPage';
+import {PartnersPage} from './pages/PartnersPage';
+import {PropertiesPage} from './pages/PropertiesPage';
+import {PropertyDetailPage} from './pages/PropertyDetailPage';
+import {updatePageMeta} from './utils/formatters';
 
-type ThemeMode = 'light' | 'dark';
+const AdminRoutes = lazy(() => import('./admin/AdminRoutes'));
 
-function getInitialTheme(): ThemeMode {
-  if (typeof window === 'undefined') return 'light';
-  const stored = window.localStorage.getItem('mf-theme');
-  if (stored === 'light' || stored === 'dark') return stored;
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+function HomePage() {
+  const {
+    lang,
+    preselectedService,
+    prefilledQuoteMessage,
+    quoteMessageTrigger,
+    focusTrigger,
+    requestQuote,
+    publicData,
+  } = useAppContext();
+  const brand = publicData.brand;
+
+  useEffect(() => {
+    updatePageMeta(
+      lang === 'en'
+        ? 'Modern Home Finishing — Interior Finishing & Renovation Portfolio'
+        : 'ሞደርን ሆም ፊኒሺንግ — የውስጥ ዲዛይንና የፊኒሺንግ ስራዎች',
+      lang === 'en'
+        ? 'Modern Home Finishing (@modernfinishing2026) — General home finishing works including modern gypsum board ceilings, ceramic tiling, painting, electrical, plumbing, and custom furniture.'
+        : 'ሞደርን ሆም ፊኒሺንግ — የጂፕሰም ቦርድ፣ የሴራሚክ፣ የቀለም፣ የኤሌክትሪክ፣ የቧንቧ እና የፈርኒቸር ፊኒሺንግ ስራዎች በአዲስ አበባ።',
+    );
+  }, [lang]);
+
+  const scrollToContact = (serviceTitle?: string) => {
+    requestQuote(serviceTitle ? {service: serviceTitle} : undefined);
+    const el = document.getElementById('contact');
+    el?.scrollIntoView({behavior: 'smooth'});
+  };
+
+  return (
+    <>
+      <main>
+        {/* Full-Viewport Centered Hero Over Unobstructed Interior View */}
+        <section className="flex w-full flex-col justify-between px-4 pt-8 pb-8 sm:px-8 sm:pt-10 sm:pb-10 lg:min-h-[calc(100dvh-4rem)] lg:px-12 xl:px-16 2xl:px-20">
+          <div className="flex flex-1 flex-col items-center justify-center py-8 sm:py-12">
+            <motion.div
+              initial={{opacity: 0, y: 18}}
+              animate={{opacity: 1, y: 0}}
+              transition={{duration: 0.8, delay: 0.1, ease: [0.22, 1, 0.36, 1]}}
+              className="mx-auto max-w-3xl bg-transparent text-center"
+            >
+              <div className="flex flex-wrap items-center justify-center gap-2.5 text-xs font-semibold tracking-wide text-[#92400E] sm:text-sm dark:text-[#FACC15]">
+                <span>{brand.amharicTagline}</span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  {lang === 'en' ? brand.officeAddressEn : brand.officeAddressAm}
+                </span>
+              </div>
+
+              <h1 className="mt-4 font-display text-[clamp(2.5rem,5.4vw,4.5rem)] font-bold leading-[1.04] tracking-tight text-[#141413] [text-wrap:balance] dark:text-white">
+                {lang === 'en' ? brand.heroHeadlineEn : brand.heroHeadlineAm}
+              </h1>
+
+              <p className="mx-auto mt-5 max-w-2xl text-lg font-medium leading-relaxed text-stone-900 sm:text-[21px] dark:text-stone-100">
+                {lang === 'en' ? brand.heroSubtitleEn : brand.heroSubtitleAm}
+              </p>
+
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => scrollToContact()}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#141413] px-6 py-3.5 text-sm font-medium text-white shadow-sm transition-all duration-150 hover:bg-stone-800 active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+                >
+                  <span>{lang === 'en' ? 'Request a Project Quote' : 'የዋጋ ግምት ይጠይቁ'}</span>
+                  <ArrowDownRight className="h-4 w-4 text-[#FACC15] dark:text-[#141413]" />
+                </button>
+
+                <a
+                  href="#projects"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-stone-900/20 bg-white/75 px-5 py-3 text-sm font-medium text-[#141413] backdrop-blur-sm transition-all duration-150 hover:border-stone-900/45 hover:bg-white whitespace-nowrap shrink-0 dark:border-white/25 dark:bg-black/45 dark:text-white dark:hover:border-white/50 dark:hover:bg-black/65"
+                >
+                  {lang === 'en' ? 'Explore Project Gallery' : 'የስራ ጋለሪውን ይመልከቱ'}
+                </a>
+              </div>
+
+              <SocialLinks lang={lang} variant="default" className="mt-5 justify-center" />
+            </motion.div>
+          </div>
+
+          {/* Transparent 4-column proof strip directly over the interior backdrop */}
+          <motion.div
+            initial={{opacity: 0, y: 14}}
+            animate={{opacity: 1, y: 0}}
+            transition={{duration: 0.75, delay: 0.4, ease: [0.22, 1, 0.36, 1]}}
+            className="mt-10 grid grid-cols-2 gap-4 border-t border-stone-900/15 bg-transparent pt-6 sm:grid-cols-4 sm:gap-6 dark:border-white/20"
+          >
+            <div>
+              <p className="font-display text-2xl font-semibold tracking-tight text-[#141413] tabular-nums sm:text-3xl dark:text-white">
+                {brand.followers}
+              </p>
+              <p className="mt-1 text-xs font-medium text-stone-800 dark:text-stone-200">
+                {lang === 'en' ? 'TikTok Community Followers' : 'የቲክቶክ ተከታዮች'}
+              </p>
+            </div>
+            <div>
+              <p className="font-display text-2xl font-semibold tracking-tight text-[#141413] tabular-nums sm:text-3xl dark:text-white">
+                {brand.likes}
+              </p>
+              <p className="mt-1 text-xs font-medium text-stone-800 dark:text-stone-200">
+                {lang === 'en' ? 'Project Video Likes' : 'የቪዲዮ ተወዳጅነት'}
+              </p>
+            </div>
+            <div>
+              <a
+                href="#location"
+                className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04]"
+              >
+                <p className="font-display text-2xl font-semibold tracking-tight text-[#141413] transition-colors group-hover:text-[#A16207] sm:text-3xl dark:text-white dark:group-hover:text-[#FACC15]">
+                  {lang === 'en' ? 'Bole, Addis' : 'ቦሌ፣ አዲስ አበባ'}
+                </p>
+                <p className="mt-1 text-xs font-medium text-stone-800 dark:text-stone-200">
+                  {lang === 'en' ? 'Office & Consultation Studio' : 'የቢሮ አድራሻ'}
+                </p>
+              </a>
+            </div>
+            <div>
+              <a
+                href={`tel:${brand.phoneRaw}`}
+                className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04]"
+              >
+                <p className="font-display text-2xl font-semibold tracking-tight text-[#141413] tabular-nums transition-colors group-hover:text-[#A16207] sm:text-3xl dark:text-white dark:group-hover:text-[#FACC15]">
+                  {brand.phoneDisplay}
+                </p>
+                <p className="mt-1 text-xs font-medium text-stone-800 dark:text-stone-200">
+                  {lang === 'en' ? 'Direct Site Consultation' : 'ቀጥታ የምክክር ስልክ'}
+                </p>
+              </a>
+            </div>
+          </motion.div>
+        </section>
+
+        <HomeBannerCarousel lang={lang} />
+
+        {/* Subtle Marquee Section Divider */}
+        <div className="overflow-hidden border-y border-stone-900/10 bg-white/45 py-3.5 backdrop-blur-md transition-colors duration-200 dark:border-white/10 dark:bg-white/[0.03]">
+          <div className="animate-marquee flex w-max items-center gap-8 text-xs font-medium tracking-wide text-stone-500 dark:text-stone-400">
+            {[0, 1].map((dup) => (
+              <div key={dup} className="flex items-center gap-8 shrink-0">
+                <span>Gypsum Board Ceilings</span>
+                <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
+                  ·
+                </span>
+                <span>Ceramic & Porcelain Tiling</span>
+                <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
+                  ·
+                </span>
+                <span>Interior & Exterior Painting</span>
+                <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
+                  ·
+                </span>
+                <span>Electrical & Plumbing Works</span>
+                <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
+                  ·
+                </span>
+                <span>Custom Built-In Furniture</span>
+                <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
+                  ·
+                </span>
+                <span>{brand.officeAddressEn}</span>
+                <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
+                  ·
+                </span>
+                <span>TikTok {brand.handle}</span>
+                <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
+                  ·
+                </span>
+                <span>Telegram {brand.telegramDisplay}</span>
+                <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
+                  ·
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="bg-[#FAF9F6]/52 transition-colors duration-300 dark:bg-[#0B0B0A]/58">
+          <ProjectGallery
+            lang={lang}
+            onInquireProject={(tradeLabel) => scrollToContact(tradeLabel)}
+          />
+
+          <BetweenSectionsBanner lang={lang} slotIndex={0} />
+
+          <TikTokShowcase lang={lang} />
+
+          <ServicesSection
+            lang={lang}
+            onSelectService={(serviceTitle) => scrollToContact(serviceTitle)}
+          />
+
+          <BetweenSectionsBanner lang={lang} slotIndex={1} />
+
+          <OfficeLocationSection lang={lang} />
+
+          <ContactSection
+            lang={lang}
+            preselectedService={preselectedService}
+            prefilledMessage={prefilledQuoteMessage}
+            messageTrigger={quoteMessageTrigger}
+            focusTrigger={focusTrigger}
+          />
+        </div>
+      </main>
+
+      <FeaturedSuppliersStrip
+        lang={lang}
+        onRequestPrice={(tradeLabel) => scrollToContact(tradeLabel)}
+      />
+    </>
+  );
 }
 
-export default function App() {
-  const [lang, setLang] = useState<'en' | 'am'>('en');
-  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
-  const [preselectedService, setPreselectedService] = useState<string | null>(null);
-  const [focusTrigger, setFocusTrigger] = useState(0);
+function AppShell() {
+  const {lang, requestQuote, publicData} = useAppContext();
+  const brand = publicData.brand;
   const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
-
-  useLayoutEffect(() => {
-    const root = document.documentElement;
-    root.classList.toggle('dark', theme === 'dark');
-    window.localStorage.setItem('mf-theme', theme);
-  }, [theme]);
+  const location = useLocation();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const handleQuotaExceeded = () => setMapsQuotaExceeded(true);
@@ -39,285 +264,212 @@ export default function App() {
     return () => window.removeEventListener('gmp-quota-exceeded', handleQuotaExceeded);
   }, []);
 
-  const scrollToContact = (serviceTitle?: string) => {
-    if (serviceTitle) {
-      setPreselectedService(serviceTitle);
+  // Support deep links (e.g. /#contact) and reset scroll position on /materials
+  useEffect(() => {
+    if (location.pathname === '/' && location.hash) {
+      const targetId = location.hash.slice(1);
+      const timer = window.setTimeout(() => {
+        const el = document.getElementById(targetId);
+        el?.scrollIntoView({behavior: 'smooth'});
+      }, 60);
+      return () => window.clearTimeout(timer);
     }
-    setFocusTrigger((prev) => prev + 1);
-    const el = document.getElementById('contact');
-    el?.scrollIntoView({behavior: 'smooth'});
+
+    if (!location.hash) {
+      window.scrollTo({top: 0, behavior: 'auto'});
+    }
+    return undefined;
+  }, [location.pathname, location.hash]);
+
+  const handleRequestQuote = () => {
+    requestQuote();
+    if (location.pathname === '/') {
+      const el = document.getElementById('contact');
+      el?.scrollIntoView({behavior: 'smooth'});
+      if (location.hash !== '#contact') {
+        navigate('/#contact');
+      }
+    } else {
+      navigate('/#contact');
+    }
+  };
+
+  const handleFooterSectionClick = (hash: string) => {
+    if (location.pathname === '/') {
+      const el = document.getElementById(hash.slice(1));
+      el?.scrollIntoView({behavior: 'smooth'});
+      if (location.hash !== hash) {
+        navigate(`/${hash}`);
+      }
+    } else {
+      navigate(`/${hash}`);
+    }
   };
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div
-        id="top"
-        className="relative min-h-screen w-full overflow-x-clip bg-transparent text-[#141413] transition-colors duration-200 dark:text-stone-100"
-      >
-        {/* Dynamic, calm architectural background with crossfading scenes, ambient lighting & scroll depth */}
-        <DynamicBackground />
+    <div
+      id="top"
+      className="relative min-h-screen w-full overflow-x-clip bg-transparent text-[#141413] transition-colors duration-200 dark:text-stone-100"
+    >
+      {/* Dynamic, calm architectural background with crossfading scenes, ambient lighting & scroll depth */}
+      <DynamicBackground />
 
-        {mapsQuotaExceeded && (
-          <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
-            <span>
-              Google Maps Platform quota reached. If you are the app owner, visit{' '}
-              <a
-                href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline font-semibold text-amber-950 hover:text-amber-800"
-              >
-                maps developer site
-              </a>{' '}
-              for instructions to update your account.
-            </span>
-          </div>
-        )}
-
-        <Navbar
-          lang={lang}
-          theme={theme}
-          onChangeLang={setLang}
-          onToggleTheme={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
-          onRequestQuote={() => scrollToContact()}
-        />
-
-        <main>
-          {/* Full-Viewport Centered Hero Over Unobstructed Interior View */}
-          <section className="flex w-full flex-col justify-between px-4 pt-8 pb-8 sm:px-8 sm:pt-10 sm:pb-10 lg:min-h-[calc(100dvh-4rem)] lg:px-12 xl:px-16 2xl:px-20">
-            <div className="flex flex-1 flex-col items-center justify-center py-8 sm:py-12">
-              <motion.div
-                initial={{opacity: 0, y: 18}}
-                animate={{opacity: 1, y: 0}}
-                transition={{duration: 0.8, delay: 0.1, ease: [0.22, 1, 0.36, 1]}}
-                className="mx-auto max-w-3xl bg-transparent text-center"
-              >
-                <div className="flex flex-wrap items-center justify-center gap-2.5 text-xs font-semibold tracking-wide text-[#92400E] sm:text-sm dark:text-[#FACC15]">
-                  <span>{BRAND_INFO.amharicTagline}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>
-                    {lang === 'en' ? BRAND_INFO.officeAddressEn : BRAND_INFO.officeAddressAm}
-                  </span>
-                </div>
-
-                <h1 className="mt-4 font-display text-[clamp(2.5rem,5.4vw,4.5rem)] font-bold leading-[1.04] tracking-tight text-[#141413] [text-wrap:balance] dark:text-white">
-                  {lang === 'en'
-                    ? 'Modern Home Finishing'
-                    : 'ሞደርን ሆም ፊኒሺንግ'}
-                </h1>
-
-                <p className="mx-auto mt-5 max-w-2xl text-lg font-medium leading-relaxed text-stone-900 sm:text-[21px] dark:text-stone-100">
-                  {lang === 'en'
-                    ? 'We bring your dream spaces to life with stylish designs, quality work, and lasting beauty.'
-                    : 'የህልም ቦታዎን በዘመናዊ ዲዛይን፣ በጥራት ስራ እና ዘላቂ ውበት ወደ እውነት እንቀይራለን።'}
-                </p>
-
-                <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-                  <button
-                    type="button"
-                    onClick={() => scrollToContact()}
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#141413] px-6 py-3.5 text-sm font-medium text-white shadow-sm transition-all duration-150 hover:bg-stone-800 active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
-                  >
-                    <span>{lang === 'en' ? 'Request a Project Quote' : 'የዋጋ ግምት ይጠይቁ'}</span>
-                    <ArrowDownRight className="h-4 w-4 text-[#FACC15] dark:text-[#141413]" />
-                  </button>
-
-                  <a
-                    href="#projects"
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-stone-900/20 bg-white/75 px-5 py-3 text-sm font-medium text-[#141413] backdrop-blur-sm transition-all duration-150 hover:border-stone-900/45 hover:bg-white whitespace-nowrap shrink-0 dark:border-white/25 dark:bg-black/45 dark:text-white dark:hover:border-white/50 dark:hover:bg-black/65"
-                  >
-                    {lang === 'en' ? 'Explore Project Gallery' : 'የስራ ጋለሪውን ይመልከቱ'}
-                  </a>
-                </div>
-              </motion.div>
-            </div>
-
-            {/* Transparent 4-column proof strip directly over the interior backdrop */}
-            <motion.div
-              initial={{opacity: 0, y: 14}}
-              animate={{opacity: 1, y: 0}}
-              transition={{duration: 0.75, delay: 0.4, ease: [0.22, 1, 0.36, 1]}}
-              className="mt-10 grid grid-cols-2 gap-4 border-t border-stone-900/15 bg-transparent pt-6 sm:grid-cols-4 sm:gap-6 dark:border-white/20"
+      {mapsQuotaExceeded && (
+        <div className="sticky top-0 z-50 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-center text-xs text-amber-900 shadow-sm md:text-sm">
+          <span>
+            Google Maps Platform quota reached. If you are the app owner, visit{' '}
+            <a
+              href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-amber-950 underline hover:text-amber-800"
             >
-              <div>
-                <p className="font-display text-2xl font-semibold tracking-tight text-[#141413] tabular-nums sm:text-3xl dark:text-white">
-                  {BRAND_INFO.followers}
-                </p>
-                <p className="mt-1 text-xs font-medium text-stone-800 dark:text-stone-200">
-                  {lang === 'en' ? 'TikTok Community Followers' : 'የቲክቶክ ተከታዮች'}
-                </p>
-              </div>
-              <div>
-                <p className="font-display text-2xl font-semibold tracking-tight text-[#141413] tabular-nums sm:text-3xl dark:text-white">
-                  {BRAND_INFO.likes}
-                </p>
-                <p className="mt-1 text-xs font-medium text-stone-800 dark:text-stone-200">
-                  {lang === 'en' ? 'Project Video Likes' : 'የቪዲዮ ተወዳጅነት'}
-                </p>
-              </div>
-              <div>
-                <a
-                  href="#location"
-                  className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04]"
-                >
-                  <p className="font-display text-2xl font-semibold tracking-tight text-[#141413] transition-colors group-hover:text-[#A16207] sm:text-3xl dark:text-white dark:group-hover:text-[#FACC15]">
-                    {lang === 'en' ? 'Bole, Addis' : 'ቦሌ፣ አዲስ አበባ'}
-                  </p>
-                  <p className="mt-1 text-xs font-medium text-stone-800 dark:text-stone-200">
-                    {lang === 'en' ? 'Office & Consultation Studio' : 'የቢሮ አድራሻ'}
-                  </p>
-                </a>
-              </div>
-              <div>
-                <a
-                  href={`tel:${BRAND_INFO.phoneRaw}`}
-                  className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04]"
-                >
-                  <p className="font-display text-2xl font-semibold tracking-tight text-[#141413] tabular-nums transition-colors group-hover:text-[#A16207] sm:text-3xl dark:text-white dark:group-hover:text-[#FACC15]">
-                    {BRAND_INFO.phoneDisplay}
-                  </p>
-                  <p className="mt-1 text-xs font-medium text-stone-800 dark:text-stone-200">
-                    {lang === 'en' ? 'Direct Site Consultation' : 'ቀጥታ የምክክር ስልክ'}
-                  </p>
-                </a>
-              </div>
-            </motion.div>
-          </section>
+              maps developer site
+            </a>{' '}
+            for instructions to update your account.
+          </span>
+        </div>
+      )}
 
-          {/* Subtle Marquee Section Divider */}
-          <div className="overflow-hidden border-y border-stone-900/10 bg-white/45 py-3.5 backdrop-blur-md transition-colors duration-200 dark:border-white/10 dark:bg-white/[0.03]">
-            <div className="animate-marquee flex w-max items-center gap-8 text-xs font-medium tracking-wide text-stone-500 dark:text-stone-400">
-              {[0, 1].map((dup) => (
-                <div key={dup} className="flex items-center gap-8 shrink-0">
-                  <span>Gypsum Board Ceilings</span>
-                  <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
-                    ·
-                  </span>
-                  <span>Ceramic & Porcelain Tiling</span>
-                  <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
-                    ·
-                  </span>
-                  <span>Interior & Exterior Painting</span>
-                  <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
-                    ·
-                  </span>
-                  <span>Electrical & Plumbing Works</span>
-                  <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
-                    ·
-                  </span>
-                  <span>Custom Built-In Furniture</span>
-                  <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
-                    ·
-                  </span>
-                  <span>{BRAND_INFO.officeAddressEn}</span>
-                  <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
-                    ·
-                  </span>
-                  <span>TikTok {BRAND_INFO.handle}</span>
-                  <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
-                    ·
-                  </span>
-                  <span>Telegram {BRAND_INFO.telegramDisplay}</span>
-                  <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
-                    ·
-                  </span>
-                </div>
-              ))}
+      <AnnouncementBar lang={lang} />
+
+      <Navbar onRequestQuote={handleRequestQuote} />
+
+      {SHOW_FLOATING_SOCIAL_BAR && <SocialLinks lang={lang} variant="floating" />}
+
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/properties" element={<PropertiesPage />} />
+        <Route path="/properties/:id" element={<PropertyDetailPage />} />
+        <Route path="/partners" element={<PartnersPage />} />
+        <Route path="/materials" element={<MaterialsPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+
+      {/* Quiet Footer shared across routes */}
+      <footer className="border-t border-stone-900/10 bg-white/35 backdrop-blur-md transition-colors duration-200 dark:border-white/10 dark:bg-black/35">
+        <div className="flex w-full flex-col items-start justify-between gap-6 px-4 py-10 sm:flex-row sm:items-center sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
+          <Link to="/" className="flex items-center gap-3">
+            <BrandLogoMark />
+            <div>
+              <p className="font-display text-sm font-semibold text-[#141413] dark:text-white">
+                {brand.name}
+              </p>
+              <p className="text-xs text-stone-500 dark:text-stone-400">
+                {lang === 'en' ? brand.officeAddressEn : brand.officeAddressAm}
+              </p>
             </div>
+          </Link>
+
+          <div className="flex flex-wrap items-center gap-6 text-xs font-medium text-stone-600 dark:text-stone-400">
+            <Link
+              to="/#projects"
+              onClick={(e) => {
+                e.preventDefault();
+                handleFooterSectionClick('#projects');
+              }}
+              className="transition-colors hover:text-[#141413] dark:hover:text-white"
+            >
+              {lang === 'en' ? 'Projects' : 'ስራዎች'}
+            </Link>
+            <Link
+              to="/#reels"
+              onClick={(e) => {
+                e.preventDefault();
+                handleFooterSectionClick('#reels');
+              }}
+              className="transition-colors hover:text-[#141413] dark:hover:text-white"
+            >
+              {lang === 'en' ? 'Reels' : 'ቪዲዮዎች'}
+            </Link>
+            <Link
+              to="/#services"
+              onClick={(e) => {
+                e.preventDefault();
+                handleFooterSectionClick('#services');
+              }}
+              className="transition-colors hover:text-[#141413] dark:hover:text-white"
+            >
+              {lang === 'en' ? 'Services' : 'አገልግሎቶች'}
+            </Link>
+            <Link
+              to="/properties"
+              className="transition-colors hover:text-[#141413] dark:hover:text-white"
+            >
+              {lang === 'en' ? 'Houses for Sale' : 'ቤቶች ለሽያጭ'}
+            </Link>
+            <Link
+              to="/partners"
+              className="transition-colors hover:text-[#141413] dark:hover:text-white"
+            >
+              {lang === 'en' ? 'Partners' : 'አጋሮች'}
+            </Link>
+            <Link
+              to="/materials"
+              className="transition-colors hover:text-[#141413] dark:hover:text-white"
+            >
+              {lang === 'en' ? 'Materials' : 'ቁሳቁሶች'}
+            </Link>
+            <Link
+              to="/#location"
+              onClick={(e) => {
+                e.preventDefault();
+                handleFooterSectionClick('#location');
+              }}
+              className="inline-flex items-center gap-1 transition-colors hover:text-[#141413] dark:hover:text-white"
+            >
+              <MapPin className="h-3.5 w-3.5 text-[#CA8A04] dark:text-[#FACC15]" />
+              <span>{lang === 'en' ? 'Office Location' : 'አድራሻ'}</span>
+            </Link>
+            <a
+              href={`tel:${brand.phoneRaw}`}
+              className="inline-flex items-center gap-1.5 text-[#141413] tabular-nums transition-colors hover:text-[#A16207] dark:text-stone-200 dark:hover:text-[#FACC15]"
+            >
+              <Phone className="h-3.5 w-3.5 text-[#CA8A04] dark:text-[#FACC15]" />
+              <span>{brand.phoneDisplay}</span>
+            </a>
+            <SocialLinks lang={lang} variant="default" />
           </div>
 
-          <div className="bg-[#FAF9F6]/52 transition-colors duration-300 dark:bg-[#0B0B0A]/58">
-            <ProjectGallery
-              lang={lang}
-              onInquireProject={(tradeLabel) => scrollToContact(tradeLabel)}
-            />
+          <p className="text-xs text-stone-500 dark:text-stone-400">
+            © {new Date().getFullYear()} {brand.name}
+          </p>
+        </div>
+      </footer>
+    </div>
+  );
+}
 
-            <TikTokShowcase lang={lang} />
-
-            <ServicesSection
-              lang={lang}
-              onSelectService={(serviceTitle) => scrollToContact(serviceTitle)}
-            />
-
-            <OfficeLocationSection lang={lang} />
-
-            <ContactSection
-              lang={lang}
-              preselectedService={preselectedService}
-              focusTrigger={focusTrigger}
-            />
-          </div>
-        </main>
-
-        {/* Quiet Footer */}
-        <footer className="border-t border-stone-900/10 bg-white/35 backdrop-blur-md transition-colors duration-200 dark:border-white/10 dark:bg-black/35">
-          <div className="flex w-full flex-col items-start justify-between gap-6 px-4 py-10 sm:flex-row sm:items-center sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
-            <div className="flex items-center gap-3">
-              <BrandLogoMark />
-              <div>
-                <p className="font-display text-sm font-semibold text-[#141413] dark:text-white">
-                  {BRAND_INFO.name}
-                </p>
-                <p className="text-xs text-stone-500 dark:text-stone-400">
-                  {lang === 'en' ? BRAND_INFO.officeAddressEn : BRAND_INFO.officeAddressAm}
-                </p>
+function RootRouter() {
+  return (
+    <Routes>
+      <Route
+        path="/admin/*"
+        element={
+          <Suspense
+            fallback={
+              <div className="flex min-h-screen items-center justify-center bg-[#FAF9F6] text-xs font-semibold text-stone-500 dark:bg-[#0B0B0A] dark:text-stone-400">
+                Loading admin portal...
               </div>
-            </div>
+            }
+          >
+            <AdminRoutes />
+          </Suspense>
+        }
+      />
+      <Route path="/*" element={<AppShell />} />
+    </Routes>
+  );
+}
 
-            <div className="flex flex-wrap items-center gap-6 text-xs font-medium text-stone-600 dark:text-stone-400">
-              <a href="#projects" className="transition-colors hover:text-[#141413] dark:hover:text-white">
-                {lang === 'en' ? 'Projects' : 'ስራዎች'}
-              </a>
-              <a href="#reels" className="transition-colors hover:text-[#141413] dark:hover:text-white">
-                {lang === 'en' ? 'Reels' : 'ቪዲዮዎች'}
-              </a>
-              <a href="#services" className="transition-colors hover:text-[#141413] dark:hover:text-white">
-                {lang === 'en' ? 'Services' : 'አገልግሎቶች'}
-              </a>
-              <a
-                href="#location"
-                className="inline-flex items-center gap-1 transition-colors hover:text-[#141413] dark:hover:text-white"
-              >
-                <MapPin className="h-3.5 w-3.5 text-[#CA8A04] dark:text-[#FACC15]" />
-                <span>{lang === 'en' ? 'Office Location' : 'አድራሻ'}</span>
-              </a>
-              <a
-                href={`tel:${BRAND_INFO.phoneRaw}`}
-                className="inline-flex items-center gap-1.5 text-[#141413] tabular-nums transition-colors hover:text-[#A16207] dark:text-stone-200 dark:hover:text-[#FACC15]"
-              >
-                <Phone className="h-3.5 w-3.5 text-[#CA8A04] dark:text-[#FACC15]" />
-                <span>{BRAND_INFO.phoneDisplay}</span>
-              </a>
-              <div className="flex items-center gap-2.5">
-                <a
-                  href={BRAND_INFO.tiktokProfileUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`TikTok ${BRAND_INFO.handle}`}
-                  title={`TikTok · ${BRAND_INFO.handle}`}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-stone-900/15 bg-white/75 text-[#141413] transition-all duration-150 hover:scale-105 hover:border-[#141413] hover:bg-[#141413] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-200 dark:hover:border-[#FACC15] dark:hover:bg-[#FACC15] dark:hover:text-[#141413]"
-                >
-                  <TikTokIcon className="h-4 w-4" />
-                </a>
-                <a
-                  href={BRAND_INFO.telegramChannelUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`Telegram ${BRAND_INFO.telegramDisplay}`}
-                  title={`Telegram · ${BRAND_INFO.telegramDisplay}`}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-stone-900/15 bg-white/75 text-[#141413] transition-all duration-150 hover:scale-105 hover:border-[#141413] hover:bg-[#141413] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-200 dark:hover:border-[#FACC15] dark:hover:bg-[#FACC15] dark:hover:text-[#141413]"
-                >
-                  <TelegramIcon className="h-4 w-4" />
-                </a>
-              </div>
-            </div>
-
-            <p className="text-xs text-stone-500 dark:text-stone-400">
-              © {new Date().getFullYear()} {BRAND_INFO.name}
-            </p>
-          </div>
-        </footer>
-      </div>
+export default function App() {
+  return (
+    <MotionConfig reducedMotion="user">
+      <AppProvider>
+        <BrowserRouter>
+          <RootRouter />
+        </BrowserRouter>
+      </AppProvider>
     </MotionConfig>
   );
 }

@@ -14,8 +14,10 @@ import {
   X,
 } from 'lucide-react';
 import {AnimatePresence, motion, useReducedMotion} from 'motion/react';
-import {BRAND_INFO, TIKTOK_REELS, type TikTokReel} from '../data/finishingData';
+import {useAppContext} from '../context/AppContext';
+import type {TikTokReel} from '../data/finishingData';
 import {TelegramIcon, TikTokIcon} from './SocialIcons';
+import {SocialLinks} from './SocialLinks';
 
 interface TikTokShowcaseProps {
   lang: 'en' | 'am';
@@ -23,7 +25,15 @@ interface TikTokShowcaseProps {
 
 const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
 
+function getReelOffsets(total: number): number[] {
+  if (total <= 1) return [0];
+  if (total === 2) return [0, 1];
+  if (total <= 4) return [-1, 0, 1];
+  return [-2, -1, 0, 1, 2];
+}
+
 export function TikTokShowcase({lang}: TikTokShowcaseProps) {
+  const {publicData} = useAppContext();
   const prefersReducedMotion = useReducedMotion();
   const [activeIndex, setActiveIndex] = useState(0);
   const [slideDirection, setSlideDirection] = useState<1 | -1>(1);
@@ -34,12 +44,15 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
   const [isPaused, setIsPaused] = useState(false);
   const dragStartXRef = useRef<number | null>(null);
 
-  const total = TIKTOK_REELS.length;
-  const safeActiveIndex = ((activeIndex % total) + total) % total;
-  const activeReel = TIKTOK_REELS[safeActiveIndex];
-  const visibleOffsets = [-2, -1, 0, 1, 2];
+  const brand = publicData.brand;
+  const reels = publicData.tiktokReels;
+  const total = reels.length;
+  const safeActiveIndex = total > 0 ? ((activeIndex % total) + total) % total : 0;
+  const activeReel = total > 0 ? reels[safeActiveIndex] : null;
+  const visibleOffsets = getReelOffsets(total);
 
   const stepReel = (delta: number) => {
+    if (total < 2) return;
     setSlideDirection(delta >= 0 ? 1 : -1);
     setPlayingReelId(null);
     setActiveIndex((prev) => (prev + delta + total) % total);
@@ -70,7 +83,7 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
 
   // Auto-advance every 2 seconds when idle (not hovered, not playing inline, not in theater modal)
   useEffect(() => {
-    if (prefersReducedMotion || isPaused || playingReelId || expandedReel) return;
+    if (prefersReducedMotion || isPaused || playingReelId || expandedReel || total < 2) return;
     const timer = window.setInterval(() => {
       setSlideDirection(1);
       setActiveIndex((prev) => (prev + 1) % total);
@@ -95,6 +108,10 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
     };
   }, [expandedReel]);
 
+  if (!activeReel) {
+    return null;
+  }
+
   const isActiveLiked = Boolean(likedIds[activeReel.id]);
 
   return (
@@ -112,7 +129,7 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
         {/* Clean Editorial Header */}
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-xs font-semibold tracking-widest text-[#FACC15]">
-            {BRAND_INFO.handle} · {BRAND_INFO.followers}{' '}
+            {brand.handle} · {brand.followers}{' '}
             {lang === 'en' ? 'Followers' : 'ተከታዮች'}
           </p>
           <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-white sm:text-4xl [text-wrap:balance]">
@@ -126,29 +143,7 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
               : 'ማንኛውንም የቪዲዮ ካርድ በመጫን ወደ መሃል ያምጡ፣ በቀጥታ ያጫውቱ ወይም በሰፊው ይመልከቱ።'}
           </p>
 
-          <div className="mt-5 flex items-center justify-center gap-3">
-            <a
-              href={BRAND_INFO.tiktokProfileUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`TikTok ${BRAND_INFO.handle}`}
-              title={`TikTok · ${BRAND_INFO.handle}`}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white backdrop-blur-md transition-all duration-150 hover:scale-105 hover:border-[#FACC15] hover:bg-[#FACC15] hover:text-[#141413] focus-visible:outline-2 focus-visible:outline-[#FACC15]"
-            >
-              <TikTokIcon className="h-[18px] w-[18px]" />
-            </a>
-
-            <a
-              href={BRAND_INFO.telegramChannelUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Telegram ${BRAND_INFO.telegramDisplay}`}
-              title={`Telegram · ${BRAND_INFO.telegramDisplay}`}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white backdrop-blur-md transition-all duration-150 hover:scale-105 hover:border-[#FACC15] hover:bg-[#FACC15] hover:text-[#141413] focus-visible:outline-2 focus-visible:outline-[#FACC15]"
-            >
-              <TelegramIcon className="h-[18px] w-[18px]" />
-            </a>
-          </div>
+          <SocialLinks lang={lang} variant="default" className="mt-5 justify-center" />
         </div>
 
         {/* 3D Curved Spatial Frosted-Glass Carousel Stage */}
@@ -200,22 +195,22 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
             </button>
 
             <a
-              href={BRAND_INFO.tiktokProfileUrl}
+              href={brand.tiktokProfileUrl}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={lang === 'en' ? 'Visit @modernfinishing2026 on TikTok' : 'የቲክቶክ ገጻችንን ይጎብኙ'}
-              title={`TikTok · ${BRAND_INFO.handle}`}
+              aria-label={lang === 'en' ? `Visit ${brand.handle} on TikTok` : 'የቲክቶክ ገጻችንን ይጎብኙ'}
+              title={`TikTok · ${brand.handle}`}
               className="inline-flex h-10 w-10 items-center justify-center rounded-full text-stone-200 transition-colors hover:bg-white/15 hover:text-[#FACC15] focus-visible:outline-2 focus-visible:outline-[#FACC15]"
             >
               <TikTokIcon className="h-4 w-4" />
             </a>
 
             <a
-              href={BRAND_INFO.telegramChannelUrl}
+              href={brand.telegramChannelUrl}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={lang === 'en' ? 'Join Telegram t.me/Homefinishing' : 'የቴሌግራም ቻናላችንን ይቀላቀሉ'}
-              title={`Telegram · ${BRAND_INFO.telegramDisplay}`}
+              aria-label={lang === 'en' ? `Join Telegram ${brand.telegramDisplay}` : 'የቴሌግራም ቻናላችንን ይቀላቀሉ'}
+              title={`Telegram · ${brand.telegramDisplay}`}
               className="inline-flex h-10 w-10 items-center justify-center rounded-full text-stone-200 transition-colors hover:bg-white/15 hover:text-[#FACC15] focus-visible:outline-2 focus-visible:outline-[#FACC15]"
             >
               <TelegramIcon className="h-4 w-4" />
@@ -225,7 +220,7 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
           <AnimatePresence initial={false} custom={slideDirection}>
             {visibleOffsets.map((offset) => {
               const idx = (safeActiveIndex + offset + total) % total;
-              const reel = TIKTOK_REELS[idx];
+              const reel = reels[idx];
               if (!reel) return null;
 
               const absOffset = Math.abs(offset);
@@ -461,7 +456,7 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                   {lang === 'en' ? activeReel.title : activeReel.titleAm}
                 </p>
                 <p className="truncate text-[11px] text-stone-300">
-                  {lang === 'en' ? activeReel.category : activeReel.categoryAm} · {BRAND_INFO.handle}
+                  {lang === 'en' ? activeReel.category : activeReel.categoryAm} · {brand.handle}
                 </p>
               </div>
             </div>
@@ -492,7 +487,7 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
 
           {/* Pagination Dots Beneath Dock */}
           <div className="mt-4 flex items-center justify-center gap-2" role="tablist" aria-label="TikTok reel slides">
-            {TIKTOK_REELS.map((reel, idx) => {
+            {reels.map((reel, idx) => {
               const active = idx === safeActiveIndex;
               return (
                 <button
@@ -587,17 +582,17 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="Watch on TikTok"
-                    title={`TikTok · ${BRAND_INFO.handle}`}
+                    title={`TikTok · ${brand.handle}`}
                     className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#FACC15] text-[#141413] transition-transform hover:scale-105"
                   >
                     <TikTokIcon className="h-4 w-4" />
                   </a>
                   <a
-                    href={BRAND_INFO.telegramChannelUrl}
+                    href={brand.telegramChannelUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="Join Telegram channel"
-                    title={`Telegram · ${BRAND_INFO.telegramDisplay}`}
+                    title={`Telegram · ${brand.telegramDisplay}`}
                     className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-white/5 text-white transition-colors hover:border-[#FACC15] hover:text-[#FACC15]"
                   >
                     <TelegramIcon className="h-4 w-4" />

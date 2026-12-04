@@ -1,13 +1,39 @@
-import {useState} from 'react';
-import {Menu, Moon, Sun, X} from 'lucide-react';
+import {useEffect, useRef, useState} from 'react';
+import {Link, useLocation, useNavigate} from 'react-router-dom';
+import {
+  Building2,
+  ChevronDown,
+  Film,
+  Images,
+  Layers,
+  MapPin,
+  Menu,
+  MessageSquare,
+  Moon,
+  Package,
+  Sun,
+  X,
+} from 'lucide-react';
 import {AnimatePresence, motion} from 'motion/react';
+import {useAppContext} from '../context/AppContext';
 
 interface NavbarProps {
-  lang: 'en' | 'am';
-  theme: 'light' | 'dark';
-  onChangeLang: (lang: 'en' | 'am') => void;
-  onToggleTheme: () => void;
   onRequestQuote: () => void;
+}
+
+interface NavDropdownItem {
+  id: string;
+  label: string;
+  description: string;
+  hash?: string;
+  to?: string;
+  icon: typeof Images;
+}
+
+interface NavCategory {
+  id: string;
+  label: string;
+  items: NavDropdownItem[];
 }
 
 export function BrandLogoMark() {
@@ -38,50 +64,290 @@ export function BrandLogoMark() {
   );
 }
 
-export function Navbar({
-  lang,
-  theme,
-  onChangeLang,
-  onToggleTheme,
-  onRequestQuote,
-}: NavbarProps) {
+export function Navbar({onRequestQuote}: NavbarProps) {
+  const {lang, setLang, theme, toggleTheme} = useAppContext();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [openDesktopMenu, setOpenDesktopMenu] = useState<string | null>(null);
+  const [openMobileGroup, setOpenMobileGroup] = useState<string | null>('portfolio');
+  const navRef = useRef<HTMLElement>(null);
+  const location = useLocation();
+  const navigate = useNavigate();
 
-  const navLinks = [
-    {href: '#projects', label: lang === 'en' ? 'Projects' : 'ስራዎች'},
-    {href: '#reels', label: lang === 'en' ? 'Reels' : 'ቪዲዮዎች'},
-    {href: '#services', label: lang === 'en' ? 'Services' : 'አገልግሎቶች'},
-    {href: '#location', label: lang === 'en' ? 'Location' : 'አድራሻ'},
-    {href: '#contact', label: lang === 'en' ? 'Contact' : 'ያግኙን'},
+  const isMaterialsRoute = location.pathname === '/materials';
+  const isPartnersRoute = location.pathname === '/partners';
+  const isPropertiesRoute =
+    location.pathname === '/properties' || location.pathname.startsWith('/properties/');
+
+  const categories: NavCategory[] = [
+    {
+      id: 'portfolio',
+      label: lang === 'en' ? 'Our Work' : 'ስራዎቻችን',
+      items: [
+        {
+          id: 'projects',
+          hash: '#projects',
+          label: lang === 'en' ? 'Projects' : 'ስራዎች',
+          description:
+            lang === 'en' ? 'Finished interiors & photo gallery' : 'የተጠናቀቁ የውስጥ ስራዎች ጋለሪ',
+          icon: Images,
+        },
+        {
+          id: 'reels',
+          hash: '#reels',
+          label: lang === 'en' ? 'Reels' : 'ቪዲዮዎች',
+          description:
+            lang === 'en' ? 'Short video walkthroughs & clips' : 'የስራ ሂደት አጫጭር ቪዲዮዎች',
+          icon: Film,
+        },
+      ],
+    },
+    {
+      id: 'services-supply',
+      label: lang === 'en' ? 'Services & Supply' : 'አገልግሎትና ቁሳቁስ',
+      items: [
+        {
+          id: 'services',
+          hash: '#services',
+          label: lang === 'en' ? 'Finishing Services' : 'የፊኒሺንግ አገልግሎቶች',
+          description:
+            lang === 'en' ? 'Gypsum, tiling, paint & custom work' : 'ጂፕሰም፣ ሴራሚክ፣ ቀለምና ፈርኒቸር',
+          icon: Layers,
+        },
+        {
+          id: 'materials',
+          to: '/materials',
+          label: lang === 'en' ? 'Building Materials' : 'የግንባታ ቁሳቁሶች',
+          description:
+            lang === 'en' ? 'Compare supplier prices in ETB' : 'የአቅራቢዎች ዋጋ ማነጻጸሪያ',
+          icon: Package,
+        },
+        {
+          id: 'partners',
+          to: '/partners',
+          label: lang === 'en' ? 'Linked Partners' : 'አጋር ኩባንያዎች',
+          description:
+            lang === 'en' ? 'Trusted suppliers & contractors' : 'ታማኝ አቅራቢዎች እና ተቋራጮች',
+          icon: Building2,
+        },
+      ],
+    },
+    {
+      id: 'contact-group',
+      label: lang === 'en' ? 'Contact' : 'ያግኙን',
+      items: [
+        {
+          id: 'location',
+          hash: '#location',
+          label: lang === 'en' ? 'Office Location' : 'የቢሮ አድራሻ',
+          description:
+            lang === 'en' ? 'Bole office map & visiting hours' : 'የቦሌ ቢሮ ካርታና የስራ ሰዓት',
+          icon: MapPin,
+        },
+        {
+          id: 'contact',
+          hash: '#contact',
+          label: lang === 'en' ? 'Contact & Inquiry' : 'መልዕክት ይላኩ',
+          description:
+            lang === 'en' ? 'Ask questions or request a quote' : 'ጥያቄ ወይም የዋጋ ግምት ይጠይቁ',
+          icon: MessageSquare,
+        },
+      ],
+    },
   ];
 
-  const handleLinkClick = () => {
+  const isItemActive = (item: NavDropdownItem) => {
+    if (item.to === '/materials') return isMaterialsRoute;
+    if (item.to === '/partners') return isPartnersRoute;
+    if (item.hash) return location.pathname === '/' && location.hash === item.hash;
+    return false;
+  };
+
+  const isCategoryActive = (category: NavCategory) => category.items.some(isItemActive);
+
+  useEffect(() => {
+    setOpenDesktopMenu(null);
     setMobileOpen(false);
+  }, [location.pathname, location.hash]);
+
+  useEffect(() => {
+    const handlePointerDown = (event: MouseEvent) => {
+      if (navRef.current && !navRef.current.contains(event.target as Node)) {
+        setOpenDesktopMenu(null);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpenDesktopMenu(null);
+        setMobileOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
+
+  const handleSectionLinkClick = (hash: string) => {
+    setOpenDesktopMenu(null);
+    setMobileOpen(false);
+    if (location.pathname === '/') {
+      const el = document.getElementById(hash.slice(1));
+      el?.scrollIntoView({behavior: 'smooth'});
+      if (location.hash !== hash) {
+        navigate(`/${hash}`);
+      }
+    } else {
+      navigate(`/${hash}`);
+    }
+  };
+
+  const handleBrandClick = () => {
+    setOpenDesktopMenu(null);
+    setMobileOpen(false);
+    if (location.pathname === '/') {
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    }
+  };
+
+  const renderCategoryDropdown = (category: NavCategory, alignRight = false) => {
+    const isOpen = openDesktopMenu === category.id;
+    const isActive = isCategoryActive(category);
+    const menuId = `desktop-menu-${category.id}`;
+
+    return (
+      <div
+        key={category.id}
+        className="relative"
+        onMouseEnter={() => setOpenDesktopMenu(category.id)}
+        onMouseLeave={() => setOpenDesktopMenu((prev) => (prev === category.id ? null : prev))}
+      >
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          aria-controls={menuId}
+          onClick={() => setOpenDesktopMenu((prev) => (prev === category.id ? null : category.id))}
+          className={`relative inline-flex items-center gap-1.5 text-sm font-medium transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer after:absolute after:-bottom-1 after:left-0 after:h-[1.5px] after:bg-[#CA8A04] after:transition-all after:duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04] dark:after:bg-[#FACC15] ${
+            isActive || isOpen
+              ? 'text-[#141413] after:w-full dark:text-white'
+              : 'text-stone-600 after:w-0 hover:text-[#141413] hover:after:w-full dark:text-stone-400 dark:hover:text-white'
+          }`}
+        >
+          <span>{category.label}</span>
+          <ChevronDown
+            className={`h-3.5 w-3.5 transition-transform duration-200 ${
+              isOpen ? 'rotate-180 text-[#CA8A04] dark:text-[#FACC15]' : ''
+            }`}
+            aria-hidden="true"
+          />
+        </button>
+
+        <AnimatePresence>
+          {isOpen && (
+            <motion.div
+              id={menuId}
+              initial={{opacity: 0, y: 6, scale: 0.98}}
+              animate={{opacity: 1, y: 0, scale: 1}}
+              exit={{opacity: 0, y: 6, scale: 0.98}}
+              transition={{duration: 0.15, ease: [0.16, 1, 0.3, 1]}}
+              className={`absolute top-full z-50 w-72 pt-3 ${alignRight ? 'right-0' : 'left-0'}`}
+            >
+              <div className="rounded-xl border border-stone-900/10 bg-[#FAF9F6]/95 p-1.5 shadow-xl shadow-stone-900/10 backdrop-blur-xl dark:border-white/15 dark:bg-[#141413]/95 dark:shadow-black/50">
+                {category.items.map((item) => {
+                  const Icon = item.icon;
+                  const itemActive = isItemActive(item);
+                  const targetTo = item.to ?? `/${item.hash}`;
+
+                  return (
+                    <Link
+                      key={item.id}
+                      to={targetTo}
+                      aria-current={item.to && itemActive ? 'page' : undefined}
+                      onClick={(e) => {
+                        if (item.hash) {
+                          e.preventDefault();
+                          handleSectionLinkClick(item.hash);
+                        } else {
+                          setOpenDesktopMenu(null);
+                        }
+                      }}
+                      className={`group flex items-start gap-3 rounded-lg px-3 py-2.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#CA8A04] ${
+                        itemActive
+                          ? 'bg-[#CA8A04]/12 dark:bg-[#FACC15]/12'
+                          : 'hover:bg-stone-900/5 dark:hover:bg-white/[0.06]'
+                      }`}
+                    >
+                      <span
+                        className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors ${
+                          itemActive
+                            ? 'border-[#CA8A04]/40 bg-[#CA8A04]/15 text-[#A16207] dark:border-[#FACC15]/40 dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
+                            : 'border-stone-900/10 bg-white/80 text-stone-600 group-hover:border-[#CA8A04]/35 group-hover:text-[#A16207] dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-300 dark:group-hover:border-[#FACC15]/35 dark:group-hover:text-[#FACC15]'
+                        }`}
+                      >
+                        <Icon className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0">
+                        <span
+                          className={`block text-sm font-medium ${
+                            itemActive
+                              ? 'text-[#A16207] dark:text-[#FACC15]'
+                              : 'text-[#141413] dark:text-stone-100'
+                          }`}
+                        >
+                          {item.label}
+                        </span>
+                        <span className="mt-0.5 block text-xs leading-snug text-stone-500 dark:text-stone-400">
+                          {item.description}
+                        </span>
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    );
   };
 
   return (
     <header className="sticky top-0 z-40 border-b border-stone-900/10 bg-[#FAF9F6]/45 backdrop-blur-xl transition-colors duration-200 dark:border-white/10 dark:bg-[#0D0D0C]/45">
       <div className="flex h-16 w-full items-center justify-between gap-2 px-3 sm:gap-8 sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
         {/* Zone 1: Single-line brand mark */}
-        <a
-          href="#top"
+        <Link
+          to="/"
+          onClick={handleBrandClick}
           className="flex items-center gap-1.5 text-sm font-semibold tracking-tight text-[#141413] whitespace-nowrap shrink-0 sm:gap-2.5 sm:text-[17px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04] dark:text-stone-100"
         >
           <BrandLogoMark />
           <span className="font-display">Modern Home Finishing</span>
-        </a>
+        </Link>
 
-        {/* Zone 2: Concise single-line nav links */}
-        <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-7">
-          {navLinks.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              className="relative text-sm font-medium text-stone-600 transition-colors duration-150 hover:text-[#141413] whitespace-nowrap shrink-0 after:absolute after:-bottom-1 after:left-0 after:h-[1.5px] after:w-0 after:bg-[#CA8A04] after:transition-all after:duration-200 hover:after:w-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04] dark:text-stone-400 dark:hover:text-white dark:after:bg-[#FACC15]"
-            >
-              {link.label}
-            </a>
-          ))}
+        {/* Zone 2: Categorized single-line nav tabs with dropdowns */}
+        <nav
+          ref={navRef}
+          aria-label="Primary navigation"
+          className="hidden lg:flex items-center gap-6 xl:gap-8"
+        >
+          {renderCategoryDropdown(categories[0])}
+          {renderCategoryDropdown(categories[1])}
+
+          <Link
+            to="/properties"
+            aria-current={isPropertiesRoute ? 'page' : undefined}
+            onClick={() => setOpenDesktopMenu(null)}
+            className={`relative text-sm font-medium transition-colors duration-150 whitespace-nowrap shrink-0 after:absolute after:-bottom-1 after:left-0 after:h-[1.5px] after:bg-[#CA8A04] after:transition-all after:duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04] dark:after:bg-[#FACC15] ${
+              isPropertiesRoute
+                ? 'text-[#141413] after:w-full dark:text-white'
+                : 'text-stone-600 after:w-0 hover:text-[#141413] hover:after:w-full dark:text-stone-400 dark:hover:text-white'
+            }`}
+          >
+            {lang === 'en' ? 'Houses for Sale' : 'ቤቶች ለሽያጭ'}
+          </Link>
+
+          {renderCategoryDropdown(categories[2], true)}
         </nav>
 
         {/* Zone 3: Language switch, Light/Dark switch & Primary CTA */}
@@ -94,7 +360,7 @@ export function Navbar({
           >
             <button
               type="button"
-              onClick={() => onChangeLang('en')}
+              onClick={() => setLang('en')}
               aria-pressed={lang === 'en'}
               className={`rounded-md px-2 py-1 font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 lang === 'en'
@@ -106,7 +372,7 @@ export function Navbar({
             </button>
             <button
               type="button"
-              onClick={() => onChangeLang('am')}
+              onClick={() => setLang('am')}
               aria-pressed={lang === 'am'}
               className={`rounded-md px-2 py-1 font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 lang === 'am'
@@ -121,7 +387,7 @@ export function Navbar({
           {/* Light / Dark mode button in header */}
           <button
             type="button"
-            onClick={onToggleTheme}
+            onClick={toggleTheme}
             aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-stone-900/10 bg-white/55 px-2.5 text-xs font-medium text-[#141413] backdrop-blur-md transition-colors hover:border-stone-400 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-100 dark:hover:border-white/30"
           >
@@ -141,6 +407,7 @@ export function Navbar({
           <button
             type="button"
             onClick={() => {
+              setOpenDesktopMenu(null);
               setMobileOpen(false);
               onRequestQuote();
             }}
@@ -168,19 +435,171 @@ export function Navbar({
             animate={{opacity: 1, y: 0}}
             exit={{opacity: 0, y: -8}}
             transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
-            className="border-t border-stone-900/10 bg-[#FAF9F6]/95 px-4 py-4 backdrop-blur-xl lg:hidden dark:border-white/10 dark:bg-[#0D0D0C]/95"
+            className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-stone-900/10 bg-[#FAF9F6]/95 px-4 py-4 backdrop-blur-xl lg:hidden dark:border-white/10 dark:bg-[#0D0D0C]/95"
           >
-            <nav className="flex flex-col gap-1">
-              {navLinks.map((link) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  onClick={handleLinkClick}
-                  className="rounded-lg px-3 py-2.5 text-base font-medium text-stone-700 transition-colors hover:bg-stone-100 hover:text-[#141413] dark:text-stone-300 dark:hover:bg-stone-800/70 dark:hover:text-white"
-                >
-                  {link.label}
-                </a>
-              ))}
+            <nav aria-label="Mobile navigation" className="flex flex-col gap-1.5">
+              {categories.slice(0, 2).map((category) => {
+                const isExpanded = openMobileGroup === category.id;
+                const isActive = isCategoryActive(category);
+                return (
+                  <div
+                    key={category.id}
+                    className="rounded-xl border border-stone-900/10 bg-white/55 dark:border-white/10 dark:bg-white/[0.03]"
+                  >
+                    <button
+                      type="button"
+                      aria-expanded={isExpanded}
+                      onClick={() =>
+                        setOpenMobileGroup((prev) => (prev === category.id ? null : category.id))
+                      }
+                      className={`flex w-full items-center justify-between px-3.5 py-2.5 text-left text-base font-medium transition-colors cursor-pointer ${
+                        isActive
+                          ? 'text-[#A16207] dark:text-[#FACC15]'
+                          : 'text-[#141413] dark:text-stone-100'
+                      }`}
+                    >
+                      <span>{category.label}</span>
+                      <ChevronDown
+                        className={`h-4 w-4 transition-transform duration-200 ${
+                          isExpanded ? 'rotate-180 text-[#CA8A04] dark:text-[#FACC15]' : ''
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </button>
+
+                    <AnimatePresence initial={false}>
+                      {isExpanded && (
+                        <motion.div
+                          initial={{height: 0, opacity: 0}}
+                          animate={{height: 'auto', opacity: 1}}
+                          exit={{height: 0, opacity: 0}}
+                          transition={{duration: 0.16}}
+                          className="overflow-hidden border-t border-stone-900/10 dark:border-white/10"
+                        >
+                          <div className="flex flex-col gap-1 p-1.5">
+                            {category.items.map((item) => {
+                              const Icon = item.icon;
+                              const itemActive = isItemActive(item);
+                              const targetTo = item.to ?? `/${item.hash}`;
+                              return (
+                                <Link
+                                  key={item.id}
+                                  to={targetTo}
+                                  aria-current={item.to && itemActive ? 'page' : undefined}
+                                  onClick={(e) => {
+                                    if (item.hash) {
+                                      e.preventDefault();
+                                      handleSectionLinkClick(item.hash);
+                                    } else {
+                                      setMobileOpen(false);
+                                    }
+                                  }}
+                                  className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                                    itemActive
+                                      ? 'bg-[#CA8A04]/15 text-[#A16207] dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
+                                      : 'text-stone-700 hover:bg-stone-100 hover:text-[#141413] dark:text-stone-300 dark:hover:bg-stone-800/70 dark:hover:text-white'
+                                  }`}
+                                >
+                                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                  <span>{item.label}</span>
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                );
+              })}
+
+              <Link
+                to="/properties"
+                aria-current={isPropertiesRoute ? 'page' : undefined}
+                onClick={() => setMobileOpen(false)}
+                className={`rounded-xl border px-3.5 py-2.5 text-base font-medium transition-colors ${
+                  isPropertiesRoute
+                    ? 'border-[#CA8A04]/30 bg-[#CA8A04]/15 text-[#A16207] dark:border-[#FACC15]/30 dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
+                    : 'border-stone-900/10 bg-white/55 text-[#141413] hover:bg-stone-100 dark:border-white/10 dark:bg-white/[0.03] dark:text-stone-100 dark:hover:bg-stone-800/70'
+                }`}
+              >
+                {lang === 'en' ? 'Houses for Sale' : 'ቤቶች ለሽያጭ'}
+              </Link>
+
+              {categories.slice(2).map((category) => {
+                const isExpanded = openMobileGroup === category.id;
+                const isActive = isCategoryActive(category);
+                return (
+                  <div
+                    key={category.id}
+                    className="rounded-xl border border-stone-900/10 bg-white/55 dark:border-white/10 dark:bg-white/[0.03]"
+                  >
+                    <button
+                      type="button"
+                      aria-expanded={isExpanded}
+                      onClick={() =>
+                        setOpenMobileGroup((prev) => (prev === category.id ? null : category.id))
+                      }
+                      className={`flex w-full items-center justify-between px-3.5 py-2.5 text-left text-base font-medium transition-colors cursor-pointer ${
+                        isActive
+                          ? 'text-[#A16207] dark:text-[#FACC15]'
+                          : 'text-[#141413] dark:text-stone-100'
+                      }`}
+                    >
+                      <span>{category.label}</span>
+                      <ChevronDown
+                        className={`h-4 w-4 transition-transform duration-200 ${
+                          isExpanded ? 'rotate-180 text-[#CA8A04] dark:text-[#FACC15]' : ''
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </button>
+
+                    <AnimatePresence initial={false}>
+                      {isExpanded && (
+                        <motion.div
+                          initial={{height: 0, opacity: 0}}
+                          animate={{height: 'auto', opacity: 1}}
+                          exit={{height: 0, opacity: 0}}
+                          transition={{duration: 0.16}}
+                          className="overflow-hidden border-t border-stone-900/10 dark:border-white/10"
+                        >
+                          <div className="flex flex-col gap-1 p-1.5">
+                            {category.items.map((item) => {
+                              const Icon = item.icon;
+                              const itemActive = isItemActive(item);
+                              const targetTo = item.to ?? `/${item.hash}`;
+                              return (
+                                <Link
+                                  key={item.id}
+                                  to={targetTo}
+                                  onClick={(e) => {
+                                    if (item.hash) {
+                                      e.preventDefault();
+                                      handleSectionLinkClick(item.hash);
+                                    } else {
+                                      setMobileOpen(false);
+                                    }
+                                  }}
+                                  className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                                    itemActive
+                                      ? 'bg-[#CA8A04]/15 text-[#A16207] dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
+                                      : 'text-stone-700 hover:bg-stone-100 hover:text-[#141413] dark:text-stone-300 dark:hover:bg-stone-800/70 dark:hover:text-white'
+                                  }`}
+                                >
+                                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                  <span>{item.label}</span>
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                );
+              })}
+
               <button
                 type="button"
                 onClick={() => {

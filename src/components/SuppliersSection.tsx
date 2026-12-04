@@ -1,0 +1,764 @@
+import {useEffect, useMemo, useRef, useState} from 'react';
+import {createPortal} from 'react-dom';
+import {Link} from 'react-router-dom';
+import {
+  ArrowRight,
+  Calendar,
+  ExternalLink,
+  Globe,
+  Mail,
+  MapPin,
+  PackageCheck,
+  Phone,
+  Search,
+  X,
+} from 'lucide-react';
+import {AnimatePresence, motion, useReducedMotion} from 'motion/react';
+import {useAppContext} from '../context/AppContext';
+import type {Supplier, SupplierCategory} from '../data/finishingData';
+import {isSafeLink} from '../utils/ads';
+
+interface SuppliersSectionProps {
+  lang: 'en' | 'am';
+  onRequestPrice: (tradeLabel: string) => void;
+}
+
+interface FeaturedSuppliersStripProps {
+  lang: 'en' | 'am';
+  onRequestPrice: (tradeLabel: string) => void;
+}
+
+interface SupplierDetailModalProps {
+  lang: 'en' | 'am';
+  supplier: Supplier | null;
+  onClose: () => void;
+  onRequestPrice: (tradeLabel: string) => void;
+  restoreFocusTo?: HTMLElement | null;
+}
+
+type FilterKey = 'all' | SupplierCategory;
+
+const CATEGORY_LABELS: Record<FilterKey, {en: string; am: string}> = {
+  all: {en: 'All', am: 'ሁሉም'},
+  cement: {en: 'Cement', am: 'ሲሚንቶ'},
+  tiles: {en: 'Tiles', am: 'ሴራሚክ'},
+  paint: {en: 'Paint', am: 'ቀለም'},
+  gypsum: {en: 'Gypsum', am: 'ጂፕሰም'},
+  electrical: {en: 'Electrical', am: 'ኤሌክትሪክ'},
+  plumbing: {en: 'Plumbing', am: 'ቧንቧ'},
+  wood: {en: 'Wood', am: 'እንጨት'},
+  hardware: {en: 'Hardware', am: 'ሃርድዌር'},
+};
+
+const LINK_TYPE_LABELS: Record<Supplier['linkType'], {en: string; am: string}> = {
+  supplier: {en: 'Supplier', am: 'አቅራቢ'},
+  subcontractor: {en: 'Subcontractor', am: 'ንዑስ ተቋራጭ'},
+  partner: {en: 'Partner', am: 'አጋር'},
+};
+
+const CATEGORY_TO_TRADE: Record<SupplierCategory, string> = {
+  cement: 'Full Turnkey Finishing',
+  tiles: 'Ceramic Tiling',
+  paint: 'Interior Painting',
+  gypsum: 'Gypsum Board',
+  electrical: 'Electrical & Plumbing',
+  plumbing: 'Electrical & Plumbing',
+  wood: 'Custom Furniture',
+  hardware: 'Full Turnkey Finishing',
+};
+
+const FILTER_KEYS: FilterKey[] = [
+  'all',
+  'cement',
+  'tiles',
+  'paint',
+  'gypsum',
+  'electrical',
+  'plumbing',
+  'wood',
+  'hardware',
+];
+
+const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
+
+function getCompanyInitials(name: string): string {
+  const skipWords = new Set(['sample', 'plc', 'ltd', 'ltd.', 'inc', 'co']);
+  const words = name
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .split(/\s+/)
+    .filter((word) => word.length > 0 && !skipWords.has(word.toLowerCase()));
+
+  const source = words.length > 0 ? words : name.split(/\s+/).filter(Boolean);
+  if (source.length === 0) return 'MF';
+  if (source.length === 1) return source[0].slice(0, 2).toUpperCase();
+  return `${source[0][0]}${source[1][0]}`.toUpperCase();
+}
+
+function SupplierLogoMark({
+  supplier,
+  size = 'md',
+}: {
+  supplier: Supplier;
+  size?: 'sm' | 'md' | 'lg' | 'circle';
+}) {
+  const initials = getCompanyInitials(supplier.name.en);
+
+  const renderGlyph = () => {
+    switch (supplier.category) {
+      case 'cement':
+        return (
+          <path
+            d="M8 22h16M10 17h12l2 5H8l2-5Zm3-6h6l1 6H12l1-6Z"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          />
+        );
+      case 'tiles':
+        return (
+          <path
+            d="M7 7h8v8H7V7Zm10 0h8v8h-8V7ZM7 17h8v8H7v-8Zm10 0h8v8h-8v-8Z"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          />
+        );
+      case 'paint':
+        return (
+          <path
+            d="M8 9h14v5H8V9Zm14 2.5h2.5v4.5L15 19v6"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        );
+      case 'gypsum':
+        return (
+          <path
+            d="M6 11h20M9 16h14M12 21h8"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        );
+      case 'electrical':
+        return (
+          <path
+            d="M17 6 9 17h7l-1 9 8-11h-7l1-9Z"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          />
+        );
+      case 'plumbing':
+        return (
+          <path
+            d="M16 7c-3.5 4.8-5.5 7.7-5.5 10.5a5.5 5.5 0 0 0 11 0C21.5 14.7 19.5 11.8 16 7Z"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          />
+        );
+      case 'wood':
+        return (
+          <path
+            d="M8 7v18M13.5 7v18M19 7v18M24.5 7v18"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        );
+      case 'hardware':
+      default:
+        return (
+          <path
+            d="M16 7a5 5 0 0 0-4.9 6L7 17.1V23h5.9l4.1-4.1A5 5 0 1 0 16 7Z"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          />
+        );
+    }
+  };
+
+  if (size === 'circle') {
+    return (
+      <div className="flex flex-col items-center justify-center gap-0.5 text-[#A16207] transition-transform duration-200 group-hover:scale-105 dark:text-[#FACC15]">
+        <svg
+          width="24"
+          height="24"
+          viewBox="0 0 32 32"
+          fill="none"
+          aria-hidden="true"
+          className="h-5 w-5 sm:h-6 sm:w-6"
+        >
+          {renderGlyph()}
+        </svg>
+        <span className="font-display text-[10px] font-bold tracking-widest leading-none text-[#141413] dark:text-white sm:text-[11px]">
+          {initials}
+        </span>
+      </div>
+    );
+  }
+
+  if (size === 'sm') {
+    return (
+      <div className="flex items-center justify-center gap-2.5">
+        <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#CA8A04]/30 bg-[#CA8A04]/10 text-[#A16207] dark:border-[#FACC15]/30 dark:bg-[#FACC15]/10 dark:text-[#FACC15]">
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 32 32"
+            fill="none"
+            aria-hidden="true"
+            className="h-5 w-5"
+          >
+            {renderGlyph()}
+          </svg>
+        </span>
+        <span className="font-display text-base font-bold tracking-wider text-[#141413] dark:text-white">
+          {initials}
+        </span>
+      </div>
+    );
+  }
+
+  if (size === 'lg') {
+    return (
+      <div className="inline-flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl border border-[#CA8A04]/35 bg-[#CA8A04]/12 text-[#A16207] dark:border-[#FACC15]/35 dark:bg-[#FACC15]/15 dark:text-[#FACC15]">
+        <svg
+          width="24"
+          height="24"
+          viewBox="0 0 32 32"
+          fill="none"
+          aria-hidden="true"
+          className="h-6 w-6"
+        >
+          {renderGlyph()}
+        </svg>
+        <span className="font-display text-[10px] font-bold tracking-widest leading-none">
+          {initials}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col items-center justify-center gap-3">
+      <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl border border-[#CA8A04]/35 bg-[#CA8A04]/10 text-[#A16207] transition-transform duration-200 group-hover:scale-105 dark:border-[#FACC15]/35 dark:bg-[#FACC15]/10 dark:text-[#FACC15]">
+        <svg
+          width="32"
+          height="32"
+          viewBox="0 0 32 32"
+          fill="none"
+          aria-hidden="true"
+          className="h-8 w-8"
+        >
+          {renderGlyph()}
+        </svg>
+      </div>
+      <span className="font-display text-lg font-bold tracking-[0.18em] text-[#141413] transition-colors group-hover:text-[#A16207] dark:text-white dark:group-hover:text-[#FACC15]">
+        {initials}
+      </span>
+    </div>
+  );
+}
+
+function getFocusableElements(container: HTMLElement): HTMLElement[] {
+  const selector = [
+    'a[href]',
+    'button:not([disabled])',
+    'input:not([disabled])',
+    'select:not([disabled])',
+    'textarea:not([disabled])',
+    '[tabindex]:not([tabindex="-1"])',
+  ].join(', ');
+
+  return Array.from(container.querySelectorAll<HTMLElement>(selector)).filter(
+    (el) => el.offsetParent !== null || el === document.activeElement,
+  );
+}
+
+function SupplierDetailModal({
+  lang,
+  supplier,
+  onClose,
+  onRequestPrice,
+  restoreFocusTo,
+}: SupplierDetailModalProps) {
+  const prefersReducedMotion = useReducedMotion();
+  const modalRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!supplier) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [supplier]);
+
+  useEffect(() => {
+    if (!supplier) return;
+
+    const focusTimer = window.setTimeout(() => {
+      closeButtonRef.current?.focus();
+    }, 20);
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+
+      if (event.key === 'Tab' && modalRef.current) {
+        const focusable = getFocusableElements(modalRef.current);
+        if (focusable.length === 0) {
+          event.preventDefault();
+          return;
+        }
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+
+        if (event.shiftKey) {
+          if (document.activeElement === first || !modalRef.current.contains(document.activeElement)) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (document.activeElement === last || !modalRef.current.contains(document.activeElement)) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener('keydown', handleKeyDown);
+      restoreFocusTo?.focus();
+    };
+  }, [supplier, onClose, restoreFocusTo]);
+
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
+    <AnimatePresence>
+      {supplier && (
+        <motion.div
+          initial={prefersReducedMotion ? false : {opacity: 0}}
+          animate={{opacity: 1}}
+          exit={prefersReducedMotion ? undefined : {opacity: 0}}
+          transition={{duration: prefersReducedMotion ? 0 : 0.2}}
+          onClick={onClose}
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-3 backdrop-blur-md sm:p-6"
+        >
+          <motion.div
+            ref={modalRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="supplier-modal-title"
+            aria-describedby="supplier-modal-desc"
+            initial={prefersReducedMotion ? false : {opacity: 0, scale: 0.96, y: 12}}
+            animate={{opacity: 1, scale: 1, y: 0}}
+            exit={prefersReducedMotion ? undefined : {opacity: 0, scale: 0.97, y: 8}}
+            transition={{duration: prefersReducedMotion ? 0 : 0.24, ease: EASE_SMOOTH}}
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-stone-900/15 bg-[#FAF9F6] p-6 text-[#141413] shadow-2xl sm:p-8 dark:border-white/15 dark:bg-[#141413] dark:text-stone-100"
+          >
+            {/* Close Button */}
+            <button
+              ref={closeButtonRef}
+              type="button"
+              onClick={onClose}
+              aria-label={lang === 'en' ? 'Close supplier details' : 'ዝርዝሩን ዝጋ'}
+              className="absolute top-4 right-4 inline-flex h-10 w-10 items-center justify-center rounded-full border border-stone-900/15 bg-white/80 text-[#141413] transition-colors hover:border-[#141413] hover:bg-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.08] dark:text-white dark:hover:border-[#FACC15]"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            {/* Modal Header */}
+            <div className="flex flex-wrap items-start gap-4 pr-10">
+              <SupplierLogoMark supplier={supplier} size="lg" />
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-md bg-[#CA8A04]/15 px-2.5 py-0.5 text-xs font-semibold text-[#A16207] dark:bg-[#FACC15]/15 dark:text-[#FACC15]">
+                    {lang === 'en'
+                      ? CATEGORY_LABELS[supplier.category].en
+                      : CATEGORY_LABELS[supplier.category].am}
+                  </span>
+                  <span className="rounded-full border border-stone-900/15 px-2.5 py-0.5 text-xs font-medium text-stone-600 dark:border-white/15 dark:text-stone-300">
+                    {lang === 'en'
+                      ? LINK_TYPE_LABELS[supplier.linkType].en
+                      : LINK_TYPE_LABELS[supplier.linkType].am}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-stone-500 tabular-nums dark:text-stone-400">
+                    <Calendar className="h-3.5 w-3.5 text-[#CA8A04] dark:text-[#FACC15]" />
+                    <span>
+                      {lang === 'en'
+                        ? `Linked since ${supplier.since}`
+                        : `ከ${supplier.since} ጀምሮ አጋር`}
+                    </span>
+                  </span>
+                </div>
+                <h3
+                  id="supplier-modal-title"
+                  className="mt-2 font-display text-2xl font-semibold tracking-tight text-[#141413] dark:text-white"
+                >
+                  {lang === 'en' ? supplier.name.en : supplier.name.am}
+                </h3>
+              </div>
+            </div>
+
+            {/* Description */}
+            <p
+              id="supplier-modal-desc"
+              className="mt-5 text-sm leading-relaxed text-stone-700 sm:text-base dark:text-stone-300"
+            >
+              {lang === 'en' ? supplier.description.en : supplier.description.am}
+            </p>
+
+            {/* All Materials */}
+            <div className="mt-6 border-t border-stone-900/10 pt-5 dark:border-white/10">
+              <p className="text-xs font-semibold tracking-wide text-stone-500 uppercase dark:text-stone-400">
+                {lang === 'en' ? 'Materials & Capabilities' : 'የሚቀርቡ ማቴሪያሎች እና አገልግሎቶች'}
+              </p>
+              <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {(lang === 'en' ? supplier.materials.en : supplier.materials.am).map((material) => (
+                  <li
+                    key={material}
+                    className="flex items-center gap-2 rounded-lg border border-stone-900/10 bg-white/70 px-3 py-2 text-xs font-medium text-[#141413] dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-200"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#CA8A04] dark:bg-[#FACC15]"
+                    />
+                    <span>{material}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Contact Details */}
+            <div className="mt-6 grid grid-cols-1 gap-3 border-t border-stone-900/10 pt-5 sm:grid-cols-2 dark:border-white/10">
+              <a
+                href={`tel:${supplier.phone.replace(/\s+/g, '')}`}
+                className="flex items-center gap-2.5 rounded-xl border border-stone-900/10 bg-white/70 px-3.5 py-2.5 text-xs font-medium text-[#141413] transition-colors hover:border-[#CA8A04] dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-[#FACC15]"
+              >
+                <Phone className="h-4 w-4 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
+                <span className="tabular-nums">{supplier.phone}</span>
+              </a>
+
+              {supplier.email && (
+                <a
+                  href={`mailto:${supplier.email}`}
+                  className="flex items-center gap-2.5 rounded-xl border border-stone-900/10 bg-white/70 px-3.5 py-2.5 text-xs font-medium text-[#141413] transition-colors hover:border-[#CA8A04] dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-[#FACC15]"
+                >
+                  <Mail className="h-4 w-4 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
+                  <span className="truncate">{supplier.email}</span>
+                </a>
+              )}
+
+              <div className="flex items-center gap-2.5 rounded-xl border border-stone-900/10 bg-white/70 px-3.5 py-2.5 text-xs font-medium text-stone-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-300">
+                <MapPin className="h-4 w-4 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
+                <span>{lang === 'en' ? supplier.address.en : supplier.address.am}</span>
+              </div>
+
+              {supplier.website && isSafeLink(supplier.website) && (
+                <a
+                  href={supplier.website}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-stone-900/10 bg-white/70 px-3.5 py-2.5 text-xs font-medium text-[#141413] transition-colors hover:border-[#CA8A04] dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-[#FACC15]"
+                >
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <Globe className="h-4 w-4 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
+                    <span className="truncate">{supplier.website.replace(/^https?:\/\//, '')}</span>
+                  </span>
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-70" />
+                </a>
+              )}
+            </div>
+
+            {/* Modal Footer CTA */}
+            <div className="mt-7 flex flex-wrap items-center justify-end gap-3 border-t border-stone-900/10 pt-5 dark:border-white/10">
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-h-[44px] rounded-lg border border-stone-900/15 bg-white/80 px-4 py-2.5 text-xs font-semibold text-stone-700 transition-colors hover:border-stone-900/40 hover:text-[#141413] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-200 dark:hover:border-white/40"
+              >
+                {lang === 'en' ? 'Close' : 'ዝጋ'}
+              </button>
+              <button
+                type="button"
+                onClick={() => onRequestPrice(CATEGORY_TO_TRADE[supplier.category])}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#141413] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-stone-800 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+              >
+                <span>{lang === 'en' ? 'Request a price' : 'የዋጋ ግምት ይጠይቁ'}</span>
+                <ArrowRight className="h-4 w-4 text-[#FACC15] dark:text-[#141413]" />
+              </button>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>,
+    document.body,
+  );
+}
+
+export function SuppliersSection({lang, onRequestPrice}: SuppliersSectionProps) {
+  const {publicData} = useAppContext();
+  const prefersReducedMotion = useReducedMotion();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeCategory, setActiveCategory] = useState<FilterKey>('all');
+  const [selectedSupplier, setSelectedSupplier] = useState<Supplier | null>(null);
+  const triggerElRef = useRef<HTMLElement | null>(null);
+
+  const suppliers = publicData.suppliers;
+
+  const filteredSuppliers = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return suppliers.filter((supplier) => {
+      const matchesCategory = activeCategory === 'all' || supplier.category === activeCategory;
+      if (!matchesCategory) return false;
+      if (!query) return true;
+
+      const haystack = [
+        supplier.name.en,
+        supplier.name.am,
+        ...supplier.materials.en,
+        ...supplier.materials.am,
+      ]
+        .join(' ')
+        .toLowerCase();
+
+      return haystack.includes(query);
+    });
+  }, [activeCategory, searchQuery, suppliers]);
+
+  const handleOpenModal = (supplier: Supplier, trigger: HTMLElement | null) => {
+    triggerElRef.current = trigger;
+    setSelectedSupplier(supplier);
+  };
+
+  const handleCloseModal = () => {
+    setSelectedSupplier(null);
+  };
+
+  const handleRequestSupplierPrice = (tradeLabel: string) => {
+    triggerElRef.current = null;
+    setSelectedSupplier(null);
+    onRequestPrice(tradeLabel);
+  };
+
+  return (
+    <section
+      id="partners"
+      aria-labelledby="partners-heading"
+      className="w-full border-b border-stone-900/10 px-4 py-16 sm:px-8 sm:py-24 lg:px-12 xl:px-16 2xl:px-20 dark:border-white/10"
+    >
+      {/* Header & Search Bar */}
+      <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+        <div className="max-w-2xl">
+          <p className="text-xs font-semibold tracking-widest text-[#A16207] dark:text-[#FACC15]">
+            {lang === 'en' ? 'SUPPLY NETWORK' : 'የአቅርቦት አጋሮች'}
+          </p>
+          <h2
+            id="partners-heading"
+            className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#141413] sm:text-4xl [text-wrap:balance] dark:text-white"
+          >
+            {lang === 'en' ? 'Linked Companies & Suppliers' : 'ተባባሪ ድርጅቶች እና አቅራቢዎች'}
+          </h2>
+          <p className="mt-3 text-sm leading-relaxed text-stone-600 sm:text-base dark:text-stone-300">
+            {lang === 'en'
+              ? 'Select any partner logo to view their company profile, supplied materials, and contact details.'
+              : 'የአጋር ድርጅቱን ዝርዝር መግለጫ፣ የሚያቀርቡትን ማቴሪያሎች እና የመገኛ አድራሻ ለማየት ሎጎውን ይጫኑ።'}
+          </p>
+        </div>
+
+        {/* Search Input */}
+        <div className="w-full lg:max-w-sm">
+          <label htmlFor="supplier-search" className="sr-only">
+            {lang === 'en' ? 'Search suppliers or materials' : 'አቅራቢዎችን ወይም ማቴሪያሎችን ይፈልጉ'}
+          </label>
+          <div className="relative">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-stone-400"
+            />
+            <input
+              id="supplier-search"
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={
+                lang === 'en'
+                  ? 'Search by company or material...'
+                  : 'በድርጅት ስም ወይም በማቴሪያል ይፈልጉ...'
+              }
+              className="min-h-[44px] w-full rounded-xl border border-stone-900/15 bg-white/65 py-2.5 pr-4 pl-10 text-base text-[#141413] backdrop-blur-md outline-none transition-colors placeholder:text-stone-400 focus:border-[#141413] sm:text-sm dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-stone-500 dark:focus:border-[#FACC15]"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Category Filter Chips */}
+      <div
+        role="tablist"
+        aria-label={lang === 'en' ? 'Filter suppliers by category' : 'አቅራቢዎችን በዘርፍ ይለዩ'}
+        className="mt-8 flex flex-wrap items-center gap-2"
+      >
+        {FILTER_KEYS.map((key) => {
+          const isActive = activeCategory === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setActiveCategory(key)}
+              className={`min-h-[40px] rounded-full border px-4 py-2 text-xs font-medium transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] ${
+                isActive
+                  ? 'border-[#141413] bg-[#141413] text-white shadow-sm dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
+                  : 'border-stone-900/15 bg-white/65 text-[#141413] hover:border-stone-900/45 hover:bg-white dark:border-white/15 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-white/40 dark:hover:bg-white/10'
+              }`}
+            >
+              {lang === 'en' ? CATEGORY_LABELS[key].en : CATEGORY_LABELS[key].am}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Logo-Only Grid or Empty State */}
+      {filteredSuppliers.length === 0 ? (
+        <div className="mt-10 flex flex-col items-center justify-center rounded-2xl border border-stone-900/10 bg-white/55 px-6 py-14 text-center backdrop-blur-md dark:border-white/10 dark:bg-white/[0.03]">
+          <PackageCheck className="h-8 w-8 text-[#CA8A04] dark:text-[#FACC15]" />
+          <p className="mt-3 font-display text-lg font-semibold text-[#141413] dark:text-white">
+            {lang === 'en' ? 'No suppliers match your search' : 'ከፍለጋዎ ጋር የሚዛመድ አቅራቢ አልተገኘም'}
+          </p>
+          <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
+            {lang === 'en'
+              ? 'Try another material keyword or clear your category filter.'
+              : 'ሌላ የማቴሪያል ስም ይሞክሩ ወይም ማጣሪያውን ያጽዱ።'}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearchQuery('');
+              setActiveCategory('all');
+            }}
+            className="mt-5 inline-flex min-h-[40px] items-center rounded-lg border border-stone-900/20 bg-white/80 px-4 py-2 text-xs font-semibold text-[#141413] transition-colors hover:border-[#141413] hover:bg-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15]"
+          >
+            {lang === 'en' ? 'Show all suppliers' : 'ሁሉንም አቅራቢዎች አሳይ'}
+          </button>
+        </div>
+      ) : (
+        <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          {filteredSuppliers.map((supplier, index) => {
+            const name = lang === 'en' ? supplier.name.en : supplier.name.am;
+
+            return (
+              <motion.button
+                key={supplier.id}
+                type="button"
+                onClick={(e) => handleOpenModal(supplier, e.currentTarget)}
+                initial={prefersReducedMotion ? false : {opacity: 0, y: 14}}
+                whileInView={prefersReducedMotion ? undefined : {opacity: 1, y: 0}}
+                viewport={{once: true, amount: 0.15}}
+                transition={{
+                  duration: prefersReducedMotion ? 0 : 0.35,
+                  delay: prefersReducedMotion ? 0 : Math.min(index * 0.04, 0.24),
+                  ease: EASE_SMOOTH,
+                }}
+                title={name}
+                aria-label={`${name} — ${lang === 'en' ? 'Open company description' : 'የድርጅቱን መግለጫ ክፈት'}`}
+                className="group flex min-h-[156px] items-center justify-center rounded-2xl border border-stone-900/10 bg-white/60 p-6 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CA8A04]/60 hover:bg-white/90 hover:shadow-md cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-[#FACC15]/55 dark:hover:bg-white/[0.08]"
+              >
+                <SupplierLogoMark supplier={supplier} size="md" />
+              </motion.button>
+            );
+          })}
+        </div>
+      )}
+
+      <SupplierDetailModal
+        lang={lang}
+        supplier={selectedSupplier}
+        onClose={handleCloseModal}
+        onRequestPrice={handleRequestSupplierPrice}
+        restoreFocusTo={triggerElRef.current}
+      />
+    </section>
+  );
+}
+
+export function FeaturedSuppliersStrip({lang, onRequestPrice}: FeaturedSuppliersStripProps) {
+  const {publicData} = useAppContext();
+  const [selectedSupplier, setSelectedSupplier] = useState<Supplier | null>(null);
+  const triggerElRef = useRef<HTMLElement | null>(null);
+
+  const suppliers = publicData.suppliers;
+  if (suppliers.length === 0) {
+    return null;
+  }
+
+  const handleRequestSupplierPrice = (tradeLabel: string) => {
+    triggerElRef.current = null;
+    setSelectedSupplier(null);
+    onRequestPrice(tradeLabel);
+  };
+
+  return (
+    <section
+      aria-label={lang === 'en' ? 'Our linked companies' : 'አጋር ድርጅቶቻችን'}
+      className="w-full border-t border-stone-900/10 bg-white/40 px-4 py-8 backdrop-blur-md sm:px-8 lg:px-12 xl:px-16 2xl:px-20 dark:border-white/10 dark:bg-white/[0.02]"
+    >
+      <div className="flex flex-col gap-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs font-semibold tracking-widest text-[#A16207] uppercase dark:text-[#FACC15]">
+            {lang === 'en' ? 'Our linked companies' : 'አጋር ድርጅቶቻችን'}
+          </p>
+          <Link
+            to="/partners"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#141413] transition-colors hover:text-[#A16207] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04] dark:text-stone-200 dark:hover:text-[#FACC15]"
+          >
+            <span>{lang === 'en' ? 'View all' : 'ሁሉንም ይመልከቱ'}</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-center gap-4 sm:justify-between sm:gap-5">
+          {suppliers.map((supplier) => {
+            const name = lang === 'en' ? supplier.name.en : supplier.name.am;
+            return (
+              <button
+                key={supplier.id}
+                type="button"
+                onClick={(e) => {
+                  triggerElRef.current = e.currentTarget;
+                  setSelectedSupplier(supplier);
+                }}
+                title={name}
+                aria-label={`${name} — ${lang === 'en' ? 'Open company description' : 'የድርጅቱን መግለጫ ክፈት'}`}
+                className="group inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-[#CA8A04]/30 bg-white/75 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CA8A04] hover:bg-white hover:shadow-md sm:h-20 sm:w-20 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-[#FACC15]/30 dark:bg-white/[0.06] dark:hover:border-[#FACC15] dark:hover:bg-white/[0.12]"
+              >
+                <SupplierLogoMark supplier={supplier} size="circle" />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <SupplierDetailModal
+        lang={lang}
+        supplier={selectedSupplier}
+        onClose={() => setSelectedSupplier(null)}
+        onRequestPrice={handleRequestSupplierPrice}
+        restoreFocusTo={triggerElRef.current}
+      />
+    </section>
+  );
+}

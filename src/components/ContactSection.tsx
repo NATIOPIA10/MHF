@@ -1,12 +1,16 @@
 import {type FormEvent, useEffect, useRef, useState} from 'react';
 import {AlertCircle, CheckCircle2, Phone, Send} from 'lucide-react';
 import {AnimatePresence, motion} from 'motion/react';
-import {BRAND_INFO} from '../data/finishingData';
-import {TelegramIcon, TikTokIcon} from './SocialIcons';
+import {useAppContext} from '../context/AppContext';
+import {isPhpApiEnabled} from '../admin/api/mockApi';
+import {submitPublicInquiryToPhp} from '../admin/api/phpApi';
+import {SocialLinks} from './SocialLinks';
 
 interface ContactSectionProps {
   lang: 'en' | 'am';
   preselectedService: string | null;
+  prefilledMessage?: string | null;
+  messageTrigger?: number;
   focusTrigger: number;
 }
 
@@ -33,7 +37,15 @@ interface FormErrors {
   trades?: string;
 }
 
-export function ContactSection({lang, preselectedService, focusTrigger}: ContactSectionProps) {
+export function ContactSection({
+  lang,
+  preselectedService,
+  prefilledMessage,
+  messageTrigger = 0,
+  focusTrigger,
+}: ContactSectionProps) {
+  const {publicData} = useAppContext();
+  const brand = publicData.brand;
   const nameInputRef = useRef<HTMLInputElement>(null);
 
   const [name, setName] = useState('');
@@ -44,6 +56,8 @@ export function ContactSection({lang, preselectedService, focusTrigger}: Contact
   const [selectedTrades, setSelectedTrades] = useState<string[]>(['Gypsum Board']);
   const [message, setMessage] = useState('');
   const [errors, setErrors] = useState<FormErrors>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
 
   useEffect(() => {
@@ -57,6 +71,13 @@ export function ContactSection({lang, preselectedService, focusTrigger}: Contact
       setSubmittedRef(null);
     }
   }, [preselectedService]);
+
+  useEffect(() => {
+    if (messageTrigger > 0 && prefilledMessage) {
+      setMessage(prefilledMessage);
+      setSubmittedRef(null);
+    }
+  }, [prefilledMessage, messageTrigger]);
 
   useEffect(() => {
     if (focusTrigger > 0) {
@@ -105,9 +126,41 @@ export function ContactSection({lang, preselectedService, focusTrigger}: Contact
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!validate()) return;
+    if (!validate() || submitting) return;
+
+    setSubmitError(null);
+
+    if (isPhpApiEnabled) {
+      setSubmitting(true);
+      try {
+        const created = await submitPublicInquiryToPhp({
+          customerName: name.trim(),
+          phone: phone.trim(),
+          email: email.trim() || undefined,
+          trades: selectedTrades,
+          propertyType,
+          areaSqm: areaSize.trim() || undefined,
+          message: message.trim() || 'Quote inquiry submitted via website.',
+          sourcePage: window.location.pathname || '/',
+        });
+        setSubmittedRef(
+          created.referenceCode || `MF-${new Date().getFullYear()}-${String(created.id).padStart(4, '0')}`,
+        );
+      } catch (err) {
+        setSubmitError(
+          err instanceof Error
+            ? err.message
+            : lang === 'en'
+              ? 'Unable to submit your inquiry right now. Please call our direct line.'
+              : 'ጥያቄዎን አሁን መላክ አልተቻለም። እባክዎ በቀጥታ ስልካችን ይደውሉ።',
+        );
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
 
     const code = `MF-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
     setSubmittedRef(code);
@@ -121,6 +174,7 @@ export function ContactSection({lang, preselectedService, focusTrigger}: Contact
     setMessage('');
     setSelectedTrades(['Gypsum Board']);
     setErrors({});
+    setSubmitError(null);
     setSubmittedRef(null);
   };
 
@@ -173,11 +227,11 @@ export function ContactSection({lang, preselectedService, focusTrigger}: Contact
                   {lang === 'en' ? 'Direct Phone Line' : 'ቀጥታ ስልክ'}
                 </p>
                 <a
-                  href={`tel:${BRAND_INFO.phoneRaw}`}
+                  href={`tel:${brand.phoneRaw}`}
                   className="mt-1 inline-flex items-center gap-2 font-display text-2xl font-semibold tracking-tight text-[#141413] tabular-nums transition-colors hover:text-[#A16207] dark:text-white dark:hover:text-[#FACC15]"
                 >
                   <Phone className="h-5 w-5 text-[#CA8A04] dark:text-[#FACC15]" />
-                  <span>{BRAND_INFO.phoneDisplay}</span>
+                  <span>{brand.phoneDisplay}</span>
                 </a>
               </div>
 
@@ -185,29 +239,7 @@ export function ContactSection({lang, preselectedService, focusTrigger}: Contact
                 <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
                   {lang === 'en' ? 'Social Media' : 'ማህበራዊ ሚዲያ'}
                 </p>
-                <div className="mt-2.5 flex items-center gap-3">
-                  <a
-                    href={BRAND_INFO.tiktokProfileUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`TikTok ${BRAND_INFO.handle}`}
-                    title={`TikTok · ${BRAND_INFO.handle} (${BRAND_INFO.followers})`}
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-stone-900/15 bg-white/75 text-[#141413] transition-all duration-150 hover:scale-105 hover:border-[#141413] hover:bg-[#141413] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15] dark:hover:bg-[#FACC15] dark:hover:text-[#141413]"
-                  >
-                    <TikTokIcon className="h-[18px] w-[18px]" />
-                  </a>
-
-                  <a
-                    href={BRAND_INFO.telegramChannelUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Telegram ${BRAND_INFO.telegramDisplay}`}
-                    title={`Telegram · ${BRAND_INFO.telegramDisplay}`}
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-stone-900/15 bg-white/75 text-[#141413] transition-all duration-150 hover:scale-105 hover:border-[#141413] hover:bg-[#141413] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15] dark:hover:bg-[#FACC15] dark:hover:text-[#141413]"
-                  >
-                    <TelegramIcon className="h-[18px] w-[18px]" />
-                  </a>
-                </div>
+                <SocialLinks lang={lang} variant="default" className="mt-2.5" />
               </div>
 
               <div>
@@ -215,10 +247,10 @@ export function ContactSection({lang, preselectedService, focusTrigger}: Contact
                   {lang === 'en' ? 'Office Address' : 'የቢሮ አድራሻ'}
                 </p>
                 <p className="mt-1 text-sm font-medium text-stone-800 dark:text-stone-200">
-                  {lang === 'en' ? BRAND_INFO.officeAddressEn : BRAND_INFO.officeAddressAm}
+                  {lang === 'en' ? brand.officeAddressEn : brand.officeAddressAm}
                 </p>
                 <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
-                  {lang === 'en' ? BRAND_INFO.officeHoursEn : BRAND_INFO.officeHoursAm}
+                  {lang === 'en' ? brand.officeHoursEn : brand.officeHoursAm}
                 </p>
               </div>
 
@@ -227,7 +259,7 @@ export function ContactSection({lang, preselectedService, focusTrigger}: Contact
                   {lang === 'en' ? 'Business Name (Amharic)' : 'የድርጅቱ ስም'}
                 </p>
                 <p className="mt-1 text-sm font-medium text-stone-800 dark:text-stone-200">
-                  {BRAND_INFO.amharicTagline}
+                  {brand.amharicTagline}
                 </p>
               </div>
             </div>
@@ -299,34 +331,15 @@ export function ContactSection({lang, preselectedService, focusTrigger}: Contact
 
                   <div className="mt-6 flex flex-wrap items-center gap-3">
                     <a
-                      href={`tel:${BRAND_INFO.phoneRaw}`}
+                      href={`tel:${brand.phoneRaw}`}
                       className="inline-flex items-center gap-2 rounded-lg bg-[#141413] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-stone-800 dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
                     >
                       <Phone className="h-4 w-4 text-[#FACC15] dark:text-[#141413]" />
                       <span>
-                        {lang === 'en' ? `Call ${BRAND_INFO.phoneDisplay}` : `ይደውሉ ${BRAND_INFO.phoneDisplay}`}
+                        {lang === 'en' ? `Call ${brand.phoneDisplay}` : `ይደውሉ ${brand.phoneDisplay}`}
                       </span>
                     </a>
-                    <a
-                      href={BRAND_INFO.telegramChannelUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Telegram ${BRAND_INFO.telegramDisplay}`}
-                      title={`Telegram · ${BRAND_INFO.telegramDisplay}`}
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-stone-200 bg-white text-[#141413] transition-colors hover:border-[#141413] hover:bg-stone-50 dark:border-stone-700 dark:bg-[#171715] dark:text-stone-200 dark:hover:border-[#FACC15] dark:hover:text-[#FACC15]"
-                    >
-                      <TelegramIcon className="h-4 w-4" />
-                    </a>
-                    <a
-                      href={BRAND_INFO.tiktokProfileUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`TikTok ${BRAND_INFO.handle}`}
-                      title={`TikTok · ${BRAND_INFO.handle}`}
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-stone-200 bg-white text-[#141413] transition-colors hover:border-[#141413] hover:bg-stone-50 dark:border-stone-700 dark:bg-[#171715] dark:text-stone-200 dark:hover:border-[#FACC15] dark:hover:text-[#FACC15]"
-                    >
-                      <TikTokIcon className="h-4 w-4" />
-                    </a>
+                    <SocialLinks lang={lang} variant="default" />
                     <button
                       type="button"
                       onClick={handleReset}
@@ -515,6 +528,16 @@ export function ContactSection({lang, preselectedService, focusTrigger}: Contact
                     />
                   </div>
 
+                  {submitError && (
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2 rounded-lg border border-red-300 bg-red-50/80 px-3.5 py-2.5 text-xs text-red-700 dark:border-red-500/40 dark:bg-red-950/40 dark:text-red-300"
+                    >
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                      <span>{submitError}</span>
+                    </div>
+                  )}
+
                   <div className="flex flex-col items-start justify-between gap-4 pt-1 sm:flex-row sm:items-center">
                     <p className="text-xs text-stone-500 dark:text-stone-400">
                       {lang === 'en'
@@ -523,9 +546,18 @@ export function ContactSection({lang, preselectedService, focusTrigger}: Contact
                     </p>
                     <button
                       type="submit"
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#141413] px-6 py-3 text-sm font-medium text-white transition-all duration-150 hover:bg-stone-800 active:scale-[0.98] whitespace-nowrap shrink-0 sm:w-auto cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+                      disabled={submitting}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#141413] px-6 py-3 text-sm font-medium text-white transition-all duration-150 hover:bg-stone-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap shrink-0 sm:w-auto cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
                     >
-                      <span>{lang === 'en' ? 'Submit Project Inquiry' : 'ጥያቄውን ይላኩ'}</span>
+                      <span>
+                        {submitting
+                          ? lang === 'en'
+                            ? 'Sending...'
+                            : 'በመላክ ላይ...'
+                          : lang === 'en'
+                            ? 'Submit Project Inquiry'
+                            : 'ጥያቄውን ይላኩ'}
+                      </span>
                       <Send className="h-4 w-4 text-[#FACC15] dark:text-[#141413]" />
                     </button>
                   </div>

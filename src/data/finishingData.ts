@@ -66,6 +66,71 @@ export const BRAND_INFO = {
   likes: '180.5K',
 };
 
+export type SocialPlatformId =
+  | 'tiktok'
+  | 'youtube'
+  | 'facebook'
+  | 'telegram'
+  | 'instagram';
+
+export interface SocialLink {
+  id: SocialPlatformId;
+  label: {en: string; am: string};
+  url: string;
+  enabled: boolean;
+}
+
+// Set enabled: true and paste the real URL for each platform; only enabled links are shown.
+export const SOCIAL_LINKS: SocialLink[] = [
+  {
+    id: 'tiktok',
+    label: {
+      en: `Visit our TikTok page (${BRAND_INFO.handle})`,
+      am: `የTikTok ገጻችንን ይጎብኙ (${BRAND_INFO.handle})`,
+    },
+    url: BRAND_INFO.tiktokProfileUrl,
+    enabled: true,
+  },
+  {
+    id: 'telegram',
+    label: {
+      en: `Join our Telegram channel (${BRAND_INFO.telegramDisplay})`,
+      am: `የTelegram ቻናላችንን ይቀላቀሉ (${BRAND_INFO.telegramDisplay})`,
+    },
+    url: BRAND_INFO.telegramChannelUrl,
+    enabled: true,
+  },
+  {
+    id: 'youtube',
+    label: {
+      en: 'Visit our YouTube channel (sample)',
+      am: 'የYouTube ቻናላችንን ይጎብኙ (ናሙና)',
+    },
+    // Sample URL — replace with your real YouTube channel URL
+    url: 'https://www.youtube.com/@modernhomefinishing',
+    enabled: true,
+  },
+  {
+    id: 'facebook',
+    label: {
+      en: 'Visit our Facebook page (sample)',
+      am: 'የFacebook ገጻችንን ይጎብኙ (ናሙና)',
+    },
+    // Sample URL — replace with your real Facebook page URL
+    url: 'https://www.facebook.com/modernhomefinishing',
+    enabled: true,
+  },
+  {
+    id: 'instagram',
+    label: {
+      en: 'Visit our Instagram profile (@modernhomefinishing)',
+      am: 'የInstagram ገጻችንን ይጎብኙ (@modernhomefinishing)',
+    },
+    url: 'https://www.instagram.com/modernhomefinishing',
+    enabled: true,
+  },
+];
+
 export const PROJECTS: ProjectItem[] = [
   {
     id: 'bole-residence-living',
@@ -382,3 +447,319 @@ export const SERVICES: ServiceOffering[] = [
     deliverables: ['Fitted Kitchens', 'Wardrobe Systems', 'TV & Media Consoles'],
   },
 ];
+
+export type SupplierCategory =
+  | 'cement'
+  | 'tiles'
+  | 'paint'
+  | 'gypsum'
+  | 'electrical'
+  | 'plumbing'
+  | 'wood'
+  | 'hardware';
+
+export interface Supplier {
+  id: string;
+  name: {en: string; am: string};
+  category: SupplierCategory;
+  description: {en: string; am: string};
+  materials: {en: string[]; am: string[]};
+  linkType: 'supplier' | 'subcontractor' | 'partner';
+  phone: string;
+  email: string;
+  website?: string;
+  address: {en: string; am: string};
+  since: number;
+  featured: boolean;
+}
+
+// SAMPLE DATA - replace with real suppliers from the company owner
+export const SUPPLIERS: Supplier[] = [
+  {
+    id: 'sample-cement-plc',
+    name: {
+      en: 'Sample Sheba Cement PLC',
+      am: 'ሳምፕል ሸባ ሲሚንቶ ኃ.የተ.የግ.ማ',
+    },
+    category: 'cement',
+    description: {
+      en: 'Bulk and bagged structural cement, finishing mortars, and self-leveling floor screeds delivered directly to active Addis Ababa project sites.',
+      am: 'ለአዲስ አበባ የግንባታ እና የፊኒሺንግ ቦታዎች ጥራት ያለው ሲሚንቶ፣ የወለል ማስተካከያ ሞርታር እና የሴራሚክ ማጣበቂያ የሚያቀርብ ድርጅት።',
+    },
+    materials: {
+      en: [
+        'OPC 42.5 Structural Cement',
+        'PPC Finishing Cement',
+        'Dry-Mix Tile Adhesive',
+        'Self-Leveling Screed',
+      ],
+      am: [
+        'OPC 42.5 ሲሚንቶ',
+        'PPC የፊኒሺንግ ሲሚንቶ',
+        'ደረቅ የሴራሚክ ማጣበቂያ',
+        'የወለል ማስተካከያ ሞርታር',
+      ],
+    },
+    linkType: 'supplier',
+    phone: '+251 900 000 001',
+    email: 'sales@samplecement.example',
+    website: 'https://samplecement.example',
+    address: {
+      en: 'Kality Industrial Zone, Addis Ababa',
+      am: 'ቃሊቲ ኢንዱስትሪ መንደር፣ አዲስ አበባ',
+    },
+    since: 2021,
+    featured: true,
+  },
+  {
+    id: 'sample-abyssinia-ceramics',
+    name: {
+      en: 'Sample Abyssinia Ceramics',
+      am: 'ሳምፕል አቢሲኒያ ሴራሚክስ',
+    },
+    category: 'tiles',
+    description: {
+      en: 'Architectural porcelain slabs, bookmatched marble-look wall tiles, and natural travertine stair treads curated for modern residential interiors.',
+      am: 'ዘመናዊ ትላልቅ የፖርሴሊን ንጣፎች፣ የግድግዳ ሴራሚኮች እና የተፈጥሮ ትራቨርቲን የደረጃ ድንጋዮችን የሚያቀርብ ድርጅት።',
+    },
+    materials: {
+      en: [
+        'Large-Format Porcelain Slabs',
+        'Calacatta Matte Wall Tiles',
+        'Travertine Stair Treads',
+        'Epoxy Grout & Spacers',
+      ],
+      am: [
+        'ትላልቅ የፖርሴሊን ንጣፎች',
+        'ካላካታ የግድግዳ ሴራሚክ',
+        'የትራቨርቲን ደረጃ ድንጋይ',
+        'ኢፖክሲ ግራውትና ማስተካከያ',
+      ],
+    },
+    linkType: 'supplier',
+    phone: '+251 900 000 002',
+    email: 'orders@sampleceramics.example',
+    website: 'https://sampleceramics.example',
+    address: {
+      en: 'Bole Medhanialem, Addis Ababa',
+      am: 'ቦሌ መድኃኔዓለም፣ አዲስ አበባ',
+    },
+    since: 2020,
+    featured: true,
+  },
+  {
+    id: 'sample-chromatic-paints',
+    name: {
+      en: 'Sample Chromatic Paints PLC',
+      am: 'ሳምፕል ክሮማቲክ ቀለም ፋብሪካ',
+    },
+    category: 'paint',
+    description: {
+      en: 'Custom-tinted washable interior emulsions, fine acrylic wall putty, and weather-resistant exterior coatings formulated for Ethiopian highland climates.',
+      am: 'የሚታጠቡ ዘመናዊ የውስጥ ቀለሞች፣ ለስላሳ የግድግዳ ፑቲ እና የውጭ ግድግዳ መከላከያ ቀለሞችን የሚያመርት አጋር ድርጅት።',
+    },
+    materials: {
+      en: [
+        'Washable Satin Interior Paint',
+        'Weather-Shield Exterior Coat',
+        'Fine Acrylic Wall Putty',
+        'Limewash Decorative Texture',
+      ],
+      am: [
+        'የሚታጠብ የውስጥ ቀለም',
+        'የውጭ ግድግዳ መከላከያ ቀለም',
+        'ለስላሳ የግድግዳ ፑቲ',
+        'ዲኮሬቲቭ ቀለም',
+      ],
+    },
+    linkType: 'partner',
+    phone: '+251 900 000 003',
+    email: 'hello@samplepaints.example',
+    website: 'https://samplepaints.example',
+    address: {
+      en: 'Gurd Shola, Addis Ababa',
+      am: 'ጉርድ ሾላ፣ አዲስ አበባ',
+    },
+    since: 2022,
+    featured: true,
+  },
+  {
+    id: 'sample-highland-gypsum',
+    name: {
+      en: 'Sample Highland Gypsum Systems',
+      am: 'ሳምፕል ሃይላንድ ጂፕሰም',
+    },
+    category: 'gypsum',
+    description: {
+      en: 'Specialist framing partner supplying moisture-resistant gypsum boards, galvanized channels, and shadow-gap trims for multi-tier ceiling installations.',
+      am: 'ውሃ የሚቋቋሙ የጂፕሰም ቦርዶችን፣ የጣሪያ ብረት ፕሮፋይሎችን እና የሻዶው-ጋፕ አልሙኒየም ጠርዞችን የሚያቀርብና የሚተባበር ድርጅት።',
+    },
+    materials: {
+      en: [
+        'Moisture-Resistant Gypsum Board',
+        'Galvanized Steel Profiles',
+        'Shadow-Gap Aluminum Trim',
+        'Joint Compound & Fiber Tape',
+      ],
+      am: [
+        'ውሃ መቋቋም የሚችል ጂፕሰም ቦርድ',
+        'የጣሪያ ብረት ፕሮፋይሎች',
+        'የሻዶው-ጋፕ አልሙኒየም ጠርዝ',
+        'የጂፕሰም መገጣጠሚያ ፕላስተር',
+      ],
+    },
+    linkType: 'subcontractor',
+    phone: '+251 900 000 004',
+    email: 'desk@samplegypsum.example',
+    website: 'https://samplegypsum.example',
+    address: {
+      en: 'CMC Michael, Addis Ababa',
+      am: 'ሲኤምሲ ሚካኤል፣ አዲስ አበባ',
+    },
+    since: 2021,
+    featured: true,
+  },
+  {
+    id: 'sample-lumina-electrical',
+    name: {
+      en: 'Sample Lumina Electrical Trading',
+      am: 'ሳምፕል ሉሚና ኤሌክትሪክ',
+    },
+    category: 'electrical',
+    description: {
+      en: 'Architectural cove LED strips, anti-glare recessed spotlights, and certified distribution breaker panels for safe residential wiring.',
+      am: 'የተደበቁ የኤልኢዲ ስትሪፕ መብራቶች፣ የጣሪያ ስፖትላይቶች እና ደህንነታቸው የተረጋገጠ የኤሌክትሪክ ብሬከር ሳጥኖችን የሚያቀርብ ድርጅት።',
+    },
+    materials: {
+      en: [
+        '2700K Recessed LED Coves',
+        'Anti-Glare Ceiling Spotlights',
+        'Distribution Breaker Panels',
+        'Fire-Retardant Copper Conduit',
+      ],
+      am: [
+        'የተደበቀ ኤልኢዲ ስትሪፕ መብራት',
+        'ስፖትላይት አምፖሎች',
+        'ዋና የኤሌክትሪክ ብሬከር ሳጥን',
+        'ጥራት ያለው የመዳብ ሽቦ',
+      ],
+    },
+    linkType: 'supplier',
+    phone: '+251 900 000 005',
+    email: 'lighting@sampleelectrical.example',
+    website: 'https://sampleelectrical.example',
+    address: {
+      en: 'Kazanchis, Addis Ababa',
+      am: 'ካዛንቺስ፣ አዲስ አበባ',
+    },
+    since: 2023,
+    featured: true,
+  },
+  {
+    id: 'sample-hydroflow-plumbing',
+    name: {
+      en: 'Sample HydroFlow Sanitary',
+      am: 'ሳምፕል ሃይድሮፍሎው ሳኒተሪ',
+    },
+    category: 'plumbing',
+    description: {
+      en: 'Concealed sanitary valve systems, thermal PPR piping, and wet-area waterproofing teams supporting MHF bathroom and kitchen installations.',
+      am: 'የተደበቁ የመታጠቢያ ቤት ቫልቮችን፣ የፒፒአር የውሃ ቧንቧዎችን እና ውሃ የማያስገባ መከላከያ ስራዎችን የሚያቀርብ ባለሙያ ድርጅት።',
+    },
+    materials: {
+      en: [
+        'PPR Thermal Water Piping',
+        'Concealed Cistern & Valves',
+        'Matte-Black Basin Mixers',
+        'Liquid Wet-Area Membrane',
+      ],
+      am: [
+        'የሙቅና ቀዝቃዛ ውሃ ፒፒአር ቧንቧ',
+        'የተደበቁ የመታጠቢያ ቫልቮች',
+        'ዘመናዊ የቧንቧ ቀዳዳዎች',
+        'ውሃ የማያስገባ መከላከያ',
+      ],
+    },
+    linkType: 'subcontractor',
+    phone: '+251 900 000 006',
+    email: 'support@sampleplumbing.example',
+    address: {
+      en: 'Megenagna, Addis Ababa',
+      am: 'መገናኛ፣ አዲስ አበባ',
+    },
+    since: 2022,
+    featured: true,
+  },
+  {
+    id: 'sample-entoto-wood',
+    name: {
+      en: 'Sample Entoto Timber & Veneer',
+      am: 'ሳምፕል እንጦጦ እንጨት እና ቬኒር',
+    },
+    category: 'wood',
+    description: {
+      en: 'Kiln-dried walnut veneers, moisture-resistant MDF boards, and precision-milled fluted oak wall slats for bespoke kitchens and wardrobes.',
+      am: 'የደረቁ የዋልነት እንጨት ቬኒሮች፣ ውሃ የሚቋቋሙ ኤምዲኤፍ ቦርዶች እና የግድግዳ የእንጨት ማስዋቢያዎችን የሚያቀርብ አጋር ድርጅት።',
+    },
+    materials: {
+      en: [
+        'Kiln-Dried Walnut Veneer',
+        'Moisture-Resistant MDF Core',
+        'Fluted Oak Wall Slats',
+        'Engineered Quartz Worktops',
+      ],
+      am: [
+        'የዋልነት እንጨት ቬኒር',
+        'ውሃ የሚቋቋም ኤምዲኤፍ ቦርድ',
+        'የተሰነጠቀ የኦክ ግድግዳ ፓኔል',
+        'የኪችን ኳርትዝ ጠረጴዛ',
+      ],
+    },
+    linkType: 'partner',
+    phone: '+251 900 000 007',
+    email: 'joinery@samplewood.example',
+    website: 'https://samplewood.example',
+    address: {
+      en: 'Sarbet, Addis Ababa',
+      am: 'ሳርቤት፣ አዲስ አበባ',
+    },
+    since: 2020,
+    featured: false,
+  },
+  {
+    id: 'sample-merkato-hardware',
+    name: {
+      en: 'Sample Merkato Pro Hardware',
+      am: 'ሳምፕል መርካቶ ሃርድዌር',
+    },
+    category: 'hardware',
+    description: {
+      en: 'Soft-close European cabinetry hinges, heavy-duty drawer slides, stainless architectural handles, and precision anchor fasteners.',
+      am: 'በቀስታ የሚዘጉ የካቢኔት ማጠፊያዎችን፣ የመሳቢያ ሀዲዶችን እና ጥራት ያላቸውን የበር እጀታዎችን የሚያቀርብ ድርጅት።',
+    },
+    materials: {
+      en: [
+        'Soft-Close Cabinet Hinges',
+        'Heavy-Duty Drawer Runners',
+        'Stainless Door Handles',
+        'Laser Anchors & Fasteners',
+      ],
+      am: [
+        'በቀስታ የሚዘጋ የካቢኔት ማጠፊያ',
+        'የመሳቢያ ሀዲዶች',
+        'የማይዝግ የበር እጀታዎች',
+        'የግንባታ ማያያዣ ብሎኖች',
+      ],
+    },
+    linkType: 'supplier',
+    phone: '+251 900 000 008',
+    email: 'orders@samplehardware.example',
+    address: {
+      en: 'Merkato, Addis Ababa',
+      am: 'መርካቶ፣ አዲስ አበባ',
+    },
+    since: 2024,
+    featured: false,
+  },
+];
+

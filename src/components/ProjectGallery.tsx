@@ -11,7 +11,8 @@ import {
   X,
 } from 'lucide-react';
 import {AnimatePresence, motion, useReducedMotion} from 'motion/react';
-import {PROJECTS, type ProjectItem, type ServiceCategory} from '../data/finishingData';
+import {useAppContext} from '../context/AppContext';
+import type {ProjectItem, ServiceCategory} from '../data/finishingData';
 
 interface ProjectGalleryProps {
   lang: 'en' | 'am';
@@ -73,6 +74,7 @@ function getVisibleOffsets(total: number): number[] {
 }
 
 export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
+  const {publicData} = useAppContext();
   const prefersReducedMotion = useReducedMotion();
   const [activeFilter, setActiveFilter] = useState<ServiceCategory>('all');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -82,12 +84,13 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
   const [lightboxDirection, setLightboxDirection] = useState<1 | -1>(1);
   const dragStartXRef = useRef<number | null>(null);
 
+  const projects = publicData.projects;
   const filteredProjects =
-    activeFilter === 'all' ? PROJECTS : PROJECTS.filter((item) => item.category === activeFilter);
+    activeFilter === 'all' ? projects : projects.filter((item) => item.category === activeFilter);
 
   const total = filteredProjects.length;
   const safeActiveIndex = total > 0 ? ((activeIndex % total) + total) % total : 0;
-  const activeProject = filteredProjects[safeActiveIndex] ?? PROJECTS[0];
+  const activeProject = total > 0 ? filteredProjects[safeActiveIndex] : null;
 
   const handleSelectFilter = (category: ServiceCategory) => {
     setSlideDirection(1);
@@ -217,17 +220,37 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
           );
         })}
 
-        <button
-          type="button"
-          onClick={() => openLightboxForProject(activeProject)}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-stone-900/25 bg-white/85 px-5 py-2 text-xs font-semibold text-[#141413] transition-all duration-200 hover:border-[#141413] hover:bg-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/25 dark:bg-white/[0.06] dark:text-white dark:hover:border-white/60 dark:hover:bg-white/12"
-        >
-          <span>{lang === 'en' ? 'View More' : 'ሁሉንም ይመልከቱ'}</span>
-          <ArrowRight className="h-3.5 w-3.5" />
-        </button>
+        {activeProject && (
+          <button
+            type="button"
+            onClick={() => openLightboxForProject(activeProject)}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-stone-900/25 bg-white/85 px-5 py-2 text-xs font-semibold text-[#141413] transition-all duration-200 hover:border-[#141413] hover:bg-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/25 dark:bg-white/[0.06] dark:text-white dark:hover:border-white/60 dark:hover:bg-white/12"
+          >
+            <span>{lang === 'en' ? 'View More' : 'ሁሉንም ይመልከቱ'}</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        )}
       </div>
 
-      {/* Interactive Carousel Stage + Bottom Controls Wrapper (pauses auto-slide on hover across both) */}
+      {total === 0 ? (
+        <div className="mx-auto mt-10 flex max-w-xl flex-col items-center justify-center rounded-2xl border border-stone-900/10 bg-white/60 px-6 py-14 text-center backdrop-blur-md dark:border-white/10 dark:bg-white/[0.03]">
+          <Layers className="h-8 w-8 text-[#CA8A04] dark:text-[#FACC15]" />
+          <p className="mt-3 font-display text-lg font-semibold text-[#141413] dark:text-white">
+            {lang === 'en'
+              ? 'No published projects in this category yet'
+              : 'በዚህ ዘርፍ የተለቀቁ ስራዎች ገና አልተጨመሩም'}
+          </p>
+          {activeFilter !== 'all' && (
+            <button
+              type="button"
+              onClick={() => handleSelectFilter('all')}
+              className="mt-4 inline-flex min-h-[40px] items-center rounded-lg border border-stone-900/20 bg-white/80 px-4 py-2 text-xs font-semibold text-[#141413] transition-colors hover:border-[#141413] hover:bg-white cursor-pointer dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15]"
+            >
+              {lang === 'en' ? 'Show all works' : 'ሁሉንም ስራዎች አሳይ'}
+            </button>
+          )}
+        </div>
+      ) : (
       <div
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
@@ -417,18 +440,23 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
           <span>
             {String(safeActiveIndex + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
           </span>
-          <span aria-hidden="true">·</span>
-          <button
-            type="button"
-            onClick={() => openLightboxForProject(activeProject)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-stone-900/20 bg-white/80 px-4 py-1.5 text-xs font-semibold text-[#A16207] transition-all duration-150 hover:border-[#141413] hover:bg-white hover:text-[#141413] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/20 dark:bg-white/[0.06] dark:text-[#FACC15] dark:hover:border-[#FACC15] dark:hover:text-white"
-          >
-            <span>{lang === 'en' ? 'Inspect full details' : 'ዝርዝሩን ይመልከቱ'}</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </button>
+          {activeProject && (
+            <>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                onClick={() => openLightboxForProject(activeProject)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-stone-900/20 bg-white/80 px-4 py-1.5 text-xs font-semibold text-[#A16207] transition-all duration-150 hover:border-[#141413] hover:bg-white hover:text-[#141413] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/20 dark:bg-white/[0.06] dark:text-[#FACC15] dark:hover:border-[#FACC15] dark:hover:text-white"
+              >
+                <span>{lang === 'en' ? 'Inspect full details' : 'ዝርዝሩን ይመልከቱ'}</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </button>
+            </>
+          )}
         </div>
       </div>
       </div>
+      )}
 
       {/* Centered Viewport Lightbox Modal Rendered into document.body Portal */}
       {typeof document !== 'undefined' &&

@@ -1,0 +1,1329 @@
+<?php
+/**
+ * Catalog & content routes:
+ *   /projects, /suppliers, /partners, /material-categories,
+ *   /materials, /prices, /properties, /ads, /social-posts
+ */
+
+declare(strict_types=1);
+
+if (!defined('MHF_API_ENTRY')) {
+    http_response_code(403);
+    exit('Forbidden');
+}
+
+function resolveMediaId(PDO $pdo, ?string $pathOrUrl, int $userId): ?int
+{
+    $clean = trim((string) $pathOrUrl);
+    if ($clean === '') {
+        return null;
+    }
+
+    $stmt = $pdo->prepare('SELECT id FROM media WHERE stored_name = :name AND deleted_at IS NULL LIMIT 1');
+    $stmt->execute([':name' => substr($clean, 0, 191)]);
+    $existing = $stmt->fetch();
+    if ($existing) {
+        return (int) $existing['id'];
+    }
+
+    $stored = substr($clean, 0, 191);
+    $orig = substr(basename($clean) ?: 'image.jpg', 0, 255);
+    $ins = $pdo->prepare(
+        'INSERT INTO media (original_name, stored_name, mime_type, size_bytes, uploaded_by) '
+        . 'VALUES (:orig, :stored, "image/jpeg", 0, :uid)'
+    );
+    $ins->execute([':orig' => $orig, ':stored' => $stored, ':uid' => $userId]);
+    return (int) $pdo->lastInsertId();
+}
+
+function getMediaPathById(PDO $pdo, ?int $mediaId): ?string
+{
+    if ($mediaId === null) {
+        return null;
+    }
+    $stmt = $pdo->prepare('SELECT stored_name FROM media WHERE id = :id LIMIT 1');
+    $stmt->execute([':id' => $mediaId]);
+    $row = $stmt->fetch();
+    return $row ? (string) $row['stored_name'] : null;
+}
+
+function mapProjectRow(PDO $pdo, array $r): array
+{
+    $pid = (int) $r['id'];
+    $imgStmt = $pdo->prepare(
+        'SELECT m.stored_name FROM project_images pi '
+        . 'INNER JOIN media m ON m.id = pi.media_id '
+        . 'WHERE pi.project_id = :pid ORDER BY pi.sort_order ASC, pi.id ASC'
+    );
+    $imgStmt->execute([':pid' => $pid]);
+    $images = array_map(static fn (array $i): string => (string) $i['stored_name'], $imgStmt->fetchAll());
+    if (empty($images) && $r['cover_media_id'] !== null) {
+        $cover = getMediaPathById($pdo, (int) $r['cover_media_id']);
+        if ($cover !== null) {
+            $images[] = $cover;
+        }
+    }
+
+    return [
+        'id'           => (string) $r['id'],
+        'title'        => ['en' => (string) $r['title_en'], 'am' => (string) ($r['title_am'] ?? $r['title_en'])],
+        'description'  => ['en' => (string) $r['description_en'], 'am' => (string) ($r['description_am'] ?? $r['description_en'])],
+        'trade'        => (string) $r['trade'],
+        'location'     => (string) $r['location'],
+        'areaSqm'      => (float) ($r['area_sqm'] ?? 0),
+        'year'         => $r['year'] !== null ? (string) $r['year'] : '2026',
+        'status'       => (string) $r['status'],
+        'featured'     => ((int) $r['is_featured']) === 1,
+        'images'       => $images,
+        'coverIndex'   => 0,
+        'galleryOrder' => (int) $r['sort_order'],
+        'createdAt'    => toIsoDate((string) $r['created_at']) ?? gmdate('c'),
+        'updatedAt'    => toIsoDate((string) $r['updated_at']) ?? gmdate('c'),
+        'deletedAt'    => toIsoDate($r['deleted_at'] ?? null),
+    ];
+}
+
+function mapPropertyRow(PDO $pdo, array $r): array
+{
+    $pid = (int) $r['id'];
+    $fStmt = $pdo->prepare(
+        'SELECT feature_en, feature_am FROM property_features WHERE property_id = :pid ORDER BY sort_order ASC, id ASC'
+    );
+    $fStmt->execute([':pid' => $pid]);
+    $fRows = $fStmt->fetchAll();
+    $featuresEn = array_map(static fn (array $f): string => (string) $f['feature_en'], $fRows);
+    $featuresAm = array_map(static fn (array $f): string => (string) ($f['feature_am'] ?? $f['feature_en']), $fRows);
+
+    $imgStmt = $pdo->prepare(
+        'SELECT m.stored_name FROM property_images pi '
+        . 'INNER JOIN media m ON m.id = pi.media_id '
+        . 'WHERE pi.property_id = :pid ORDER BY pi.sort_order ASC, pi.id ASC'
+    );
+    $imgStmt->execute([':pid' => $pid]);
+    $images = array_map(static fn (array $i): string => (string) $i['stored_name'], $imgStmt->fetchAll());
+
+    return [
+        'id'              => (string) $r['id'],
+        'title'           => ['en' => (string) $r['title_en'], 'am' => (string) ($r['title_am'] ?? $r['title_en'])],
+        'type'            => (string) $r['type'],
+        'status'          => (string) $r['status'],
+        'priceETB'        => (float) $r['price_etb'],
+        'priceNegotiable' => ((int) $r['price_negotiable']) === 1,
+        'area'            => (string) $r['area'],
+        'city'            => (string) $r['city'],
+        'address'         => ['en' => (string) $r['address_en'], 'am' => (string) ($r['address_am'] ?? $r['address_en'])],
+        'bedrooms'        => (int) $r['bedrooms'],
+        'bathrooms'       => (int) $r['bathrooms'],
+        'areaSqm'         => (float) $r['area_sqm'],
+        'plotSqm'         => $r['plot_sqm'] !== null ? (float) $r['plot_sqm'] : null,
+        'floors'          => (int) $r['floors'],
+        'parking'         => (int) $r['parking'],
+        'yearBuilt'       => (int) ($r['year_built'] ?? 2026),
+        'finishLevel'     => (string) $r['finish_level'],
+        'finishedByMHF'   => ((int) $r['finished_by_mhf']) === 1,
+        'features'        => ['en' => $featuresEn, 'am' => $featuresAm],
+        'description'     => ['en' => (string) $r['description_en'], 'am' => (string) ($r['description_am'] ?? $r['description_en'])],
+        'images'          => $images,
+        'featured'        => ((int) $r['is_featured']) === 1,
+        'createdAt'       => toIsoDate((string) $r['created_at']) ?? gmdate('c'),
+        'updatedAt'       => toIsoDate((string) $r['updated_at']) ?? gmdate('c'),
+        'deletedAt'       => toIsoDate($r['deleted_at'] ?? null),
+    ];
+}
+
+function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
+{
+    $root = $segments[0] ?? '';
+
+    if (!in_array($root, [
+        'projects', 'suppliers', 'partners', 'material-categories',
+        'materials', 'prices', 'properties', 'ads', 'social-posts',
+    ], true)) {
+        return false;
+    }
+
+    $actor = requireAuth($pdo);
+    $uid = (int) $actor['id'];
+    $idStr = $segments[1] ?? null;
+    $sub = $segments[2] ?? null;
+    $includeDeleted = ($_GET['includeDeleted'] ?? '0') === '1';
+
+    // -------------------------------------------------------------------------
+    // Projects
+    // -------------------------------------------------------------------------
+    if ($root === 'projects') {
+        if ($method === 'GET' && $idStr === null) {
+            $where = $includeDeleted ? '' : 'WHERE deleted_at IS NULL';
+            $rows = $pdo->query("SELECT * FROM projects {$where} ORDER BY sort_order ASC, id DESC")->fetchAll();
+            apiJson(array_map(fn (array $r): array => mapProjectRow($pdo, $r), $rows));
+        }
+
+        if ($method === 'GET' && $idStr !== null && $sub === null) {
+            $id = parseNumericId($idStr);
+            $stmt = $pdo->prepare('SELECT * FROM projects WHERE id = :id LIMIT 1');
+            $stmt->execute([':id' => $id]);
+            $r = $stmt->fetch();
+            apiJson($r ? mapProjectRow($pdo, $r) : null);
+        }
+
+        if ($method === 'POST' && $idStr === null) {
+            $b = readJsonBody();
+            $images = is_array($b['images'] ?? null) ? $b['images'] : [];
+            $coverIdx = max(0, (int) ($b['coverIndex'] ?? 0));
+            $coverUrl = $images[$coverIdx] ?? ($images[0] ?? null);
+
+            $pdo->beginTransaction();
+            try {
+                $coverMediaId = resolveMediaId($pdo, $coverUrl ? (string) $coverUrl : null, $uid);
+                $ins = $pdo->prepare(
+                    'INSERT INTO projects (title_en, title_am, description_en, description_am, trade, location, '
+                    . 'area_sqm, year, status, is_featured, sort_order, cover_media_id, created_by, updated_by) '
+                    . 'VALUES (:ten, :tam, :den, :dam, :trade, :loc, :area, :yr, :st, :feat, :ord, :cov, :cby, :uby)'
+                );
+                $ins->execute([
+                    ':ten'   => trim((string) ($b['title']['en'] ?? '')),
+                    ':tam'   => trim((string) ($b['title']['am'] ?? '')),
+                    ':den'   => trim((string) ($b['description']['en'] ?? '')),
+                    ':dam'   => trim((string) ($b['description']['am'] ?? '')),
+                    ':trade' => trim((string) ($b['trade'] ?? 'gypsum')),
+                    ':loc'   => trim((string) ($b['location'] ?? 'Addis Ababa')),
+                    ':area'  => (float) ($b['areaSqm'] ?? 0),
+                    ':yr'    => is_numeric($b['year'] ?? null) ? (int) $b['year'] : 2026,
+                    ':st'    => ($b['status'] ?? 'draft') === 'published' ? 'published' : 'draft',
+                    ':feat'  => !empty($b['featured']) ? 1 : 0,
+                    ':ord'   => (int) ($b['galleryOrder'] ?? 0),
+                    ':cov'   => $coverMediaId,
+                    ':cby'   => $uid,
+                    ':uby'   => $uid,
+                ]);
+                $pid = (int) $pdo->lastInsertId();
+                $piIns = $pdo->prepare('INSERT IGNORE INTO project_images (project_id, media_id, sort_order) VALUES (:pid, :mid, :ord)');
+                foreach (array_values($images) as $idx => $imgUrl) {
+                    $mid = resolveMediaId($pdo, (string) $imgUrl, $uid);
+                    if ($mid !== null) {
+                        $piIns->execute([':pid' => $pid, ':mid' => $mid, ':ord' => $idx]);
+                    }
+                }
+                logActivity($pdo, $uid, 'create', 'projects', (string) $pid, 'Created project');
+                $pdo->commit();
+                $rowStmt = $pdo->prepare('SELECT * FROM projects WHERE id = :id LIMIT 1');
+                $rowStmt->execute([':id' => $pid]);
+                apiJson(mapProjectRow($pdo, $rowStmt->fetch()), 201);
+            } catch (Throwable $e) {
+                $pdo->rollBack();
+                apiError(500, 'Unable to save project.');
+            }
+        }
+
+        $id = parseNumericId((string) $idStr);
+
+        if ($method === 'PATCH') {
+            $b = readJsonBody();
+            $pdo->beginTransaction();
+            try {
+                $sets = ['updated_by = :uby'];
+                $params = [':uby' => $uid, ':id' => $id];
+                if (isset($b['title']['en'])) { $sets[] = 'title_en = :ten'; $params[':ten'] = trim((string) $b['title']['en']); }
+                if (isset($b['title']['am'])) { $sets[] = 'title_am = :tam'; $params[':tam'] = trim((string) $b['title']['am']); }
+                if (isset($b['description']['en'])) { $sets[] = 'description_en = :den'; $params[':den'] = trim((string) $b['description']['en']); }
+                if (isset($b['description']['am'])) { $sets[] = 'description_am = :dam'; $params[':dam'] = trim((string) $b['description']['am']); }
+                if (isset($b['trade'])) { $sets[] = 'trade = :trade'; $params[':trade'] = trim((string) $b['trade']); }
+                if (isset($b['location'])) { $sets[] = 'location = :loc'; $params[':loc'] = trim((string) $b['location']); }
+                if (isset($b['areaSqm'])) { $sets[] = 'area_sqm = :area'; $params[':area'] = (float) $b['areaSqm']; }
+                if (isset($b['year']) && is_numeric($b['year'])) { $sets[] = 'year = :yr'; $params[':yr'] = (int) $b['year']; }
+                if (isset($b['status'])) { $sets[] = 'status = :st'; $params[':st'] = $b['status'] === 'published' ? 'published' : 'draft'; }
+                if (array_key_exists('featured', $b)) { $sets[] = 'is_featured = :feat'; $params[':feat'] = !empty($b['featured']) ? 1 : 0; }
+                if (isset($b['galleryOrder'])) { $sets[] = 'sort_order = :ord'; $params[':ord'] = (int) $b['galleryOrder']; }
+
+                if (isset($b['images']) && is_array($b['images'])) {
+                    $delImgs = $pdo->prepare('DELETE FROM project_images WHERE project_id = :pid');
+                    $delImgs->execute([':pid' => $id]);
+                    $piIns = $pdo->prepare('INSERT IGNORE INTO project_images (project_id, media_id, sort_order) VALUES (:pid, :mid, :ord)');
+                    foreach (array_values($b['images']) as $idx => $imgUrl) {
+                        $mid = resolveMediaId($pdo, (string) $imgUrl, $uid);
+                        if ($mid !== null) {
+                            $piIns->execute([':pid' => $id, ':mid' => $mid, ':ord' => $idx]);
+                        }
+                    }
+                    $coverIdx = max(0, (int) ($b['coverIndex'] ?? 0));
+                    $coverUrl = $b['images'][$coverIdx] ?? ($b['images'][0] ?? null);
+                    $sets[] = 'cover_media_id = :cov';
+                    $params[':cov'] = resolveMediaId($pdo, $coverUrl ? (string) $coverUrl : null, $uid);
+                }
+
+                $stmt = $pdo->prepare('UPDATE projects SET ' . implode(', ', $sets) . ' WHERE id = :id');
+                $stmt->execute($params);
+                logActivity($pdo, $uid, 'update', 'projects', (string) $id, 'Updated project');
+                $pdo->commit();
+                $row = $pdo->prepare('SELECT * FROM projects WHERE id = :id LIMIT 1');
+                $row->execute([':id' => $id]);
+                apiJson(mapProjectRow($pdo, $row->fetch()));
+            } catch (Throwable $e) {
+                $pdo->rollBack();
+                apiError(500, 'Unable to update project.');
+            }
+        }
+
+        if ($method === 'DELETE' && $sub === null) {
+            $pdo->prepare('UPDATE projects SET deleted_at = NOW(), updated_by = :uby WHERE id = :id')->execute([':uby' => $uid, ':id' => $id]);
+            logActivity($pdo, $uid, 'delete', 'projects', (string) $id, 'Archived project');
+            apiJson(['ok' => true]);
+        }
+
+        if ($method === 'POST' && $sub === 'restore') {
+            $pdo->prepare('UPDATE projects SET deleted_at = NULL, updated_by = :uby WHERE id = :id')->execute([':uby' => $uid, ':id' => $id]);
+            logActivity($pdo, $uid, 'restore', 'projects', (string) $id, 'Restored project');
+            $row = $pdo->prepare('SELECT * FROM projects WHERE id = :id LIMIT 1');
+            $row->execute([':id' => $id]);
+            apiJson(mapProjectRow($pdo, $row->fetch()));
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Suppliers
+    // -------------------------------------------------------------------------
+    if ($root === 'suppliers') {
+        $mapSupplier = fn (array $r): array => [
+            'id'          => (string) $r['id'],
+            'name'        => ['en' => (string) $r['name_en'], 'am' => (string) ($r['name_am'] ?? $r['name_en'])],
+            'description' => ['en' => (string) ($r['description_en'] ?? ''), 'am' => (string) ($r['description_am'] ?? '')],
+            'category'    => (string) $r['category'],
+            'linkType'    => (string) $r['link_type'],
+            'phone'       => (string) $r['phone'],
+            'email'       => (string) ($r['email'] ?? ''),
+            'website'     => $r['website'] !== null ? (string) $r['website'] : null,
+            'address'     => ['en' => (string) ($r['address_en'] ?? ''), 'am' => (string) ($r['address_am'] ?? '')],
+            'since'       => (int) ($r['linked_since'] ?? 2024),
+            'featured'    => ((int) $r['is_featured']) === 1,
+            'logo'        => getMediaPathById($pdo, $r['logo_media_id'] !== null ? (int) $r['logo_media_id'] : null),
+            'status'      => (string) $r['status'],
+            'createdAt'   => toIsoDate((string) $r['created_at']) ?? gmdate('c'),
+            'updatedAt'   => toIsoDate((string) $r['updated_at']) ?? gmdate('c'),
+            'deletedAt'   => toIsoDate($r['deleted_at'] ?? null),
+        ];
+
+        if ($method === 'GET' && $idStr === null) {
+            $where = $includeDeleted ? '' : 'WHERE deleted_at IS NULL';
+            $rows = $pdo->query("SELECT * FROM suppliers {$where} ORDER BY is_featured DESC, name_en ASC")->fetchAll();
+            apiJson(array_map($mapSupplier, $rows));
+        }
+
+        if ($method === 'GET' && $idStr !== null && $sub === 'price-count') {
+            $id = parseNumericId($idStr);
+            $stmt = $pdo->prepare('SELECT COUNT(*) FROM material_prices WHERE supplier_id = :sid AND deleted_at IS NULL');
+            $stmt->execute([':sid' => $id]);
+            apiJson(['count' => (int) $stmt->fetchColumn()]);
+        }
+
+        if ($method === 'GET' && $idStr !== null && $sub === null) {
+            $id = parseNumericId($idStr);
+            $stmt = $pdo->prepare('SELECT * FROM suppliers WHERE id = :id LIMIT 1');
+            $stmt->execute([':id' => $id]);
+            $r = $stmt->fetch();
+            apiJson($r ? $mapSupplier($r) : null);
+        }
+
+        if ($method === 'POST' && $idStr === null) {
+            $b = readJsonBody();
+            $logoId = resolveMediaId($pdo, $b['logo'] ?? null, $uid);
+            $linkType = in_array($b['linkType'] ?? '', ['supplier', 'subcontractor', 'partner'], true) ? $b['linkType'] : 'supplier';
+            $ins = $pdo->prepare(
+                'INSERT INTO suppliers (name_en, name_am, description_en, description_am, category, link_type, '
+                . 'phone, email, website, address_en, address_am, linked_since, is_featured, logo_media_id, status, created_by, updated_by) '
+                . 'VALUES (:nen, :nam, :den, :dam, :cat, :lt, :ph, :em, :web, :aen, :aam, :since, :feat, :logo, :st, :cby, :uby)'
+            );
+            $ins->execute([
+                ':nen'   => trim((string) ($b['name']['en'] ?? '')),
+                ':nam'   => trim((string) ($b['name']['am'] ?? '')),
+                ':den'   => trim((string) ($b['description']['en'] ?? '')),
+                ':dam'   => trim((string) ($b['description']['am'] ?? '')),
+                ':cat'   => trim((string) ($b['category'] ?? 'cement')),
+                ':lt'    => $linkType,
+                ':ph'    => trim((string) ($b['phone'] ?? '')),
+                ':em'    => trim((string) ($b['email'] ?? '')),
+                ':web'   => !empty($b['website']) ? trim((string) $b['website']) : null,
+                ':aen'   => trim((string) ($b['address']['en'] ?? '')),
+                ':aam'   => trim((string) ($b['address']['am'] ?? '')),
+                ':since' => (int) ($b['since'] ?? 2024),
+                ':feat'  => !empty($b['featured']) ? 1 : 0,
+                ':logo'  => $logoId,
+                ':st'    => ($b['status'] ?? 'published') === 'draft' ? 'draft' : 'published',
+                ':cby'   => $uid,
+                ':uby'   => $uid,
+            ]);
+            $newId = (int) $pdo->lastInsertId();
+            logActivity($pdo, $uid, 'create', 'suppliers', (string) $newId, 'Created supplier');
+            $rowStmt = $pdo->prepare('SELECT * FROM suppliers WHERE id = :id LIMIT 1');
+            $rowStmt->execute([':id' => $newId]);
+            apiJson($mapSupplier($rowStmt->fetch()), 201);
+        }
+
+        $id = parseNumericId((string) $idStr);
+
+        if ($method === 'PATCH') {
+            $b = readJsonBody();
+            $sets = ['updated_by = :uby'];
+            $params = [':uby' => $uid, ':id' => $id];
+            if (isset($b['name']['en'])) { $sets[] = 'name_en = :nen'; $params[':nen'] = trim((string) $b['name']['en']); }
+            if (isset($b['name']['am'])) { $sets[] = 'name_am = :nam'; $params[':nam'] = trim((string) $b['name']['am']); }
+            if (isset($b['description']['en'])) { $sets[] = 'description_en = :den'; $params[':den'] = trim((string) $b['description']['en']); }
+            if (isset($b['description']['am'])) { $sets[] = 'description_am = :dam'; $params[':dam'] = trim((string) $b['description']['am']); }
+            if (isset($b['category'])) { $sets[] = 'category = :cat'; $params[':cat'] = trim((string) $b['category']); }
+            if (isset($b['linkType']) && in_array($b['linkType'], ['supplier', 'subcontractor', 'partner'], true)) { $sets[] = 'link_type = :lt'; $params[':lt'] = $b['linkType']; }
+            if (isset($b['phone'])) { $sets[] = 'phone = :ph'; $params[':ph'] = trim((string) $b['phone']); }
+            if (isset($b['email'])) { $sets[] = 'email = :em'; $params[':em'] = trim((string) $b['email']); }
+            if (array_key_exists('website', $b)) { $sets[] = 'website = :web'; $params[':web'] = $b['website'] ? trim((string) $b['website']) : null; }
+            if (isset($b['address']['en'])) { $sets[] = 'address_en = :aen'; $params[':aen'] = trim((string) $b['address']['en']); }
+            if (isset($b['address']['am'])) { $sets[] = 'address_am = :aam'; $params[':aam'] = trim((string) $b['address']['am']); }
+            if (isset($b['since'])) { $sets[] = 'linked_since = :since'; $params[':since'] = (int) $b['since']; }
+            if (array_key_exists('featured', $b)) { $sets[] = 'is_featured = :feat'; $params[':feat'] = !empty($b['featured']) ? 1 : 0; }
+            if (array_key_exists('logo', $b)) { $sets[] = 'logo_media_id = :logo'; $params[':logo'] = resolveMediaId($pdo, $b['logo'], $uid); }
+            if (isset($b['status'])) { $sets[] = 'status = :st'; $params[':st'] = $b['status'] === 'draft' ? 'draft' : 'published'; }
+
+            $pdo->prepare('UPDATE suppliers SET ' . implode(', ', $sets) . ' WHERE id = :id')->execute($params);
+            logActivity($pdo, $uid, 'update', 'suppliers', (string) $id, 'Updated supplier');
+            $row = $pdo->prepare('SELECT * FROM suppliers WHERE id = :id LIMIT 1');
+            $row->execute([':id' => $id]);
+            apiJson($mapSupplier($row->fetch()));
+        }
+
+        if ($method === 'DELETE' && $sub === null) {
+            requireRole($actor, 'owner');
+            $pdo->prepare('UPDATE suppliers SET deleted_at = NOW(), updated_by = :uby WHERE id = :id')->execute([':uby' => $uid, ':id' => $id]);
+            logActivity($pdo, $uid, 'delete', 'suppliers', (string) $id, 'Archived supplier');
+            apiJson(['ok' => true]);
+        }
+
+        if ($method === 'POST' && $sub === 'restore') {
+            $pdo->prepare('UPDATE suppliers SET deleted_at = NULL, updated_by = :uby WHERE id = :id')->execute([':uby' => $uid, ':id' => $id]);
+            logActivity($pdo, $uid, 'restore', 'suppliers', (string) $id, 'Restored supplier');
+            $row = $pdo->prepare('SELECT * FROM suppliers WHERE id = :id LIMIT 1');
+            $row->execute([':id' => $id]);
+            apiJson($mapSupplier($row->fetch()));
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Partners
+    // -------------------------------------------------------------------------
+    if ($root === 'partners') {
+        $mapPartner = fn (array $r): array => [
+            'id'          => (string) $r['id'],
+            'name'        => ['en' => (string) $r['name_en'], 'am' => (string) ($r['name_am'] ?? $r['name_en'])],
+            'description' => ['en' => (string) ($r['description_en'] ?? ''), 'am' => (string) ($r['description_am'] ?? '')],
+            'specialty'   => (string) $r['category'],
+            'linkType'    => (string) $r['link_type'],
+            'phone'       => (string) $r['phone'],
+            'email'       => (string) ($r['email'] ?? ''),
+            'website'     => $r['website'] !== null ? (string) $r['website'] : null,
+            'address'     => ['en' => (string) ($r['address_en'] ?? ''), 'am' => (string) ($r['address_am'] ?? '')],
+            'since'       => (int) ($r['linked_since'] ?? 2024),
+            'featured'    => ((int) $r['is_featured']) === 1,
+            'logo'        => getMediaPathById($pdo, $r['logo_media_id'] !== null ? (int) $r['logo_media_id'] : null),
+            'status'      => (string) $r['status'],
+            'createdAt'   => toIsoDate((string) $r['created_at']) ?? gmdate('c'),
+            'updatedAt'   => toIsoDate((string) $r['updated_at']) ?? gmdate('c'),
+            'deletedAt'   => toIsoDate($r['deleted_at'] ?? null),
+        ];
+
+        if ($method === 'GET' && $idStr === null) {
+            $where = $includeDeleted ? '' : 'WHERE deleted_at IS NULL';
+            $rows = $pdo->query("SELECT * FROM partners {$where} ORDER BY is_featured DESC, name_en ASC")->fetchAll();
+            apiJson(array_map($mapPartner, $rows));
+        }
+
+        if ($method === 'GET' && $idStr !== null && $sub === null) {
+            $id = parseNumericId($idStr);
+            $stmt = $pdo->prepare('SELECT * FROM partners WHERE id = :id LIMIT 1');
+            $stmt->execute([':id' => $id]);
+            $r = $stmt->fetch();
+            apiJson($r ? $mapPartner($r) : null);
+        }
+
+        if ($method === 'POST' && $idStr === null) {
+            $b = readJsonBody();
+            $logoId = resolveMediaId($pdo, $b['logo'] ?? null, $uid);
+            $linkType = in_array($b['linkType'] ?? '', ['partner', 'subcontractor', 'consultant'], true) ? $b['linkType'] : 'partner';
+            $ins = $pdo->prepare(
+                'INSERT INTO partners (name_en, name_am, description_en, description_am, category, link_type, '
+                . 'phone, email, website, address_en, address_am, linked_since, is_featured, logo_media_id, status, created_by, updated_by) '
+                . 'VALUES (:nen, :nam, :den, :dam, :cat, :lt, :ph, :em, :web, :aen, :aam, :since, :feat, :logo, :st, :cby, :uby)'
+            );
+            $ins->execute([
+                ':nen'   => trim((string) ($b['name']['en'] ?? '')),
+                ':nam'   => trim((string) ($b['name']['am'] ?? '')),
+                ':den'   => trim((string) ($b['description']['en'] ?? '')),
+                ':dam'   => trim((string) ($b['description']['am'] ?? '')),
+                ':cat'   => trim((string) ($b['specialty'] ?? 'Engineering')),
+                ':lt'    => $linkType,
+                ':ph'    => trim((string) ($b['phone'] ?? '')),
+                ':em'    => trim((string) ($b['email'] ?? '')),
+                ':web'   => !empty($b['website']) ? trim((string) $b['website']) : null,
+                ':aen'   => trim((string) ($b['address']['en'] ?? '')),
+                ':aam'   => trim((string) ($b['address']['am'] ?? '')),
+                ':since' => (int) ($b['since'] ?? 2024),
+                ':feat'  => !empty($b['featured']) ? 1 : 0,
+                ':logo'  => $logoId,
+                ':st'    => ($b['status'] ?? 'published') === 'draft' ? 'draft' : 'published',
+                ':cby'   => $uid,
+                ':uby'   => $uid,
+            ]);
+            $newId = (int) $pdo->lastInsertId();
+            logActivity($pdo, $uid, 'create', 'partners', (string) $newId, 'Created partner');
+            $rowStmt = $pdo->prepare('SELECT * FROM partners WHERE id = :id LIMIT 1');
+            $rowStmt->execute([':id' => $newId]);
+            apiJson($mapPartner($rowStmt->fetch()), 201);
+        }
+
+        $id = parseNumericId((string) $idStr);
+
+        if ($method === 'PATCH') {
+            $b = readJsonBody();
+            $sets = ['updated_by = :uby'];
+            $params = [':uby' => $uid, ':id' => $id];
+            if (isset($b['name']['en'])) { $sets[] = 'name_en = :nen'; $params[':nen'] = trim((string) $b['name']['en']); }
+            if (isset($b['name']['am'])) { $sets[] = 'name_am = :nam'; $params[':nam'] = trim((string) $b['name']['am']); }
+            if (isset($b['description']['en'])) { $sets[] = 'description_en = :den'; $params[':den'] = trim((string) $b['description']['en']); }
+            if (isset($b['description']['am'])) { $sets[] = 'description_am = :dam'; $params[':dam'] = trim((string) $b['description']['am']); }
+            if (isset($b['specialty'])) { $sets[] = 'category = :cat'; $params[':cat'] = trim((string) $b['specialty']); }
+            if (isset($b['linkType']) && in_array($b['linkType'], ['partner', 'subcontractor', 'consultant'], true)) { $sets[] = 'link_type = :lt'; $params[':lt'] = $b['linkType']; }
+            if (isset($b['phone'])) { $sets[] = 'phone = :ph'; $params[':ph'] = trim((string) $b['phone']); }
+            if (isset($b['email'])) { $sets[] = 'email = :em'; $params[':em'] = trim((string) $b['email']); }
+            if (array_key_exists('website', $b)) { $sets[] = 'website = :web'; $params[':web'] = $b['website'] ? trim((string) $b['website']) : null; }
+            if (isset($b['address']['en'])) { $sets[] = 'address_en = :aen'; $params[':aen'] = trim((string) $b['address']['en']); }
+            if (isset($b['address']['am'])) { $sets[] = 'address_am = :aam'; $params[':aam'] = trim((string) $b['address']['am']); }
+            if (isset($b['since'])) { $sets[] = 'linked_since = :since'; $params[':since'] = (int) $b['since']; }
+            if (array_key_exists('featured', $b)) { $sets[] = 'is_featured = :feat'; $params[':feat'] = !empty($b['featured']) ? 1 : 0; }
+            if (array_key_exists('logo', $b)) { $sets[] = 'logo_media_id = :logo'; $params[':logo'] = resolveMediaId($pdo, $b['logo'], $uid); }
+            if (isset($b['status'])) { $sets[] = 'status = :st'; $params[':st'] = $b['status'] === 'draft' ? 'draft' : 'published'; }
+
+            $pdo->prepare('UPDATE partners SET ' . implode(', ', $sets) . ' WHERE id = :id')->execute($params);
+            logActivity($pdo, $uid, 'update', 'partners', (string) $id, 'Updated partner');
+            $row = $pdo->prepare('SELECT * FROM partners WHERE id = :id LIMIT 1');
+            $row->execute([':id' => $id]);
+            apiJson($mapPartner($row->fetch()));
+        }
+
+        if ($method === 'DELETE' && $sub === null) {
+            $pdo->prepare('UPDATE partners SET deleted_at = NOW(), updated_by = :uby WHERE id = :id')->execute([':uby' => $uid, ':id' => $id]);
+            logActivity($pdo, $uid, 'delete', 'partners', (string) $id, 'Archived partner');
+            apiJson(['ok' => true]);
+        }
+
+        if ($method === 'POST' && $sub === 'restore') {
+            $pdo->prepare('UPDATE partners SET deleted_at = NULL, updated_by = :uby WHERE id = :id')->execute([':uby' => $uid, ':id' => $id]);
+            logActivity($pdo, $uid, 'restore', 'partners', (string) $id, 'Restored partner');
+            $row = $pdo->prepare('SELECT * FROM partners WHERE id = :id LIMIT 1');
+            $row->execute([':id' => $id]);
+            apiJson($mapPartner($row->fetch()));
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Material Categories
+    // -------------------------------------------------------------------------
+    if ($root === 'material-categories') {
+        $mapCat = static fn (array $r): array => [
+            'id'        => (string) $r['id'],
+            'slug'      => (string) $r['slug'],
+            'name'      => ['en' => (string) $r['name_en'], 'am' => (string) ($r['name_am'] ?? $r['name_en'])],
+            'icon'      => (string) $r['icon'],
+            'sortOrder' => (int) $r['sort_order'],
+            'createdAt' => toIsoDate((string) $r['created_at']) ?? gmdate('c'),
+            'updatedAt' => toIsoDate((string) $r['updated_at']) ?? gmdate('c'),
+            'deletedAt' => toIsoDate($r['deleted_at'] ?? null),
+        ];
+
+        if ($method === 'GET') {
+            $rows = $pdo->query('SELECT * FROM material_categories WHERE deleted_at IS NULL ORDER BY sort_order ASC, id ASC')->fetchAll();
+            apiJson(array_map($mapCat, $rows));
+        }
+
+        if ($method === 'POST' && $idStr === 'reorder') {
+            $b = readJsonBody();
+            $orderedIds = is_array($b['orderedIds'] ?? null) ? $b['orderedIds'] : [];
+            $stmt = $pdo->prepare('UPDATE material_categories SET sort_order = :ord, updated_by = :uby WHERE id = :id');
+            foreach (array_values($orderedIds) as $idx => $cid) {
+                if (ctype_digit((string) $cid)) {
+                    $stmt->execute([':ord' => $idx + 1, ':uby' => $uid, ':id' => (int) $cid]);
+                }
+            }
+            $rows = $pdo->query('SELECT * FROM material_categories WHERE deleted_at IS NULL ORDER BY sort_order ASC, id ASC')->fetchAll();
+            apiJson(array_map($mapCat, $rows));
+        }
+
+        if ($method === 'POST' && $idStr === null) {
+            $b = readJsonBody();
+            $ins = $pdo->prepare(
+                'INSERT INTO material_categories (slug, name_en, name_am, icon, sort_order, created_by, updated_by) '
+                . 'VALUES (:slug, :nen, :nam, :icon, :ord, :cby, :uby)'
+            );
+            $ins->execute([
+                ':slug' => trim((string) ($b['slug'] ?? '')),
+                ':nen'  => trim((string) ($b['name']['en'] ?? '')),
+                ':nam'  => trim((string) ($b['name']['am'] ?? '')),
+                ':icon' => trim((string) ($b['icon'] ?? 'Boxes')),
+                ':ord'  => (int) ($b['sortOrder'] ?? 0),
+                ':cby'  => $uid,
+                ':uby'  => $uid,
+            ]);
+            $newId = (int) $pdo->lastInsertId();
+            $rowStmt = $pdo->prepare('SELECT * FROM material_categories WHERE id = :id LIMIT 1');
+            $rowStmt->execute([':id' => $newId]);
+            apiJson($mapCat($rowStmt->fetch()), 201);
+        }
+
+        if ($method === 'PATCH' && $idStr !== null) {
+            $id = parseNumericId($idStr);
+            $b = readJsonBody();
+            $sets = ['updated_by = :uby'];
+            $params = [':uby' => $uid, ':id' => $id];
+            if (isset($b['slug'])) { $sets[] = 'slug = :slug'; $params[':slug'] = trim((string) $b['slug']); }
+            if (isset($b['name']['en'])) { $sets[] = 'name_en = :nen'; $params[':nen'] = trim((string) $b['name']['en']); }
+            if (isset($b['name']['am'])) { $sets[] = 'name_am = :nam'; $params[':nam'] = trim((string) $b['name']['am']); }
+            if (isset($b['icon'])) { $sets[] = 'icon = :icon'; $params[':icon'] = trim((string) $b['icon']); }
+            if (isset($b['sortOrder'])) { $sets[] = 'sort_order = :ord'; $params[':ord'] = (int) $b['sortOrder']; }
+            $pdo->prepare('UPDATE material_categories SET ' . implode(', ', $sets) . ' WHERE id = :id')->execute($params);
+            $row = $pdo->prepare('SELECT * FROM material_categories WHERE id = :id LIMIT 1');
+            $row->execute([':id' => $id]);
+            apiJson($mapCat($row->fetch()));
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Materials
+    // -------------------------------------------------------------------------
+    if ($root === 'materials') {
+        $mapMat = fn (array $r): array => [
+            'id'            => (string) $r['id'],
+            'categoryId'    => (string) $r['category_id'],
+            'name'          => ['en' => (string) $r['name_en'], 'am' => (string) ($r['name_am'] ?? $r['name_en'])],
+            'brand'         => (string) $r['brand'],
+            'spec'          => ['en' => (string) $r['spec_en'], 'am' => (string) ($r['spec_am'] ?? $r['spec_en'])],
+            'unit'          => ['en' => (string) $r['unit_en'], 'am' => (string) ($r['unit_am'] ?? $r['unit_en'])],
+            'description'   => ['en' => (string) ($r['description_en'] ?? ''), 'am' => (string) ($r['description_am'] ?? '')],
+            'image'         => getMediaPathById($pdo, $r['image_media_id'] !== null ? (int) $r['image_media_id'] : null),
+            'imageInitials' => (string) $r['image_initials'],
+            'status'        => (string) $r['status'],
+            'createdAt'     => toIsoDate((string) $r['created_at']) ?? gmdate('c'),
+            'updatedAt'     => toIsoDate((string) $r['updated_at']) ?? gmdate('c'),
+            'deletedAt'     => toIsoDate($r['deleted_at'] ?? null),
+        ];
+
+        if ($method === 'GET' && $idStr === null) {
+            $where = $includeDeleted ? '' : 'WHERE deleted_at IS NULL';
+            $rows = $pdo->query("SELECT * FROM materials {$where} ORDER BY id ASC")->fetchAll();
+            apiJson(array_map($mapMat, $rows));
+        }
+
+        if ($method === 'GET' && $idStr !== null && $sub === null) {
+            $id = parseNumericId($idStr);
+            $stmt = $pdo->prepare('SELECT * FROM materials WHERE id = :id LIMIT 1');
+            $stmt->execute([':id' => $id]);
+            $r = $stmt->fetch();
+            apiJson($r ? $mapMat($r) : null);
+        }
+
+        if ($method === 'POST' && $idStr === null) {
+            $b = readJsonBody();
+            $catId = parseNumericId((string) ($b['categoryId'] ?? '1'));
+            $imgId = resolveMediaId($pdo, $b['image'] ?? null, $uid);
+            $ins = $pdo->prepare(
+                'INSERT INTO materials (category_id, name_en, name_am, brand, spec_en, spec_am, unit_en, unit_am, '
+                . 'description_en, description_am, image_initials, image_media_id, status, created_by, updated_by) '
+                . 'VALUES (:cid, :nen, :nam, :brand, :sen, :sam, :uen, :uam, :den, :dam, :init, :img, :st, :cby, :uby)'
+            );
+            $ins->execute([
+                ':cid'   => $catId,
+                ':nen'   => trim((string) ($b['name']['en'] ?? '')),
+                ':nam'   => trim((string) ($b['name']['am'] ?? '')),
+                ':brand' => trim((string) ($b['brand'] ?? '')),
+                ':sen'   => trim((string) ($b['spec']['en'] ?? '')),
+                ':sam'   => trim((string) ($b['spec']['am'] ?? '')),
+                ':uen'   => trim((string) ($b['unit']['en'] ?? '')),
+                ':uam'   => trim((string) ($b['unit']['am'] ?? '')),
+                ':den'   => trim((string) ($b['description']['en'] ?? '')),
+                ':dam'   => trim((string) ($b['description']['am'] ?? '')),
+                ':init'  => strtoupper(substr(trim((string) ($b['imageInitials'] ?? 'MT')), 0, 4)),
+                ':img'   => $imgId,
+                ':st'    => ($b['status'] ?? 'published') === 'draft' ? 'draft' : 'published',
+                ':cby'   => $uid,
+                ':uby'   => $uid,
+            ]);
+            $newId = (int) $pdo->lastInsertId();
+            logActivity($pdo, $uid, 'create', 'materials', (string) $newId, 'Created material');
+            $rowStmt = $pdo->prepare('SELECT * FROM materials WHERE id = :id LIMIT 1');
+            $rowStmt->execute([':id' => $newId]);
+            apiJson($mapMat($rowStmt->fetch()), 201);
+        }
+
+        $id = parseNumericId((string) $idStr);
+
+        if ($method === 'PATCH') {
+            $b = readJsonBody();
+            $sets = ['updated_by = :uby'];
+            $params = [':uby' => $uid, ':id' => $id];
+            if (isset($b['categoryId'])) { $sets[] = 'category_id = :cid'; $params[':cid'] = parseNumericId((string) $b['categoryId']); }
+            if (isset($b['name']['en'])) { $sets[] = 'name_en = :nen'; $params[':nen'] = trim((string) $b['name']['en']); }
+            if (isset($b['name']['am'])) { $sets[] = 'name_am = :nam'; $params[':nam'] = trim((string) $b['name']['am']); }
+            if (isset($b['brand'])) { $sets[] = 'brand = :brand'; $params[':brand'] = trim((string) $b['brand']); }
+            if (isset($b['spec']['en'])) { $sets[] = 'spec_en = :sen'; $params[':sen'] = trim((string) $b['spec']['en']); }
+            if (isset($b['spec']['am'])) { $sets[] = 'spec_am = :sam'; $params[':sam'] = trim((string) $b['spec']['am']); }
+            if (isset($b['unit']['en'])) { $sets[] = 'unit_en = :uen'; $params[':uen'] = trim((string) $b['unit']['en']); }
+            if (isset($b['unit']['am'])) { $sets[] = 'unit_am = :uam'; $params[':uam'] = trim((string) $b['unit']['am']); }
+            if (isset($b['description']['en'])) { $sets[] = 'description_en = :den'; $params[':den'] = trim((string) $b['description']['en']); }
+            if (isset($b['description']['am'])) { $sets[] = 'description_am = :dam'; $params[':dam'] = trim((string) $b['description']['am']); }
+            if (isset($b['imageInitials'])) { $sets[] = 'image_initials = :init'; $params[':init'] = strtoupper(substr(trim((string) $b['imageInitials']), 0, 4)); }
+            if (array_key_exists('image', $b)) { $sets[] = 'image_media_id = :img'; $params[':img'] = resolveMediaId($pdo, $b['image'], $uid); }
+            if (isset($b['status'])) { $sets[] = 'status = :st'; $params[':st'] = $b['status'] === 'draft' ? 'draft' : 'published'; }
+
+            $pdo->prepare('UPDATE materials SET ' . implode(', ', $sets) . ' WHERE id = :id')->execute($params);
+            logActivity($pdo, $uid, 'update', 'materials', (string) $id, 'Updated material');
+            $row = $pdo->prepare('SELECT * FROM materials WHERE id = :id LIMIT 1');
+            $row->execute([':id' => $id]);
+            apiJson($mapMat($row->fetch()));
+        }
+
+        if ($method === 'DELETE' && $sub === null) {
+            $pdo->prepare('UPDATE materials SET deleted_at = NOW(), updated_by = :uby WHERE id = :id')->execute([':uby' => $uid, ':id' => $id]);
+            logActivity($pdo, $uid, 'delete', 'materials', (string) $id, 'Archived material');
+            apiJson(['ok' => true]);
+        }
+
+        if ($method === 'POST' && $sub === 'restore') {
+            $pdo->prepare('UPDATE materials SET deleted_at = NULL, updated_by = :uby WHERE id = :id')->execute([':uby' => $uid, ':id' => $id]);
+            logActivity($pdo, $uid, 'restore', 'materials', (string) $id, 'Restored material');
+            $row = $pdo->prepare('SELECT * FROM materials WHERE id = :id LIMIT 1');
+            $row->execute([':id' => $id]);
+            apiJson($mapMat($row->fetch()));
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Prices & Price History (Transactional price_history recording)
+    // -------------------------------------------------------------------------
+    if ($root === 'prices') {
+        $mapPrice = static fn (array $r): array => [
+            'id'         => (string) $r['id'],
+            'materialId' => (string) $r['material_id'],
+            'supplierId' => (string) $r['supplier_id'],
+            'priceETB'   => (float) $r['price_etb'],
+            'inStock'    => ((int) $r['in_stock']) === 1,
+            'minOrder'   => (int) $r['min_order'],
+            'createdAt'  => toIsoDate((string) $r['created_at']) ?? gmdate('c'),
+            'updatedAt'  => toIsoDate((string) $r['price_updated_at']) ?? gmdate('c'),
+            'deletedAt'  => toIsoDate($r['deleted_at'] ?? null),
+        ];
+
+        if ($method === 'GET' && $idStr === null) {
+            $supplierFilter = isset($_GET['supplierId']) && ctype_digit((string) $_GET['supplierId'])
+                ? (int) $_GET['supplierId']
+                : null;
+            if ($supplierFilter !== null) {
+                $stmt = $pdo->prepare('SELECT * FROM material_prices WHERE deleted_at IS NULL AND supplier_id = :sid ORDER BY id ASC');
+                $stmt->execute([':sid' => $supplierFilter]);
+                apiJson(array_map($mapPrice, $stmt->fetchAll()));
+            }
+            $rows = $pdo->query('SELECT * FROM material_prices WHERE deleted_at IS NULL ORDER BY id ASC')->fetchAll();
+            apiJson(array_map($mapPrice, $rows));
+        }
+
+        if ($method === 'GET' && $idStr === 'history') {
+            $where = ['1=1'];
+            $params = [];
+            if (isset($_GET['materialId']) && ctype_digit((string) $_GET['materialId'])) {
+                $where[] = 'ph.material_id = :mid';
+                $params[':mid'] = (int) $_GET['materialId'];
+            }
+            if (isset($_GET['supplierId']) && ctype_digit((string) $_GET['supplierId'])) {
+                $where[] = 'ph.supplier_id = :sid';
+                $params[':sid'] = (int) $_GET['supplierId'];
+            }
+            $stmt = $pdo->prepare(
+                'SELECT ph.*, COALESCE(u.name, "Admin") AS changed_by_name '
+                . 'FROM price_history ph LEFT JOIN users u ON u.id = ph.changed_by '
+                . 'WHERE ' . implode(' AND ', $where) . ' ORDER BY ph.changed_at DESC LIMIT 300'
+            );
+            $stmt->execute($params);
+            apiJson(array_map(static fn (array $h): array => [
+                'id'            => (string) $h['id'],
+                'materialId'    => (string) $h['material_id'],
+                'supplierId'    => (string) $h['supplier_id'],
+                'oldPriceETB'   => $h['old_price'] !== null ? (float) $h['old_price'] : null,
+                'newPriceETB'   => (float) $h['new_price'],
+                'changedById'   => $h['changed_by'] !== null ? (string) $h['changed_by'] : '0',
+                'changedByName' => (string) $h['changed_by_name'],
+                'changedAt'     => toIsoDate((string) $h['changed_at']) ?? gmdate('c'),
+                'source'        => $h['source'] === 'import' ? 'csv_import' : 'manual',
+            ], $stmt->fetchAll()));
+        }
+
+        if ($method === 'GET' && $idStr === 'stale') {
+            $days = isset($_GET['days']) && ctype_digit((string) $_GET['days']) ? max(1, (int) $_GET['days']) : 14;
+            $stmt = $pdo->prepare(
+                'SELECT mp.*, TIMESTAMPDIFF(DAY, mp.price_updated_at, NOW()) AS age_days, '
+                . 'm.id AS m_id, m.category_id AS m_cat, m.name_en AS m_nen, m.name_am AS m_nam, m.brand AS m_brand, '
+                . 'm.spec_en AS m_sen, m.spec_am AS m_sam, m.unit_en AS m_uen, m.unit_am AS m_uam, m.image_initials AS m_init, m.status AS m_st, '
+                . 's.id AS s_id, s.name_en AS s_nen, s.name_am AS s_nam, s.category AS s_cat, s.link_type AS s_lt, s.phone AS s_ph, s.status AS s_st '
+                . 'FROM material_prices mp '
+                . 'INNER JOIN materials m ON m.id = mp.material_id '
+                . 'INNER JOIN suppliers s ON s.id = mp.supplier_id '
+                . 'WHERE mp.deleted_at IS NULL AND m.deleted_at IS NULL AND s.deleted_at IS NULL '
+                . 'AND mp.price_updated_at < (NOW() - INTERVAL :days DAY) '
+                . 'ORDER BY mp.price_updated_at ASC'
+            );
+            $stmt->bindValue(':days', $days, PDO::PARAM_INT);
+            $stmt->execute();
+            $out = [];
+            foreach ($stmt->fetchAll() as $r) {
+                $out[] = [
+                    'price' => $mapPrice($r),
+                    'material' => [
+                        'id'            => (string) $r['m_id'],
+                        'categoryId'    => (string) $r['m_cat'],
+                        'name'          => ['en' => (string) $r['m_nen'], 'am' => (string) ($r['m_nam'] ?? $r['m_nen'])],
+                        'brand'         => (string) $r['m_brand'],
+                        'spec'          => ['en' => (string) $r['m_sen'], 'am' => (string) ($r['m_sam'] ?? $r['m_sen'])],
+                        'unit'          => ['en' => (string) $r['m_uen'], 'am' => (string) ($r['m_uam'] ?? $r['m_uen'])],
+                        'description'   => ['en' => '', 'am' => ''],
+                        'imageInitials' => (string) $r['m_init'],
+                        'status'        => (string) $r['m_st'],
+                        'createdAt'     => gmdate('c'),
+                        'updatedAt'     => gmdate('c'),
+                        'deletedAt'     => null,
+                    ],
+                    'supplier' => [
+                        'id'          => (string) $r['s_id'],
+                        'name'        => ['en' => (string) $r['s_nen'], 'am' => (string) ($r['s_nam'] ?? $r['s_nen'])],
+                        'description' => ['en' => '', 'am' => ''],
+                        'category'    => (string) $r['s_cat'],
+                        'linkType'    => (string) $r['s_lt'],
+                        'phone'       => (string) $r['s_ph'],
+                        'email'       => '',
+                        'address'     => ['en' => '', 'am' => ''],
+                        'since'       => 2024,
+                        'featured'    => false,
+                        'status'      => (string) $r['s_st'],
+                        'createdAt'   => gmdate('c'),
+                        'updatedAt'   => gmdate('c'),
+                        'deletedAt'   => null,
+                    ],
+                    'ageDays' => (int) $r['age_days'],
+                ];
+            }
+            apiJson($out);
+        }
+
+        if ($method === 'PUT' && $idStr === null) {
+            $b = readJsonBody();
+            $matId = parseNumericId((string) ($b['materialId'] ?? ''));
+            $supId = parseNumericId((string) ($b['supplierId'] ?? ''));
+            $price = isset($b['priceETB']) && is_numeric($b['priceETB']) ? (float) $b['priceETB'] : -1;
+            $inStock = !empty($b['inStock']) ? 1 : 0;
+            $minOrder = max(1, (int) ($b['minOrder'] ?? 1));
+            if ($price < 0) {
+                apiError(400, 'Price must be zero or positive.');
+            }
+
+            $pdo->beginTransaction();
+            try {
+                $cur = $pdo->prepare(
+                    'SELECT id, price_etb FROM material_prices WHERE material_id = :mid AND supplier_id = :sid LIMIT 1 FOR UPDATE'
+                );
+                $cur->execute([':mid' => $matId, ':sid' => $supId]);
+                $existing = $cur->fetch();
+                $oldPrice = $existing ? (float) $existing['price_etb'] : null;
+
+                if ($existing) {
+                    $upd = $pdo->prepare(
+                        'UPDATE material_prices SET price_etb = :p, in_stock = :stk, min_order = :mo, '
+                        . 'price_updated_at = NOW(), deleted_at = NULL, updated_by = :uby WHERE id = :id'
+                    );
+                    $upd->execute([':p' => $price, ':stk' => $inStock, ':mo' => $minOrder, ':uby' => $uid, ':id' => (int) $existing['id']]);
+                    $priceRowId = (int) $existing['id'];
+                } else {
+                    $ins = $pdo->prepare(
+                        'INSERT INTO material_prices (material_id, supplier_id, price_etb, in_stock, min_order, price_updated_at, created_by, updated_by) '
+                        . 'VALUES (:mid, :sid, :p, :stk, :mo, NOW(), :cby, :uby)'
+                    );
+                    $ins->execute([':mid' => $matId, ':sid' => $supId, ':p' => $price, ':stk' => $inStock, ':mo' => $minOrder, ':cby' => $uid, ':uby' => $uid]);
+                    $priceRowId = (int) $pdo->lastInsertId();
+                }
+
+                if ($oldPrice === null || abs($oldPrice - $price) > 0.001) {
+                    $hist = $pdo->prepare(
+                        'INSERT INTO price_history (material_id, supplier_id, old_price, new_price, changed_by, source) '
+                        . 'VALUES (:mid, :sid, :oldp, :newp, :uid, "manual")'
+                    );
+                    $hist->execute([':mid' => $matId, ':sid' => $supId, ':oldp' => $oldPrice, ':newp' => $price, ':uid' => $uid]);
+                }
+
+                logActivity($pdo, $uid, 'update', 'prices', (string) $priceRowId, "Updated price for material #{$matId}");
+                $pdo->commit();
+                $rowStmt = $pdo->prepare('SELECT * FROM material_prices WHERE id = :id LIMIT 1');
+                $rowStmt->execute([':id' => $priceRowId]);
+                apiJson($mapPrice($rowStmt->fetch()));
+            } catch (Throwable $e) {
+                $pdo->rollBack();
+                apiError(500, 'Unable to update price.');
+            }
+        }
+
+        if ($method === 'POST' && $idStr === 'import-apply') {
+            $b = readJsonBody();
+            $supId = parseNumericId((string) ($b['supplierId'] ?? ''));
+            $rows = is_array($b['rows'] ?? null) ? $b['rows'] : [];
+            $updatedCount = 0;
+            $createdCount = 0;
+            $skippedCount = 0;
+
+            $pdo->beginTransaction();
+            try {
+                foreach ($rows as $row) {
+                    if (($row['matchStatus'] ?? '') !== 'matched' || empty($row['materialId']) || !is_numeric($row['newPriceETB'] ?? null)) {
+                        $skippedCount++;
+                        continue;
+                    }
+                    $matId = parseNumericId((string) $row['materialId']);
+                    $newPrice = max(0.0, (float) $row['newPriceETB']);
+                    $inStock = !empty($row['inStock']) ? 1 : 0;
+                    $minOrder = max(1, (int) ($row['minOrder'] ?? 1));
+
+                    $cur = $pdo->prepare(
+                        'SELECT id, price_etb FROM material_prices WHERE material_id = :mid AND supplier_id = :sid LIMIT 1 FOR UPDATE'
+                    );
+                    $cur->execute([':mid' => $matId, ':sid' => $supId]);
+                    $existing = $cur->fetch();
+                    $oldPrice = $existing ? (float) $existing['price_etb'] : null;
+
+                    if ($existing) {
+                        $pdo->prepare(
+                            'UPDATE material_prices SET price_etb = :p, in_stock = :stk, min_order = :mo, price_updated_at = NOW(), updated_by = :uby WHERE id = :id'
+                        )->execute([':p' => $newPrice, ':stk' => $inStock, ':mo' => $minOrder, ':uby' => $uid, ':id' => (int) $existing['id']]);
+                        $updatedCount++;
+                    } else {
+                        $pdo->prepare(
+                            'INSERT INTO material_prices (material_id, supplier_id, price_etb, in_stock, min_order, price_updated_at, created_by, updated_by) '
+                            . 'VALUES (:mid, :sid, :p, :stk, :mo, NOW(), :cby, :uby)'
+                        )->execute([':mid' => $matId, ':sid' => $supId, ':p' => $newPrice, ':stk' => $inStock, ':mo' => $minOrder, ':cby' => $uid, ':uby' => $uid]);
+                        $createdCount++;
+                    }
+
+                    $pdo->prepare(
+                        'INSERT INTO price_history (material_id, supplier_id, old_price, new_price, changed_by, source) '
+                        . 'VALUES (:mid, :sid, :oldp, :newp, :uid, "import")'
+                    )->execute([':mid' => $matId, ':sid' => $supId, ':oldp' => $oldPrice, ':newp' => $newPrice, ':uid' => $uid]);
+                }
+
+                $pdo->prepare(
+                    'INSERT INTO price_imports (supplier_id, filename, rows_total, rows_applied, rows_rejected, imported_by) '
+                    . 'VALUES (:sid, :fn, :tot, :app, :rej, :uid)'
+                )->execute([
+                    ':sid' => $supId,
+                    ':fn'  => 'admin-csv-import.csv',
+                    ':tot' => count($rows),
+                    ':app' => $updatedCount + $createdCount,
+                    ':rej' => $skippedCount,
+                    ':uid' => $uid,
+                ]);
+
+                logActivity($pdo, $uid, 'import', 'prices', (string) $supId, "CSV import applied ({$updatedCount} updated, {$createdCount} created)");
+                $pdo->commit();
+                apiJson([
+                    'updatedCount' => $updatedCount,
+                    'createdCount' => $createdCount,
+                    'skippedCount' => $skippedCount,
+                ]);
+            } catch (Throwable $e) {
+                $pdo->rollBack();
+                apiError(500, 'Unable to apply CSV price import.');
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Properties
+    // -------------------------------------------------------------------------
+    if ($root === 'properties') {
+        if ($method === 'GET' && $idStr === null) {
+            $where = $includeDeleted ? '' : 'WHERE deleted_at IS NULL';
+            $rows = $pdo->query("SELECT * FROM properties {$where} ORDER BY is_featured DESC, listed_at DESC")->fetchAll();
+            apiJson(array_map(fn (array $r): array => mapPropertyRow($pdo, $r), $rows));
+        }
+
+        if ($method === 'GET' && $idStr !== null && $sub === null) {
+            $id = parseNumericId($idStr);
+            $stmt = $pdo->prepare('SELECT * FROM properties WHERE id = :id LIMIT 1');
+            $stmt->execute([':id' => $id]);
+            $r = $stmt->fetch();
+            apiJson($r ? mapPropertyRow($pdo, $r) : null);
+        }
+
+        if ($method === 'POST' && $idStr === null) {
+            $b = readJsonBody();
+            $pdo->beginTransaction();
+            try {
+                $ins = $pdo->prepare(
+                    'INSERT INTO properties (title_en, title_am, type, status, price_etb, price_negotiable, area, city, '
+                    . 'address_en, address_am, bedrooms, bathrooms, area_sqm, plot_sqm, floors, parking, year_built, '
+                    . 'finish_level, finished_by_mhf, description_en, description_am, is_featured, created_by, updated_by) '
+                    . 'VALUES (:ten, :tam, :type, :st, :price, :neg, :area, :city, :aen, :aam, :bed, :bath, :asqm, :psqm, '
+                    . ':fl, :park, :yb, :fin, :mhf, :den, :dam, :feat, :cby, :uby)'
+                );
+                $ins->execute([
+                    ':ten'   => trim((string) ($b['title']['en'] ?? '')),
+                    ':tam'   => trim((string) ($b['title']['am'] ?? '')),
+                    ':type'  => in_array($b['type'] ?? '', ['villa', 'apartment', 'condominium', 'townhouse', 'land', 'commercial'], true) ? $b['type'] : 'villa',
+                    ':st'    => in_array($b['status'] ?? '', ['available', 'reserved', 'sold'], true) ? $b['status'] : 'available',
+                    ':price' => max(0.0, (float) ($b['priceETB'] ?? 0)),
+                    ':neg'   => !empty($b['priceNegotiable']) ? 1 : 0,
+                    ':area'  => trim((string) ($b['area'] ?? '')),
+                    ':city'  => trim((string) ($b['city'] ?? 'Addis Ababa')),
+                    ':aen'   => trim((string) ($b['address']['en'] ?? '')),
+                    ':aam'   => trim((string) ($b['address']['am'] ?? '')),
+                    ':bed'   => max(0, (int) ($b['bedrooms'] ?? 0)),
+                    ':bath'  => max(0, (int) ($b['bathrooms'] ?? 0)),
+                    ':asqm'  => max(0.0, (float) ($b['areaSqm'] ?? 0)),
+                    ':psqm'  => isset($b['plotSqm']) && is_numeric($b['plotSqm']) ? (float) $b['plotSqm'] : null,
+                    ':fl'    => max(1, (int) ($b['floors'] ?? 1)),
+                    ':park'  => max(0, (int) ($b['parking'] ?? 0)),
+                    ':yb'    => (int) ($b['yearBuilt'] ?? 2026),
+                    ':fin'   => in_array($b['finishLevel'] ?? '', ['basic', 'standard', 'premium'], true) ? $b['finishLevel'] : 'standard',
+                    ':mhf'   => !empty($b['finishedByMHF']) ? 1 : 0,
+                    ':den'   => trim((string) ($b['description']['en'] ?? '')),
+                    ':dam'   => trim((string) ($b['description']['am'] ?? '')),
+                    ':feat'  => !empty($b['featured']) ? 1 : 0,
+                    ':cby'   => $uid,
+                    ':uby'   => $uid,
+                ]);
+                $pid = (int) $pdo->lastInsertId();
+
+                $featEn = is_array($b['features']['en'] ?? null) ? $b['features']['en'] : [];
+                $featAm = is_array($b['features']['am'] ?? null) ? $b['features']['am'] : [];
+                $fIns = $pdo->prepare('INSERT INTO property_features (property_id, feature_en, feature_am, sort_order) VALUES (:pid, :fen, :fam, :ord)');
+                foreach (array_values($featEn) as $idx => $fen) {
+                    $fIns->execute([
+                        ':pid' => $pid,
+                        ':fen' => trim((string) $fen),
+                        ':fam' => isset($featAm[$idx]) ? trim((string) $featAm[$idx]) : null,
+                        ':ord' => $idx + 1,
+                    ]);
+                }
+
+                $images = is_array($b['images'] ?? null) ? $b['images'] : [];
+                $iIns = $pdo->prepare('INSERT IGNORE INTO property_images (property_id, media_id, sort_order) VALUES (:pid, :mid, :ord)');
+                foreach (array_values($images) as $idx => $imgUrl) {
+                    $mid = resolveMediaId($pdo, (string) $imgUrl, $uid);
+                    if ($mid !== null) {
+                        $iIns->execute([':pid' => $pid, ':mid' => $mid, ':ord' => $idx + 1]);
+                    }
+                }
+
+                logActivity($pdo, $uid, 'create', 'properties', (string) $pid, 'Created property listing');
+                $pdo->commit();
+                $rowStmt = $pdo->prepare('SELECT * FROM properties WHERE id = :id LIMIT 1');
+                $rowStmt->execute([':id' => $pid]);
+                apiJson(mapPropertyRow($pdo, $rowStmt->fetch()), 201);
+            } catch (Throwable $e) {
+                $pdo->rollBack();
+                apiError(500, 'Unable to save property.');
+            }
+        }
+
+        $id = parseNumericId((string) $idStr);
+
+        if ($method === 'PATCH' && $sub === 'status') {
+            $b = readJsonBody();
+            $st = in_array($b['status'] ?? '', ['available', 'reserved', 'sold'], true) ? $b['status'] : null;
+            if ($st === null) {
+                apiError(400, 'Invalid property status.');
+            }
+            $pdo->prepare('UPDATE properties SET status = :st, updated_by = :uby WHERE id = :id')->execute([':st' => $st, ':uby' => $uid, ':id' => $id]);
+            logActivity($pdo, $uid, 'update', 'properties', (string) $id, "Set property status to {$st}");
+            $row = $pdo->prepare('SELECT * FROM properties WHERE id = :id LIMIT 1');
+            $row->execute([':id' => $id]);
+            apiJson(mapPropertyRow($pdo, $row->fetch()));
+        }
+
+        if ($method === 'PATCH' && $sub === null) {
+            $b = readJsonBody();
+            $pdo->beginTransaction();
+            try {
+                $sets = ['updated_by = :uby'];
+                $params = [':uby' => $uid, ':id' => $id];
+                if (isset($b['title']['en'])) { $sets[] = 'title_en = :ten'; $params[':ten'] = trim((string) $b['title']['en']); }
+                if (isset($b['title']['am'])) { $sets[] = 'title_am = :tam'; $params[':tam'] = trim((string) $b['title']['am']); }
+                if (isset($b['type']) && in_array($b['type'], ['villa', 'apartment', 'condominium', 'townhouse', 'land', 'commercial'], true)) { $sets[] = 'type = :type'; $params[':type'] = $b['type']; }
+                if (isset($b['status']) && in_array($b['status'], ['available', 'reserved', 'sold'], true)) { $sets[] = 'status = :st'; $params[':st'] = $b['status']; }
+                if (isset($b['priceETB'])) { $sets[] = 'price_etb = :price'; $params[':price'] = max(0.0, (float) $b['priceETB']); }
+                if (array_key_exists('priceNegotiable', $b)) { $sets[] = 'price_negotiable = :neg'; $params[':neg'] = !empty($b['priceNegotiable']) ? 1 : 0; }
+                if (isset($b['area'])) { $sets[] = 'area = :area'; $params[':area'] = trim((string) $b['area']); }
+                if (isset($b['city'])) { $sets[] = 'city = :city'; $params[':city'] = trim((string) $b['city']); }
+                if (isset($b['address']['en'])) { $sets[] = 'address_en = :aen'; $params[':aen'] = trim((string) $b['address']['en']); }
+                if (isset($b['address']['am'])) { $sets[] = 'address_am = :aam'; $params[':aam'] = trim((string) $b['address']['am']); }
+                if (isset($b['bedrooms'])) { $sets[] = 'bedrooms = :bed'; $params[':bed'] = max(0, (int) $b['bedrooms']); }
+                if (isset($b['bathrooms'])) { $sets[] = 'bathrooms = :bath'; $params[':bath'] = max(0, (int) $b['bathrooms']); }
+                if (isset($b['areaSqm'])) { $sets[] = 'area_sqm = :asqm'; $params[':asqm'] = max(0.0, (float) $b['areaSqm']); }
+                if (array_key_exists('plotSqm', $b)) { $sets[] = 'plot_sqm = :psqm'; $params[':psqm'] = is_numeric($b['plotSqm']) ? (float) $b['plotSqm'] : null; }
+                if (isset($b['floors'])) { $sets[] = 'floors = :fl'; $params[':fl'] = max(1, (int) $b['floors']); }
+                if (isset($b['parking'])) { $sets[] = 'parking = :park'; $params[':park'] = max(0, (int) $b['parking']); }
+                if (isset($b['yearBuilt'])) { $sets[] = 'year_built = :yb'; $params[':yb'] = (int) $b['yearBuilt']; }
+                if (isset($b['finishLevel']) && in_array($b['finishLevel'], ['basic', 'standard', 'premium'], true)) { $sets[] = 'finish_level = :fin'; $params[':fin'] = $b['finishLevel']; }
+                if (array_key_exists('finishedByMHF', $b)) { $sets[] = 'finished_by_mhf = :mhf'; $params[':mhf'] = !empty($b['finishedByMHF']) ? 1 : 0; }
+                if (isset($b['description']['en'])) { $sets[] = 'description_en = :den'; $params[':den'] = trim((string) $b['description']['en']); }
+                if (isset($b['description']['am'])) { $sets[] = 'description_am = :dam'; $params[':dam'] = trim((string) $b['description']['am']); }
+                if (array_key_exists('featured', $b)) { $sets[] = 'is_featured = :feat'; $params[':feat'] = !empty($b['featured']) ? 1 : 0; }
+
+                $pdo->prepare('UPDATE properties SET ' . implode(', ', $sets) . ' WHERE id = :id')->execute($params);
+
+                if (isset($b['features']['en']) && is_array($b['features']['en'])) {
+                    $pdo->prepare('DELETE FROM property_features WHERE property_id = :pid')->execute([':pid' => $id]);
+                    $featAm = is_array($b['features']['am'] ?? null) ? $b['features']['am'] : [];
+                    $fIns = $pdo->prepare('INSERT INTO property_features (property_id, feature_en, feature_am, sort_order) VALUES (:pid, :fen, :fam, :ord)');
+                    foreach (array_values($b['features']['en']) as $idx => $fen) {
+                        $fIns->execute([':pid' => $id, ':fen' => trim((string) $fen), ':fam' => $featAm[$idx] ?? null, ':ord' => $idx + 1]);
+                    }
+                }
+
+                if (isset($b['images']) && is_array($b['images'])) {
+                    $pdo->prepare('DELETE FROM property_images WHERE property_id = :pid')->execute([':pid' => $id]);
+                    $iIns = $pdo->prepare('INSERT IGNORE INTO property_images (property_id, media_id, sort_order) VALUES (:pid, :mid, :ord)');
+                    foreach (array_values($b['images']) as $idx => $imgUrl) {
+                        $mid = resolveMediaId($pdo, (string) $imgUrl, $uid);
+                        if ($mid !== null) {
+                            $iIns->execute([':pid' => $id, ':mid' => $mid, ':ord' => $idx + 1]);
+                        }
+                    }
+                }
+
+                logActivity($pdo, $uid, 'update', 'properties', (string) $id, 'Updated property listing');
+                $pdo->commit();
+                $row = $pdo->prepare('SELECT * FROM properties WHERE id = :id LIMIT 1');
+                $row->execute([':id' => $id]);
+                apiJson(mapPropertyRow($pdo, $row->fetch()));
+            } catch (Throwable $e) {
+                $pdo->rollBack();
+                apiError(500, 'Unable to update property.');
+            }
+        }
+
+        if ($method === 'DELETE' && $sub === null) {
+            $pdo->prepare('UPDATE properties SET deleted_at = NOW(), updated_by = :uby WHERE id = :id')->execute([':uby' => $uid, ':id' => $id]);
+            logActivity($pdo, $uid, 'delete', 'properties', (string) $id, 'Archived property');
+            apiJson(['ok' => true]);
+        }
+
+        if ($method === 'POST' && $sub === 'restore') {
+            $pdo->prepare('UPDATE properties SET deleted_at = NULL, updated_by = :uby WHERE id = :id')->execute([':uby' => $uid, ':id' => $id]);
+            logActivity($pdo, $uid, 'restore', 'properties', (string) $id, 'Restored property');
+            $row = $pdo->prepare('SELECT * FROM properties WHERE id = :id LIMIT 1');
+            $row->execute([':id' => $id]);
+            apiJson(mapPropertyRow($pdo, $row->fetch()));
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Ads
+    // -------------------------------------------------------------------------
+    if ($root === 'ads') {
+        $mapAd = fn (array $r): array => [
+            'id'        => (string) $r['id'],
+            'title'     => ['en' => (string) $r['title_en'], 'am' => (string) ($r['title_am'] ?? $r['title_en'])],
+            'body'      => ['en' => (string) $r['text_en'], 'am' => (string) ($r['text_am'] ?? $r['text_en'])],
+            'image'     => getMediaPathById($pdo, $r['image_media_id'] !== null ? (int) $r['image_media_id'] : null),
+            'linkUrl'   => (string) $r['link_url'],
+            'placement' => (string) $r['placement'],
+            'startDate' => $r['starts_at'] ? substr((string) $r['starts_at'], 0, 10) : gmdate('Y-m-d'),
+            'endDate'   => $r['ends_at'] ? substr((string) $r['ends_at'], 0, 10) : gmdate('Y-m-d', strtotime('+30 days')),
+            'active'    => ((int) $r['is_active']) === 1,
+            'createdAt' => toIsoDate((string) $r['created_at']) ?? gmdate('c'),
+            'updatedAt' => toIsoDate((string) $r['updated_at']) ?? gmdate('c'),
+            'deletedAt' => toIsoDate($r['deleted_at'] ?? null),
+        ];
+
+        if ($method === 'GET' && $idStr === null) {
+            $where = $includeDeleted ? '' : 'WHERE deleted_at IS NULL';
+            $rows = $pdo->query("SELECT * FROM ads {$where} ORDER BY id DESC")->fetchAll();
+            apiJson(array_map($mapAd, $rows));
+        }
+
+        if ($method === 'POST' && $idStr === null) {
+            $b = readJsonBody();
+            $linkUrl = trim((string) ($b['linkUrl'] ?? '/materials'));
+            if (!isSafeLinkUrl($linkUrl)) {
+                apiError(400, 'Ad link URL must be a safe #anchor, /route, or https:// URL.');
+            }
+            $placement = in_array($b['placement'] ?? '', ['home_banner', 'materials_page', 'between_sections'], true)
+                ? $b['placement']
+                : 'home_banner';
+            $imgId = resolveMediaId($pdo, $b['image'] ?? null, $uid);
+            $ins = $pdo->prepare(
+                'INSERT INTO ads (title_en, title_am, text_en, text_am, image_media_id, link_url, placement, starts_at, ends_at, is_active, created_by, updated_by) '
+                . 'VALUES (:ten, :tam, :ben, :bam, :img, :url, :pl, :sa, :ea, :act, :cby, :uby)'
+            );
+            $ins->execute([
+                ':ten' => trim((string) ($b['title']['en'] ?? '')),
+                ':tam' => trim((string) ($b['title']['am'] ?? '')),
+                ':ben' => trim((string) ($b['body']['en'] ?? '')),
+                ':bam' => trim((string) ($b['body']['am'] ?? '')),
+                ':img' => $imgId,
+                ':url' => $linkUrl,
+                ':pl'  => $placement,
+                ':sa'  => toMysqlDateTime($b['startDate'] ?? null),
+                ':ea'  => toMysqlDateTime($b['endDate'] ?? null),
+                ':act' => !empty($b['active']) ? 1 : 0,
+                ':cby' => $uid,
+                ':uby' => $uid,
+            ]);
+            $newId = (int) $pdo->lastInsertId();
+            logActivity($pdo, $uid, 'create', 'ads', (string) $newId, 'Created ad');
+            $rowStmt = $pdo->prepare('SELECT * FROM ads WHERE id = :id LIMIT 1');
+            $rowStmt->execute([':id' => $newId]);
+            apiJson($mapAd($rowStmt->fetch()), 201);
+        }
+
+        $id = parseNumericId((string) $idStr);
+
+        if ($method === 'PATCH') {
+            $b = readJsonBody();
+            $sets = ['updated_by = :uby'];
+            $params = [':uby' => $uid, ':id' => $id];
+            if (isset($b['title']['en'])) { $sets[] = 'title_en = :ten'; $params[':ten'] = trim((string) $b['title']['en']); }
+            if (isset($b['title']['am'])) { $sets[] = 'title_am = :tam'; $params[':tam'] = trim((string) $b['title']['am']); }
+            if (isset($b['body']['en'])) { $sets[] = 'text_en = :ben'; $params[':ben'] = trim((string) $b['body']['en']); }
+            if (isset($b['body']['am'])) { $sets[] = 'text_am = :bam'; $params[':bam'] = trim((string) $b['body']['am']); }
+            if (array_key_exists('image', $b)) { $sets[] = 'image_media_id = :img'; $params[':img'] = resolveMediaId($pdo, $b['image'], $uid); }
+            if (isset($b['linkUrl'])) {
+                if (!isSafeLinkUrl((string) $b['linkUrl'])) {
+                    apiError(400, 'Ad link URL must be a safe #anchor, /route, or https:// URL.');
+                }
+                $sets[] = 'link_url = :url';
+                $params[':url'] = trim((string) $b['linkUrl']);
+            }
+            if (isset($b['placement']) && in_array($b['placement'], ['home_banner', 'materials_page', 'between_sections'], true)) { $sets[] = 'placement = :pl'; $params[':pl'] = $b['placement']; }
+            if (isset($b['startDate'])) { $sets[] = 'starts_at = :sa'; $params[':sa'] = toMysqlDateTime((string) $b['startDate']); }
+            if (isset($b['endDate'])) { $sets[] = 'ends_at = :ea'; $params[':ea'] = toMysqlDateTime((string) $b['endDate']); }
+            if (array_key_exists('active', $b)) { $sets[] = 'is_active = :act'; $params[':act'] = !empty($b['active']) ? 1 : 0; }
+
+            $pdo->prepare('UPDATE ads SET ' . implode(', ', $sets) . ' WHERE id = :id')->execute($params);
+            logActivity($pdo, $uid, 'update', 'ads', (string) $id, 'Updated ad');
+            $row = $pdo->prepare('SELECT * FROM ads WHERE id = :id LIMIT 1');
+            $row->execute([':id' => $id]);
+            apiJson($mapAd($row->fetch()));
+        }
+
+        if ($method === 'DELETE' && $sub === null) {
+            $pdo->prepare('UPDATE ads SET deleted_at = NOW(), updated_by = :uby WHERE id = :id')->execute([':uby' => $uid, ':id' => $id]);
+            logActivity($pdo, $uid, 'delete', 'ads', (string) $id, 'Archived ad');
+            apiJson(['ok' => true]);
+        }
+
+        if ($method === 'POST' && $sub === 'restore') {
+            $pdo->prepare('UPDATE ads SET deleted_at = NULL, updated_by = :uby WHERE id = :id')->execute([':uby' => $uid, ':id' => $id]);
+            logActivity($pdo, $uid, 'restore', 'ads', (string) $id, 'Restored ad');
+            $row = $pdo->prepare('SELECT * FROM ads WHERE id = :id LIMIT 1');
+            $row->execute([':id' => $id]);
+            apiJson($mapAd($row->fetch()));
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Social Posts
+    // -------------------------------------------------------------------------
+    if ($root === 'social-posts') {
+        $mapPost = static fn (array $r): array => [
+            'id'        => (string) $r['id'],
+            'platform'  => (string) $r['platform'],
+            'url'       => (string) $r['url'],
+            'videoId'   => $r['external_id'] !== null ? (string) $r['external_id'] : null,
+            'caption'   => ['en' => (string) $r['caption_en'], 'am' => (string) ($r['caption_am'] ?? $r['caption_en'])],
+            'featured'  => ((int) $r['is_featured']) === 1,
+            'sortOrder' => (int) $r['sort_order'],
+            'status'    => (string) $r['status'],
+            'createdAt' => toIsoDate((string) $r['created_at']) ?? gmdate('c'),
+            'updatedAt' => toIsoDate((string) $r['updated_at']) ?? gmdate('c'),
+            'deletedAt' => toIsoDate($r['deleted_at'] ?? null),
+        ];
+
+        if ($method === 'GET' && $idStr === null) {
+            $where = $includeDeleted ? '' : 'WHERE deleted_at IS NULL';
+            $rows = $pdo->query("SELECT * FROM social_posts {$where} ORDER BY sort_order ASC, id DESC")->fetchAll();
+            apiJson(array_map($mapPost, $rows));
+        }
+
+        if ($method === 'POST' && $idStr === null) {
+            $b = readJsonBody();
+            $platform = in_array($b['platform'] ?? '', ['tiktok', 'youtube', 'facebook'], true) ? $b['platform'] : 'tiktok';
+            $url = trim((string) ($b['url'] ?? ''));
+            if (!str_starts_with(strtolower($url), 'https://') || !isSafeLinkUrl($url)) {
+                apiError(400, 'Social post URL must start with https://');
+            }
+            $ins = $pdo->prepare(
+                'INSERT INTO social_posts (platform, url, external_id, caption_en, caption_am, is_featured, sort_order, status, created_by, updated_by) '
+                . 'VALUES (:pl, :url, :ext, :cen, :cam, :feat, :ord, :st, :cby, :uby)'
+            );
+            $ins->execute([
+                ':pl'   => $platform,
+                ':url'  => $url,
+                ':ext'  => !empty($b['videoId']) ? trim((string) $b['videoId']) : null,
+                ':cen'  => trim((string) ($b['caption']['en'] ?? '')),
+                ':cam'  => trim((string) ($b['caption']['am'] ?? '')),
+                ':feat' => !empty($b['featured']) ? 1 : 0,
+                ':ord'  => (int) ($b['sortOrder'] ?? 0),
+                ':st'   => ($b['status'] ?? 'published') === 'draft' ? 'draft' : 'published',
+                ':cby'  => $uid,
+                ':uby'  => $uid,
+            ]);
+            $newId = (int) $pdo->lastInsertId();
+            logActivity($pdo, $uid, 'create', 'social', (string) $newId, 'Created social post');
+            $rowStmt = $pdo->prepare('SELECT * FROM social_posts WHERE id = :id LIMIT 1');
+            $rowStmt->execute([':id' => $newId]);
+            apiJson($mapPost($rowStmt->fetch()), 201);
+        }
+
+        $id = parseNumericId((string) $idStr);
+
+        if ($method === 'PATCH') {
+            $b = readJsonBody();
+            $sets = ['updated_by = :uby'];
+            $params = [':uby' => $uid, ':id' => $id];
+            if (isset($b['platform']) && in_array($b['platform'], ['tiktok', 'youtube', 'facebook'], true)) { $sets[] = 'platform = :pl'; $params[':pl'] = $b['platform']; }
+            if (isset($b['url'])) {
+                $patchUrl = trim((string) $b['url']);
+                if (!str_starts_with(strtolower($patchUrl), 'https://') || !isSafeLinkUrl($patchUrl)) {
+                    apiError(400, 'Social post URL must start with https://');
+                }
+                $sets[] = 'url = :url';
+                $params[':url'] = $patchUrl;
+            }
+            if (array_key_exists('videoId', $b)) { $sets[] = 'external_id = :ext'; $params[':ext'] = $b['videoId'] ? trim((string) $b['videoId']) : null; }
+            if (isset($b['caption']['en'])) { $sets[] = 'caption_en = :cen'; $params[':cen'] = trim((string) $b['caption']['en']); }
+            if (isset($b['caption']['am'])) { $sets[] = 'caption_am = :cam'; $params[':cam'] = trim((string) $b['caption']['am']); }
+            if (array_key_exists('featured', $b)) { $sets[] = 'is_featured = :feat'; $params[':feat'] = !empty($b['featured']) ? 1 : 0; }
+            if (isset($b['sortOrder'])) { $sets[] = 'sort_order = :ord'; $params[':ord'] = (int) $b['sortOrder']; }
+            if (isset($b['status'])) { $sets[] = 'status = :st'; $params[':st'] = $b['status'] === 'draft' ? 'draft' : 'published'; }
+
+            $pdo->prepare('UPDATE social_posts SET ' . implode(', ', $sets) . ' WHERE id = :id')->execute($params);
+            logActivity($pdo, $uid, 'update', 'social', (string) $id, 'Updated social post');
+            $row = $pdo->prepare('SELECT * FROM social_posts WHERE id = :id LIMIT 1');
+            $row->execute([':id' => $id]);
+            apiJson($mapPost($row->fetch()));
+        }
+
+        if ($method === 'DELETE' && $sub === null) {
+            $pdo->prepare('UPDATE social_posts SET deleted_at = NOW(), updated_by = :uby WHERE id = :id')->execute([':uby' => $uid, ':id' => $id]);
+            logActivity($pdo, $uid, 'delete', 'social', (string) $id, 'Archived social post');
+            apiJson(['ok' => true]);
+        }
+
+        if ($method === 'POST' && $sub === 'restore') {
+            $pdo->prepare('UPDATE social_posts SET deleted_at = NULL, updated_by = :uby WHERE id = :id')->execute([':uby' => $uid, ':id' => $id]);
+            logActivity($pdo, $uid, 'restore', 'social', (string) $id, 'Restored social post');
+            $row = $pdo->prepare('SELECT * FROM social_posts WHERE id = :id LIMIT 1');
+            $row->execute([':id' => $id]);
+            apiJson($mapPost($row->fetch()));
+        }
+    }
+
+    return false;
+}
