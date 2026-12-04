@@ -18,21 +18,23 @@ if (!defined('MHF_API_ENTRY')) {
 
 function publicFallbackImageForTrade(string $trade): string
 {
-    return match ($trade) {
+    $path = match ($trade) {
         'ceramic'          => '/src/assets/images/project_ceramic_bath_1796114249995.jpg',
         'furniture'        => '/src/assets/images/project_custom_kitchen_1796114249763.jpg',
         'paint-electrical' => '/src/assets/images/project_lighting_paint_1796114249306.jpg',
         default            => '/src/assets/images/project_gypsum_ceiling_1796114247927.jpg',
     };
+    return formatPublicMediaUrl($path) ?? $path;
 }
 
 function publicFallbackImageForPropertyType(string $type): string
 {
-    return match ($type) {
+    $path = match ($type) {
         'apartment', 'condominium' => '/src/assets/images/hero_modern_living_1796114248612.jpg',
         'commercial'               => '/src/assets/images/project_lighting_paint_1796114249306.jpg',
         default                    => '/src/assets/images/gallery_exterior_facade_1796234340737.jpg',
     };
+    return formatPublicMediaUrl($path) ?? $path;
 }
 
 function normalizePublicTrade(string $trade): string
@@ -119,9 +121,9 @@ function mapPublicPropertyRow(PDO $pdo, array $r): array
     $imgStmt->execute([':pid' => $pid]);
     $images = [];
     foreach ($imgStmt->fetchAll() as $imgRow) {
-        $src = trim((string) ($imgRow['stored_name'] ?? ''));
-        if ($src !== '') {
-            $images[] = $src;
+        $formatted = formatPublicMediaUrl((string) ($imgRow['stored_name'] ?? ''));
+        if ($formatted !== null) {
+            $images[] = $formatted;
         }
     }
 
@@ -239,7 +241,7 @@ function loadPublicSettings(PDO $pdo): array
         'heroHeadlineAm'  => $map['hero_headline_am'] ?? '',
         'heroSubtitleEn'  => $map['hero_subtitle_en'] ?? '',
         'heroSubtitleAm'  => $map['hero_subtitle_am'] ?? '',
-        'logo'            => $map['brand_logo'] ?? '',
+        'logo'            => formatPublicMediaUrl($map['brand_logo'] ?? '') ?? '',
         'socialLinks'     => $socialLinks,
     ];
 }
@@ -280,7 +282,7 @@ function loadPublicProjects(PDO $pdo): array
         'SELECT m.stored_name FROM project_images pi '
         . 'INNER JOIN media m ON m.id = pi.media_id '
         . 'WHERE pi.project_id = :pid AND m.deleted_at IS NULL '
-        . 'ORDER BY pi.sort_order ASC, pi.id ASC LIMIT 1'
+        . 'ORDER BY pi.sort_order ASC, pi.id ASC'
     );
     $coverStmt = $pdo->prepare(
         'SELECT stored_name FROM media WHERE id = :mid AND deleted_at IS NULL LIMIT 1'
@@ -292,19 +294,25 @@ function loadPublicProjects(PDO $pdo): array
         $category = normalizePublicTrade((string) ($r['trade'] ?? 'gypsum'));
         $labels = publicTradeLabels($category);
 
-        $imagePath = '';
-        $imgStmt->execute([':pid' => $pid]);
-        $imgRow = $imgStmt->fetch();
-        if ($imgRow && trim((string) ($imgRow['stored_name'] ?? '')) !== '') {
-            $imagePath = trim((string) $imgRow['stored_name']);
-        } elseif ($r['cover_media_id'] !== null) {
+        $imagePath = null;
+        if ($r['cover_media_id'] !== null) {
             $coverStmt->execute([':mid' => (int) $r['cover_media_id']]);
             $coverRow = $coverStmt->fetch();
-            if ($coverRow && trim((string) ($coverRow['stored_name'] ?? '')) !== '') {
-                $imagePath = trim((string) $coverRow['stored_name']);
+            if ($coverRow) {
+                $imagePath = formatPublicMediaUrl((string) ($coverRow['stored_name'] ?? ''));
             }
         }
-        if ($imagePath === '') {
+        if ($imagePath === null) {
+            $imgStmt->execute([':pid' => $pid]);
+            foreach ($imgStmt->fetchAll() as $imgRow) {
+                $candidate = formatPublicMediaUrl((string) ($imgRow['stored_name'] ?? ''));
+                if ($candidate !== null) {
+                    $imagePath = $candidate;
+                    break;
+                }
+            }
+        }
+        if ($imagePath === null) {
             $imagePath = publicFallbackImageForTrade($category);
         }
 
@@ -504,9 +512,10 @@ function loadPublicAds(PDO $pdo): array
         $placement = in_array((string) $r['placement'], ['announcement_bar', 'home_banner', 'between_sections', 'materials_page'], true)
             ? (string) $r['placement']
             : 'home_banner';
-        $imgPath = trim((string) ($r['image_path'] ?? ''));
-        if ($imgPath === '') {
-            $imgPath = '/src/assets/images/hero_modern_living_1796114248612.jpg';
+        $imgPath = formatPublicMediaUrl((string) ($r['image_path'] ?? ''));
+        if ($imgPath === null) {
+            $fallbackAdPath = '/src/assets/images/hero_modern_living_1796114248612.jpg';
+            $imgPath = formatPublicMediaUrl($fallbackAdPath) ?? $fallbackAdPath;
         }
 
         $startsAt = toIsoDate($r['starts_at'] ?? null) ?? gmdate('c', strtotime('-1 day'));

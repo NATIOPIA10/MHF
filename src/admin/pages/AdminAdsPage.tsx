@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useState, type FormEvent} from 'react';
 import {ArchiveRestore, ExternalLink, Pencil, Plus, Trash2} from 'lucide-react';
+import {useAppContext} from '../../context/AppContext';
 import {computeAdState} from '../api/mockAdminOpsApi';
 import {adminApi} from '../api/mockApi';
 import {useAdminAuth} from '../context/AdminAuthContext';
@@ -43,6 +44,7 @@ const EMPTY_FORM: AdFormState = {
 };
 
 export default function AdminAdsPage() {
+  const {refreshPublicData} = useAppContext();
   const {user} = useAdminAuth();
   const {showToast} = useToast();
   const [ads, setAds] = useState<AdminAd[]>([]);
@@ -97,6 +99,9 @@ export default function AdminAdsPage() {
       }
       setDrawerOpen(false);
       await load();
+      await refreshPublicData();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to save promotion.', 'error');
     } finally {
       setSaving(false);
     }
@@ -177,9 +182,14 @@ export default function AdminAdsPage() {
               type="button"
               onClick={async () => {
                 if (!user) return;
-                await adminApi.ads.restore(user, r.id);
-                await load();
-                showToast('Promotion restored.');
+                try {
+                  await adminApi.ads.restore(user, r.id);
+                  await load();
+                  await refreshPublicData();
+                  showToast('Promotion restored.');
+                } catch (err) {
+                  showToast(err instanceof Error ? err.message : 'Restore failed.', 'error');
+                }
               }}
               aria-label={`Restore ${r.title.en}`}
               className="rounded-lg p-1.5 text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400"
@@ -388,7 +398,10 @@ export default function AdminAdsPage() {
             await adminApi.ads.remove(user, deleteTarget.id);
             setDeleteTarget(null);
             await load();
+            await refreshPublicData();
             showToast('Promotion archived.');
+          } catch (err) {
+            showToast(err instanceof Error ? err.message : 'Delete failed.', 'error');
           } finally {
             setDeleting(false);
           }

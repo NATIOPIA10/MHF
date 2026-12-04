@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useState, type FormEvent} from 'react';
 import {ArchiveRestore, Pencil, Plus, Star, Trash2} from 'lucide-react';
+import {useAppContext} from '../../context/AppContext';
 import type {ServiceCategory} from '../../data/finishingData';
 import {adminApi} from '../api/mockApi';
 import {useAdminAuth} from '../context/AdminAuthContext';
@@ -46,6 +47,7 @@ const EMPTY_FORM: ProjectFormState = {
 };
 
 export default function AdminProjectsPage() {
+  const {refreshPublicData} = useAppContext();
   const {user} = useAdminAuth();
   const {showToast} = useToast();
   const [projects, setProjects] = useState<AdminProject[]>([]);
@@ -115,6 +117,7 @@ export default function AdminProjectsPage() {
       }
       setDrawerOpen(false);
       await load();
+      await refreshPublicData();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to save project.', 'error');
     } finally {
@@ -129,7 +132,10 @@ export default function AdminProjectsPage() {
       await adminApi.projects.remove(user, deleteTarget.id);
       setDeleteTarget(null);
       await load();
+      await refreshPublicData();
       showToast('Project moved to archive.');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to archive project.', 'error');
     } finally {
       setDeleting(false);
     }
@@ -137,9 +143,14 @@ export default function AdminProjectsPage() {
 
   const handleRestore = async (row: AdminProject) => {
     if (!user) return;
-    await adminApi.projects.restore(user, row.id);
-    await load();
-    showToast('Project restored.');
+    try {
+      await adminApi.projects.restore(user, row.id);
+      await load();
+      await refreshPublicData();
+      showToast('Project restored.');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to restore project.', 'error');
+    }
   };
 
   const columns: DataTableColumn<AdminProject>[] = [

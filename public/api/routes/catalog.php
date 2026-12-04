@@ -14,7 +14,7 @@ if (!defined('MHF_API_ENTRY')) {
 
 function resolveMediaId(PDO $pdo, ?string $pathOrUrl, int $userId): ?int
 {
-    $clean = trim((string) $pathOrUrl);
+    $clean = stripAppBasePath(trim((string) $pathOrUrl));
     if ($clean === '') {
         return null;
     }
@@ -26,50 +26,14 @@ function resolveMediaId(PDO $pdo, ?string $pathOrUrl, int $userId): ?int
     $orig = 'image.jpg';
     $stored = $clean;
 
-    if (preg_match('#^data:image/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=\r\n]+)$#i', $clean, $matches)) {
-        $binary = base64_decode(str_replace(["\r", "\n"], '', $matches[2]), true);
-        if ($binary === false || $binary === '' || strlen($binary) > 8 * 1024 * 1024) {
-            throw new RuntimeException('Uploaded image is invalid or exceeds the 8 MB limit.');
-        }
-
-        $imgInfo = @getimagesizefromstring($binary);
-        if (!is_array($imgInfo) || !in_array($imgInfo[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
-            throw new RuntimeException('Uploaded image must be a valid JPG, PNG, or WebP file.');
-        }
-
-        [$ext, $mimeType] = match ($imgInfo[2]) {
-            IMAGETYPE_PNG  => ['png', 'image/png'],
-            IMAGETYPE_WEBP => ['webp', 'image/webp'],
-            default        => ['jpg', 'image/jpeg'],
-        };
-        $width = (int) $imgInfo[0];
-        $height = (int) $imgInfo[1];
-        $sizeBytes = strlen($binary);
-
-        $uploadDir = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'uploads';
-        if (!is_dir($uploadDir) && !@mkdir($uploadDir, 0755, true) && !is_dir($uploadDir)) {
-            throw new RuntimeException('Unable to create server uploads directory.');
-        }
-
-        $htaccessPath = $uploadDir . DIRECTORY_SEPARATOR . '.htaccess';
-        if (!is_file($htaccessPath)) {
-            @file_put_contents(
-                $htaccessPath,
-                "Options -Indexes\n<FilesMatch \"\\.(php|phtml|php\\d|phar|cgi|pl|py|sh)$\">\n  Require all denied\n</FilesMatch>\n"
-            );
-        }
-
-        $hash = hash('sha256', $binary);
-        $filename = 'mhf_' . substr($hash, 0, 32) . '.' . $ext;
-        $destPath = $uploadDir . DIRECTORY_SEPARATOR . $filename;
-        if (!is_file($destPath)) {
-            if (@file_put_contents($destPath, $binary) === false) {
-                throw new RuntimeException('Unable to write uploaded image file to disk.');
-            }
-        }
-
-        $stored = '/uploads/' . $filename;
-        $orig = $filename;
+    if (str_starts_with(strtolower($clean), 'data:image/')) {
+        $uploaded = storeBase64ImageUpload($clean);
+        $stored = $uploaded['stored'];
+        $orig = $uploaded['orig'];
+        $mimeType = $uploaded['mime'];
+        $sizeBytes = $uploaded['size'];
+        $width = $uploaded['width'];
+        $height = $uploaded['height'];
     } else {
         if (str_starts_with(strtolower($clean), 'data:') || !isSafeLinkUrl($clean, false)) {
             throw new RuntimeException('Image path must be a valid upload or safe URL.');
@@ -111,26 +75,44 @@ function getMediaPathById(PDO $pdo, ?int $mediaId): ?string
     if ($mediaId === null) {
         return null;
     }
-    $stmt = $pdo->prepare('SELECT stored_name FROM media WHERE id = :id LIMIT 1');
+    $stmt = $pdo->prepare('SELECT stored_name FROM media WHERE id = :id AND deleted_at IS NULL LIMIT 1');
     $stmt->execute([':id' => $mediaId]);
     $row = $stmt->fetch();
-    return $row ? (string) $row['stored_name'] : null;
+    return $row ? formatPublicMediaUrl((string) $row['stored_name']) : null;
 }
 
 function mapProjectRow(PDO $pdo, array $r): array
 {
     $pid = (int) $r['id'];
     $imgStmt = $pdo->prepare(
-        'SELECT m.stored_name FROM project_images pi '
+        'SELECT m.id AS media_id, m.stored_name FROM project_images pi '
         . 'INNER JOIN media m ON m.id = pi.media_id '
-        . 'WHERE pi.project_id = :pid ORDER BY pi.sort_order ASC, pi.id ASC'
+        . 'WHERE pi.project_id = :pid AND m.deleted_at IS NULL '
+        . 'ORDER BY pi.sort_order ASC, pi.id ASC'
     );
     $imgStmt->execute([':pid' => $pid]);
-    $images = array_map(static fn (array $i): string => (string) $i['stored_name'], $imgStmt->fetchAll());
-    if (empty($images) && $r['cover_media_id'] !== null) {
-        $cover = getMediaPathById($pdo, (int) $r['cover_media_id']);
-        if ($cover !== null) {
-            $images[] = $cover;
+    $images = [];
+    $mediaIds = [];
+    foreach ($imgStmt->fetchAll() as $imgRow) {
+        $formatted = formatPublicMediaUrl((string) ($imgRow['stored_name'] ?? ''));
+        if ($formatted !== null) {
+            $images[] = $formatted;
+            $mediaIds[] = (int) $imgRow['media_id'];
+        }
+    }
+
+    $coverMediaId = $r['cover_media_id'] !== null ? (int) $r['cover_media_id'] : null;
+    $coverIndex = 0;
+    if ($coverMediaId !== null) {
+        $foundIdx = array_search($coverMediaId, $mediaIds, true);
+        if ($foundIdx !== false) {
+            $coverIndex = (int) $foundIdx;
+        } else {
+            $coverUrl = getMediaPathById($pdo, $coverMediaId);
+            if ($coverUrl !== null) {
+                array_unshift($images, $coverUrl);
+                $coverIndex = 0;
+            }
         }
     }
 
@@ -145,7 +127,7 @@ function mapProjectRow(PDO $pdo, array $r): array
         'status'       => (string) $r['status'],
         'featured'     => ((int) $r['is_featured']) === 1,
         'images'       => $images,
-        'coverIndex'   => 0,
+        'coverIndex'   => $coverIndex,
         'galleryOrder' => (int) $r['sort_order'],
         'createdAt'    => toIsoDate((string) $r['created_at']) ?? gmdate('c'),
         'updatedAt'    => toIsoDate((string) $r['updated_at']) ?? gmdate('c'),
@@ -170,7 +152,13 @@ function mapPropertyRow(PDO $pdo, array $r): array
         . 'WHERE pi.property_id = :pid AND m.deleted_at IS NULL ORDER BY pi.sort_order ASC, pi.id ASC'
     );
     $imgStmt->execute([':pid' => $pid]);
-    $images = array_map(static fn (array $i): string => (string) $i['stored_name'], $imgStmt->fetchAll());
+    $images = [];
+    foreach ($imgStmt->fetchAll() as $imgRow) {
+        $formatted = formatPublicMediaUrl((string) ($imgRow['stored_name'] ?? ''));
+        if ($formatted !== null) {
+            $images[] = $formatted;
+        }
+    }
 
     return [
         'id'              => (string) $r['id'],
@@ -279,8 +267,12 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
                 $rowStmt = $pdo->prepare('SELECT * FROM projects WHERE id = :id LIMIT 1');
                 $rowStmt->execute([':id' => $pid]);
                 apiJson(mapProjectRow($pdo, $rowStmt->fetch()), 201);
+            } catch (RuntimeException $e) {
+                $pdo->rollBack();
+                apiError(400, $e->getMessage());
             } catch (Throwable $e) {
                 $pdo->rollBack();
+                error_log('Create project error: ' . $e->getMessage());
                 apiError(500, 'Unable to save project.');
             }
         }
@@ -328,8 +320,12 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
                 $row = $pdo->prepare('SELECT * FROM projects WHERE id = :id LIMIT 1');
                 $row->execute([':id' => $id]);
                 apiJson(mapProjectRow($pdo, $row->fetch()));
+            } catch (RuntimeException $e) {
+                $pdo->rollBack();
+                apiError(400, $e->getMessage());
             } catch (Throwable $e) {
                 $pdo->rollBack();
+                error_log('Update project error: ' . $e->getMessage());
                 apiError(500, 'Unable to update project.');
             }
         }
@@ -395,7 +391,11 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
 
         if ($method === 'POST' && $idStr === null) {
             $b = readJsonBody();
-            $logoId = resolveMediaId($pdo, $b['logo'] ?? null, $uid);
+            try {
+                $logoId = resolveMediaId($pdo, $b['logo'] ?? null, $uid);
+            } catch (RuntimeException $e) {
+                apiError(400, $e->getMessage());
+            }
             $linkType = in_array($b['linkType'] ?? '', ['supplier', 'subcontractor', 'partner'], true) ? $b['linkType'] : 'supplier';
             $ins = $pdo->prepare(
                 'INSERT INTO suppliers (name_en, name_am, description_en, description_am, category, link_type, '
@@ -447,7 +447,14 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
             if (isset($b['address']['am'])) { $sets[] = 'address_am = :aam'; $params[':aam'] = trim((string) $b['address']['am']); }
             if (isset($b['since'])) { $sets[] = 'linked_since = :since'; $params[':since'] = (int) $b['since']; }
             if (array_key_exists('featured', $b)) { $sets[] = 'is_featured = :feat'; $params[':feat'] = !empty($b['featured']) ? 1 : 0; }
-            if (array_key_exists('logo', $b)) { $sets[] = 'logo_media_id = :logo'; $params[':logo'] = resolveMediaId($pdo, $b['logo'], $uid); }
+            if (array_key_exists('logo', $b)) {
+                try {
+                    $sets[] = 'logo_media_id = :logo';
+                    $params[':logo'] = resolveMediaId($pdo, $b['logo'], $uid);
+                } catch (RuntimeException $e) {
+                    apiError(400, $e->getMessage());
+                }
+            }
             if (isset($b['status'])) { $sets[] = 'status = :st'; $params[':st'] = $b['status'] === 'draft' ? 'draft' : 'published'; }
 
             $pdo->prepare('UPDATE suppliers SET ' . implode(', ', $sets) . ' WHERE id = :id')->execute($params);
@@ -512,7 +519,11 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
 
         if ($method === 'POST' && $idStr === null) {
             $b = readJsonBody();
-            $logoId = resolveMediaId($pdo, $b['logo'] ?? null, $uid);
+            try {
+                $logoId = resolveMediaId($pdo, $b['logo'] ?? null, $uid);
+            } catch (RuntimeException $e) {
+                apiError(400, $e->getMessage());
+            }
             $linkType = in_array($b['linkType'] ?? '', ['partner', 'subcontractor', 'consultant'], true) ? $b['linkType'] : 'partner';
             $ins = $pdo->prepare(
                 'INSERT INTO partners (name_en, name_am, description_en, description_am, category, link_type, '
@@ -564,7 +575,14 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
             if (isset($b['address']['am'])) { $sets[] = 'address_am = :aam'; $params[':aam'] = trim((string) $b['address']['am']); }
             if (isset($b['since'])) { $sets[] = 'linked_since = :since'; $params[':since'] = (int) $b['since']; }
             if (array_key_exists('featured', $b)) { $sets[] = 'is_featured = :feat'; $params[':feat'] = !empty($b['featured']) ? 1 : 0; }
-            if (array_key_exists('logo', $b)) { $sets[] = 'logo_media_id = :logo'; $params[':logo'] = resolveMediaId($pdo, $b['logo'], $uid); }
+            if (array_key_exists('logo', $b)) {
+                try {
+                    $sets[] = 'logo_media_id = :logo';
+                    $params[':logo'] = resolveMediaId($pdo, $b['logo'], $uid);
+                } catch (RuntimeException $e) {
+                    apiError(400, $e->getMessage());
+                }
+            }
             if (isset($b['status'])) { $sets[] = 'status = :st'; $params[':st'] = $b['status'] === 'draft' ? 'draft' : 'published'; }
 
             $pdo->prepare('UPDATE partners SET ' . implode(', ', $sets) . ' WHERE id = :id')->execute($params);
@@ -1287,7 +1305,11 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
             $placement = in_array($b['placement'] ?? '', ['home_banner', 'materials_page', 'between_sections'], true)
                 ? $b['placement']
                 : 'home_banner';
-            $imgId = resolveMediaId($pdo, $b['image'] ?? null, $uid);
+            try {
+                $imgId = resolveMediaId($pdo, $b['image'] ?? null, $uid);
+            } catch (RuntimeException $e) {
+                apiError(400, $e->getMessage());
+            }
             $ins = $pdo->prepare(
                 'INSERT INTO ads (title_en, title_am, text_en, text_am, image_media_id, link_url, placement, starts_at, ends_at, is_active, created_by, updated_by) '
                 . 'VALUES (:ten, :tam, :ben, :bam, :img, :url, :pl, :sa, :ea, :act, :cby, :uby)'
@@ -1301,7 +1323,7 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
                 ':url' => $linkUrl,
                 ':pl'  => $placement,
                 ':sa'  => toMysqlDateTime($b['startDate'] ?? null),
-                ':ea'  => toMysqlDateTime($b['endDate'] ?? null),
+                ':ea'  => toMysqlDateTime($b['endDate'] ?? null, null, true),
                 ':act' => !empty($b['active']) ? 1 : 0,
                 ':cby' => $uid,
                 ':uby' => $uid,
@@ -1323,7 +1345,14 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
             if (isset($b['title']['am'])) { $sets[] = 'title_am = :tam'; $params[':tam'] = trim((string) $b['title']['am']); }
             if (isset($b['body']['en'])) { $sets[] = 'text_en = :ben'; $params[':ben'] = trim((string) $b['body']['en']); }
             if (isset($b['body']['am'])) { $sets[] = 'text_am = :bam'; $params[':bam'] = trim((string) $b['body']['am']); }
-            if (array_key_exists('image', $b)) { $sets[] = 'image_media_id = :img'; $params[':img'] = resolveMediaId($pdo, $b['image'], $uid); }
+            if (array_key_exists('image', $b)) {
+                try {
+                    $sets[] = 'image_media_id = :img';
+                    $params[':img'] = resolveMediaId($pdo, $b['image'], $uid);
+                } catch (RuntimeException $e) {
+                    apiError(400, $e->getMessage());
+                }
+            }
             if (isset($b['linkUrl'])) {
                 if (!isSafeLinkUrl((string) $b['linkUrl'])) {
                     apiError(400, 'Ad link URL must be a safe #anchor, /route, or https:// URL.');
@@ -1333,7 +1362,7 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
             }
             if (isset($b['placement']) && in_array($b['placement'], ['home_banner', 'materials_page', 'between_sections'], true)) { $sets[] = 'placement = :pl'; $params[':pl'] = $b['placement']; }
             if (isset($b['startDate'])) { $sets[] = 'starts_at = :sa'; $params[':sa'] = toMysqlDateTime((string) $b['startDate']); }
-            if (isset($b['endDate'])) { $sets[] = 'ends_at = :ea'; $params[':ea'] = toMysqlDateTime((string) $b['endDate']); }
+            if (isset($b['endDate'])) { $sets[] = 'ends_at = :ea'; $params[':ea'] = toMysqlDateTime((string) $b['endDate'], null, true); }
             if (array_key_exists('active', $b)) { $sets[] = 'is_active = :act'; $params[':act'] = !empty($b['active']) ? 1 : 0; }
 
             $pdo->prepare('UPDATE ads SET ' . implode(', ', $sets) . ' WHERE id = :id')->execute($params);

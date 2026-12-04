@@ -43,12 +43,18 @@ export function BrandLogoMark({
 } = {}) {
   const {publicData} = useAppContext();
   const customLogo = publicData.brand.logo;
+  const [imgError, setImgError] = useState(false);
 
-  if (customLogo) {
+  useEffect(() => {
+    setImgError(false);
+  }, [customLogo]);
+
+  if (customLogo && !imgError) {
     return (
       <img
         src={customLogo}
         alt={`${publicData.brand.name} logo`}
+        onError={() => setImgError(true)}
         className={`${className} rounded-md object-contain`.trim()}
       />
     );

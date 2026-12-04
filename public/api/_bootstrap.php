@@ -243,12 +243,16 @@ function toIsoDate(?string $mysqlDate): ?string
     return gmdate('c', $ts);
 }
 
-function toMysqlDateTime(?string $input, ?string $default = null): ?string
+function toMysqlDateTime(?string $input, ?string $default = null, bool $endOfDay = false): ?string
 {
     if ($input === null || trim($input) === '') {
         return $default;
     }
-    $ts = strtotime($input);
+    $trimmed = trim($input);
+    if ($endOfDay && preg_match('/^\d{4}-\d{2}-\d{2}$/', $trimmed)) {
+        $trimmed .= ' 23:59:59';
+    }
+    $ts = strtotime($trimmed);
     if ($ts === false) {
         return $default;
     }
@@ -284,6 +288,141 @@ function isSafeLinkUrl(string $url, bool $allowHttp = false): bool
         return filter_var($trimmed, FILTER_VALIDATE_URL) !== false;
     }
     return false;
+}
+
+function getAppBasePath(): string
+{
+    $scriptName = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+    if ($scriptName !== '' && preg_match('#^(.*)/api/index\.php$#i', $scriptName, $matches)) {
+        return rtrim($matches[1], '/');
+    }
+    return '';
+}
+
+function stripAppBasePath(string $url): string
+{
+    $trimmed = trim($url);
+    if ($trimmed === '' || !str_starts_with($trimmed, '/')) {
+        return $trimmed;
+    }
+    $base = getAppBasePath();
+    if ($base !== '' && str_starts_with($trimmed, $base . '/')) {
+        $withoutBase = substr($trimmed, strlen($base));
+        if (
+            str_starts_with($withoutBase, '/uploads/')
+            || str_starts_with($withoutBase, '/src/assets/')
+            || str_starts_with($withoutBase, '/assets/')
+        ) {
+            return $withoutBase;
+        }
+    }
+    return $trimmed;
+}
+
+function isValidStoredMediaRef(?string $src): bool
+{
+    $trimmed = trim((string) $src);
+    if ($trimmed === '') {
+        return false;
+    }
+    if (str_starts_with(strtolower($trimmed), 'data:')) {
+        if (preg_match('#^data:image/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=\r\n]+)$#i', $trimmed, $m)) {
+            $bin = base64_decode(str_replace(["\r", "\n"], '', $m[2]), true);
+            return $bin !== false && strlen($bin) > 32;
+        }
+        return false;
+    }
+    return isSafeLinkUrl($trimmed, false);
+}
+
+function formatPublicMediaUrl(?string $path): ?string
+{
+    $trimmed = trim((string) $path);
+    if (!isValidStoredMediaRef($trimmed)) {
+        return null;
+    }
+    if (str_starts_with($trimmed, '/')) {
+        $canonical = stripAppBasePath($trimmed);
+        $base = getAppBasePath();
+        if (
+            $base !== ''
+            && (
+                str_starts_with($canonical, '/uploads/')
+                || str_starts_with($canonical, '/src/assets/')
+                || str_starts_with($canonical, '/assets/')
+            )
+        ) {
+            return $base . $canonical;
+        }
+        return $canonical;
+    }
+    return $trimmed;
+}
+
+function storeBase64ImageUpload(string $dataUri): array
+{
+    if (!preg_match('#^data:image/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=\r\n]+)$#i', $dataUri, $matches)) {
+        throw new RuntimeException('Uploaded image must be a valid JPG, PNG, or WebP file.');
+    }
+
+    $binary = base64_decode(str_replace(["\r", "\n"], '', $matches[2]), true);
+    if ($binary === false || $binary === '' || strlen($binary) > 8 * 1024 * 1024) {
+        throw new RuntimeException('Uploaded image is invalid or exceeds the 8 MB limit.');
+    }
+
+    $imgInfo = @getimagesizefromstring($binary);
+    if (!is_array($imgInfo) || !in_array($imgInfo[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
+        throw new RuntimeException('Uploaded image must be a valid JPG, PNG, or WebP file.');
+    }
+
+    [$ext, $mimeType] = match ($imgInfo[2]) {
+        IMAGETYPE_PNG  => ['png', 'image/png'],
+        IMAGETYPE_WEBP => ['webp', 'image/webp'],
+        default        => ['jpg', 'image/jpeg'],
+    };
+
+    $uploadDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'uploads';
+    if (!is_dir($uploadDir) && !@mkdir($uploadDir, 0755, true) && !is_dir($uploadDir)) {
+        throw new RuntimeException('Unable to create server uploads directory.');
+    }
+
+    $indexFile = $uploadDir . DIRECTORY_SEPARATOR . 'index.html';
+    if (!is_file($indexFile)) {
+        @file_put_contents($indexFile, '');
+    }
+
+    $safeHtaccess = "<FilesMatch \"\\.(php|phtml|php\\d|phar|cgi|pl|py|sh)$\">\n"
+        . "  <IfModule mod_authz_core.c>\n"
+        . "    Require all denied\n"
+        . "  </IfModule>\n"
+        . "  <IfModule !mod_authz_core.c>\n"
+        . "    Order allow,deny\n"
+        . "    Deny from all\n"
+        . "  </IfModule>\n"
+        . "</FilesMatch>\n";
+    $htaccessPath = $uploadDir . DIRECTORY_SEPARATOR . '.htaccess';
+    $existingHtaccess = is_file($htaccessPath) ? (string) @file_get_contents($htaccessPath) : '';
+    if (!is_file($htaccessPath) || str_contains($existingHtaccess, 'Options -Indexes')) {
+        @file_put_contents($htaccessPath, $safeHtaccess);
+    }
+
+    $hash = hash('sha256', $binary);
+    $filename = 'mhf_' . substr($hash, 0, 32) . '.' . $ext;
+    $destPath = $uploadDir . DIRECTORY_SEPARATOR . $filename;
+    if (!is_file($destPath)) {
+        if (@file_put_contents($destPath, $binary) === false) {
+            throw new RuntimeException('Unable to write uploaded image file to disk.');
+        }
+    }
+
+    return [
+        'stored' => '/uploads/' . $filename,
+        'orig'   => $filename,
+        'mime'   => $mimeType,
+        'size'   => strlen($binary),
+        'width'  => (int) $imgInfo[0],
+        'height' => (int) $imgInfo[1],
+    ];
 }
 
 function logActivity(

@@ -228,6 +228,15 @@ function isSafePublicUrl(url: string, requireHttps = false): boolean {
   return false;
 }
 
+function isSafePublicImageSrc(src: string | undefined | null): boolean {
+  const trimmed = (src ?? '').trim();
+  if (!trimmed) return false;
+  if (trimmed.toLowerCase().startsWith('data:')) {
+    return /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]{120,}$/i.test(trimmed);
+  }
+  return isSafePublicUrl(trimmed, false);
+}
+
 function normalizeMaterialIcon(icon: string | undefined): MaterialIconName {
   switch ((icon ?? '').trim()) {
     case 'Grid2x2':
@@ -332,7 +341,7 @@ function normalizeBrandAndSocial(settings?: RawSettingsPayload): {
   if (settings.heroSubtitleEn?.trim()) brand.heroSubtitleEn = settings.heroSubtitleEn.trim();
   if (settings.heroSubtitleAm?.trim()) brand.heroSubtitleAm = settings.heroSubtitleAm.trim();
   const rawLogo = settings.logo?.trim() ?? '';
-  if (rawLogo && (isSafePublicUrl(rawLogo, false) || rawLogo.startsWith('data:image/'))) {
+  if (isSafePublicImageSrc(rawLogo)) {
     brand.logo = rawLogo;
   }
 
@@ -399,10 +408,10 @@ function normalizeProperty(
       ? '/src/assets/images/hero_modern_living_1796114248612.jpg'
       : '/src/assets/images/gallery_exterior_facade_1796234340737.jpg';
 
-  const images =
-    Array.isArray(raw.images) && raw.images.filter((s) => typeof s === 'string' && s.trim() !== '').length > 0
-      ? raw.images.filter((s) => typeof s === 'string' && s.trim() !== '')
-      : [fallbackImg];
+  const validImages = Array.isArray(raw.images)
+    ? raw.images.filter((s): s is string => typeof s === 'string' && isSafePublicImageSrc(s))
+    : [];
+  const images = validImages.length > 0 ? validImages : [fallbackImg];
 
   return {
     ...raw,
@@ -493,6 +502,9 @@ export async function fetchPublicSiteBootstrap(): Promise<PublicSiteData> {
             ...p,
             id: String(p.id),
             category,
+            image: isSafePublicImageSrc(p.image)
+              ? p.image
+              : '/src/assets/images/project_gypsum_ceiling_1796114247927.jpg',
             trades: Array.isArray(p.trades) && p.trades.length > 0 ? p.trades : [p.categoryLabel],
           };
         })
@@ -551,7 +563,7 @@ export async function fetchPublicSiteBootstrap(): Promise<PublicSiteData> {
             ? ad.placement
             : 'home_banner',
           linkUrl: isSafePublicUrl(ad.linkUrl ?? '', false) ? ad.linkUrl : '#contact',
-          image: ad.image?.trim()
+          image: isSafePublicImageSrc(ad.image)
             ? ad.image
             : '/src/assets/images/hero_modern_living_1796114248612.jpg',
         }))

@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useState, type FormEvent} from 'react';
 import {ArchiveRestore, Pencil, Plus, Trash2} from 'lucide-react';
+import {useAppContext} from '../../context/AppContext';
 import type {SupplierCategory} from '../../data/finishingData';
 import {adminApi} from '../api/mockApi';
 import {useAdminAuth} from '../context/AdminAuthContext';
@@ -60,6 +61,7 @@ function getInitials(name: string): string {
 }
 
 export default function AdminSuppliersPage() {
+  const {refreshPublicData} = useAppContext();
   const {user, can} = useAdminAuth();
   const {showToast} = useToast();
   const canDelete = can('suppliers:delete');
@@ -153,6 +155,7 @@ export default function AdminSuppliersPage() {
       }
       setDrawerOpen(false);
       await load();
+      await refreshPublicData();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to save supplier.', 'error');
     } finally {
@@ -173,6 +176,7 @@ export default function AdminSuppliersPage() {
       await adminApi.suppliers.remove(user, deleteTarget.row.id);
       setDeleteTarget(null);
       await load();
+      await refreshPublicData();
       showToast('Supplier moved to archive.');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Delete failed.', 'error');
@@ -240,9 +244,14 @@ export default function AdminSuppliersPage() {
                 type="button"
                 onClick={async () => {
                   if (!user) return;
-                  await adminApi.suppliers.restore(user, r.id);
-                  await load();
-                  showToast('Supplier restored.');
+                  try {
+                    await adminApi.suppliers.restore(user, r.id);
+                    await load();
+                    await refreshPublicData();
+                    showToast('Supplier restored.');
+                  } catch (err) {
+                    showToast(err instanceof Error ? err.message : 'Restore failed.', 'error');
+                  }
                 }}
                 aria-label={`Restore ${r.name.en}`}
                 className="rounded-lg p-1.5 text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400"

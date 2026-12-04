@@ -197,7 +197,7 @@ function loadSiteSettingsPayload(PDO $pdo): array
             'en' => $map['hero_subtitle_en'] ?? '',
             'am' => $map['hero_subtitle_am'] ?? '',
         ],
-        'logo' => ($map['brand_logo'] ?? '') !== '' ? $map['brand_logo'] : null,
+        'logo' => formatPublicMediaUrl($map['brand_logo'] ?? ''),
         'socialLinks' => $socialLinks,
         'companyProfile' => [
             'story' => [
@@ -617,7 +617,23 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                 $kvUpdates['hero_subtitle_am'] = [(string) $body['heroSubtitle']['am'], 'hero'];
             }
             if (array_key_exists('logo', $body)) {
-                $kvUpdates['brand_logo'] = [trim((string) ($body['logo'] ?? '')), 'hero'];
+                $rawLogo = trim((string) ($body['logo'] ?? ''));
+                if ($rawLogo === '') {
+                    $kvUpdates['brand_logo'] = ['', 'hero'];
+                } elseif (str_starts_with(strtolower($rawLogo), 'data:image/')) {
+                    try {
+                        $uploadedLogo = storeBase64ImageUpload($rawLogo);
+                        $kvUpdates['brand_logo'] = [$uploadedLogo['stored'], 'hero'];
+                    } catch (RuntimeException $e) {
+                        apiError(400, $e->getMessage());
+                    }
+                } else {
+                    $cleanLogo = stripAppBasePath($rawLogo);
+                    if (str_starts_with(strtolower($cleanLogo), 'data:') || !isSafeLinkUrl($cleanLogo, false)) {
+                        apiError(400, 'Brand logo must be a valid uploaded image or safe URL.');
+                    }
+                    $kvUpdates['brand_logo'] = [$cleanLogo, 'hero'];
+                }
             }
             if (isset($body['notifications']['alertRecipientEmail'])) {
                 $kvUpdates['alert_recipient_email'] = [(string) $body['notifications']['alertRecipientEmail'], 'notifications'];

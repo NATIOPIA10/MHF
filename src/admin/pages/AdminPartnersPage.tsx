@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useState, type FormEvent} from 'react';
 import {ArchiveRestore, Pencil, Plus, Trash2} from 'lucide-react';
+import {useAppContext} from '../../context/AppContext';
 import {adminApi} from '../api/mockApi';
 import {useAdminAuth} from '../context/AdminAuthContext';
 import {useToast} from '../context/ToastContext';
@@ -50,6 +51,7 @@ const EMPTY_FORM: PartnerFormState = {
 };
 
 export default function AdminPartnersPage() {
+  const {refreshPublicData} = useAppContext();
   const {user} = useAdminAuth();
   const {showToast} = useToast();
   const [partners, setPartners] = useState<AdminPartner[]>([]);
@@ -137,6 +139,7 @@ export default function AdminPartnersPage() {
       }
       setDrawerOpen(false);
       await load();
+      await refreshPublicData();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to save partner.', 'error');
     } finally {
@@ -202,9 +205,14 @@ export default function AdminPartnersPage() {
               type="button"
               onClick={async () => {
                 if (!user) return;
-                await adminApi.partners.restore(user, r.id);
-                await load();
-                showToast('Partner restored.');
+                try {
+                  await adminApi.partners.restore(user, r.id);
+                  await load();
+                  await refreshPublicData();
+                  showToast('Partner restored.');
+                } catch (err) {
+                  showToast(err instanceof Error ? err.message : 'Restore failed.', 'error');
+                }
               }}
               aria-label={`Restore ${r.name.en}`}
               className="rounded-lg p-1.5 text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400"
@@ -384,7 +392,10 @@ export default function AdminPartnersPage() {
             await adminApi.partners.remove(user, deleteTarget.id);
             setDeleteTarget(null);
             await load();
+            await refreshPublicData();
             showToast('Partner archived.');
+          } catch (err) {
+            showToast(err instanceof Error ? err.message : 'Delete failed.', 'error');
           } finally {
             setDeleting(false);
           }
