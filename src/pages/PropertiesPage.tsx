@@ -557,17 +557,19 @@ export function PropertiesPage() {
               : 'አዳዲስ የሚሸጡ ቤቶች፣ አፓርትመንቶች እና ቪላዎች ሲለቀቁ እዚህ ይታያሉ። በአዲስ አበባ ቤት መግዛት ወይም ማጠናቀቅ ከፈለጉ በቀጥታ ያግኙን።'}
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <a
-              href={`tel:${publicData.brand.phoneRaw}`}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#141413] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-stone-800 dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
-            >
-              <Phone className="h-4 w-4" aria-hidden="true" />
-              <span className="tabular-nums">
-                {lang === 'en'
-                  ? `Call ${publicData.brand.phoneDisplay}`
-                  : `ይደውሉ ${publicData.brand.phoneDisplay}`}
-              </span>
-            </a>
+            {publicData.brand.phoneDisplay && (
+              <a
+                href={publicData.brand.phoneRaw ? `tel:${publicData.brand.phoneRaw}` : '#contact'}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#141413] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-stone-800 dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+              >
+                <Phone className="h-4 w-4" aria-hidden="true" />
+                <span className="tabular-nums">
+                  {lang === 'en'
+                    ? `Call ${publicData.brand.phoneDisplay}`
+                    : `ይደውሉ ${publicData.brand.phoneDisplay}`}
+                </span>
+              </a>
+            )}
             <Link
               to="/#contact"
               className="inline-flex min-h-[44px] items-center rounded-lg border border-stone-900/20 bg-white px-5 py-2.5 text-xs font-semibold text-[#141413] transition-colors hover:border-[#CA8A04] dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15]"
@@ -643,22 +645,28 @@ export function PropertiesPage() {
                 >
                   {/* Image Header */}
                   <div className="relative aspect-[16/10] w-full overflow-hidden bg-stone-200 dark:bg-stone-900">
-                    <img
-                      src={
-                        property.images[0] ??
-                        '/src/assets/images/gallery_exterior_facade_1796234340737.jpg'
-                      }
-                      alt={title}
-                      loading="lazy"
-                      decoding="async"
-                      className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${
-                        property.status === 'sold'
-                          ? 'grayscale-[55%] brightness-75'
-                          : property.status === 'reserved'
-                            ? 'saturate-75 brightness-90'
-                            : ''
-                      }`}
-                    />
+                    {property.images[0] ? (
+                      <img
+                        src={property.images[0]}
+                        alt={title}
+                        loading="lazy"
+                        decoding="async"
+                        className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${
+                          property.status === 'sold'
+                            ? 'grayscale-[55%] brightness-75'
+                            : property.status === 'reserved'
+                              ? 'saturate-75 brightness-90'
+                              : ''
+                        }`}
+                      />
+                    ) : (
+                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-stone-200 to-stone-300 text-stone-500 dark:from-stone-800 dark:to-stone-900 dark:text-stone-400">
+                        <Building2 className="h-8 w-8 text-[#CA8A04]/70 dark:text-[#FACC15]/70" />
+                        <span className="text-[11px] font-medium">
+                          {lang === 'en' ? 'No photo uploaded' : 'ፎቶ አልተጫነም'}
+                        </span>
+                      </div>
+                    )}
 
                     {/* Diagonal Corner Ribbon for Reserved / Sold */}
                     {isMutedStatus && (

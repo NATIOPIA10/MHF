@@ -160,7 +160,12 @@ function loadSiteSettingsPayload(PDO $pdo): array
     }
 
     $profile = $pdo->query('SELECT * FROM company_profile WHERE deleted_at IS NULL ORDER BY id ASC LIMIT 1')->fetch() ?: [];
-    $teamRows = $pdo->query('SELECT * FROM team_members WHERE deleted_at IS NULL ORDER BY sort_order ASC, id ASC')->fetchAll();
+    $teamRows = $pdo->query(
+        'SELECT t.*, m.stored_name AS photo_path '
+        . 'FROM team_members t '
+        . 'LEFT JOIN media m ON m.id = t.photo_id AND m.deleted_at IS NULL '
+        . 'WHERE t.deleted_at IS NULL ORDER BY t.sort_order ASC, t.id ASC'
+    )->fetchAll();
 
     $socialPlatforms = ['tiktok', 'youtube', 'facebook', 'telegram', 'instagram'];
     $socialLinks = [];
@@ -173,9 +178,10 @@ function loadSiteSettingsPayload(PDO $pdo): array
     }
 
     $team = array_map(static fn (array $t): array => [
-        'id'   => (string) $t['id'],
-        'name' => ['en' => (string) $t['name'], 'am' => (string) $t['name']],
-        'role' => ['en' => (string) $t['role_en'], 'am' => (string) ($t['role_am'] ?? $t['role_en'])],
+        'id'    => (string) $t['id'],
+        'name'  => ['en' => (string) $t['name'], 'am' => (string) $t['name']],
+        'role'  => ['en' => (string) $t['role_en'], 'am' => (string) ($t['role_am'] ?? $t['role_en'])],
+        'photo' => formatPublicMediaUrl((string) ($t['photo_path'] ?? '')),
     ], $teamRows);
 
     return [
@@ -197,6 +203,16 @@ function loadSiteSettingsPayload(PDO $pdo): array
             'en' => $map['hero_subtitle_en'] ?? '',
             'am' => $map['hero_subtitle_am'] ?? '',
         ],
+        'licenseName' => $map['license_name'] ?? (
+            stripos((string) ($profile['story_en'] ?? ''), 'Tilahun Building Contractor') !== false
+                ? 'TILAHUN BUILDING CONTRACTOR'
+                : ''
+        ),
+        'establishedEc' => $map['established_ec'] ?? (
+            preg_match('/\b(19|20)\d{2}\s*E\.C\./i', (string) ($profile['story_en'] ?? ''), $m)
+                ? strtoupper(preg_replace('/\s+/', ' ', trim($m[0])))
+                : ''
+        ),
         'logo' => formatPublicMediaUrl($map['brand_logo'] ?? ''),
         'socialLinks' => $socialLinks,
         'companyProfile' => [
@@ -226,6 +242,37 @@ function loadSiteSettingsPayload(PDO $pdo): array
                 ],
             ],
             'team' => $team,
+            'values' => [
+                [
+                    'id'    => 'quality',
+                    'title' => [
+                        'en' => $map['value_quality_title_en'] ?? 'High Quality',
+                        'am' => $map['value_quality_title_am'] ?? 'ከፍተኛ ጥራት',
+                    ],
+                    'description' => [
+                        'en' => $map['value_quality_desc_en'] ?? 'We deliver all our work with great care, ensuring that high quality standards are maintained.',
+                        'am' => $map['value_quality_desc_am'] ?? 'ሁሉንም ሥራዎቻችንን ከፍተኛ የጥራት ደረጃቸውን በጠበቀ መልኩ እና በጥንቃቄ እናከናውናለን።',
+                    ],
+                ],
+                [
+                    'id'    => 'punctuality',
+                    'title' => [
+                        'en' => $map['value_punctuality_title_en'] ?? 'Punctuality',
+                        'am' => $map['value_punctuality_title_am'] ?? 'ሰዓት አክባሪነት',
+                    ],
+                    'description' => [
+                        'en' => $map['value_punctuality_desc_en'] ?? 'We deliver the work entrusted to us with high quality and within the agreed-upon timeframe.',
+                        'am' => $map['value_punctuality_desc_am'] ?? 'የተረከብነውን ሥራ በጥራት እና በተስማማንበት የጊዜ ሰሌዳ ውስጥ አጠናቀን እናስረክባለን።',
+                    ],
+                ],
+            ],
+            'trackRecord' => [
+                'en' => $map['track_record_en'] ?? 'Successfully completed and handed over apartments, real estate developments, villas, condominiums, and large-scale G+3, G+4, and G+5 buildings—alongside numerous individual residential homes over the past 8 years.',
+                'am' => $map['track_record_am'] ?? 'አፓርትመንቶችን፣ የሪል እስቴት ልማቶችን፣ ቪላዎችን፣ ኮንዶሚኒየሞችን እና ትላልቅ G+3፣ G+4 እና G+5 ህንፃዎችን እንዲሁም ባለፉት 8 ዓመታት በርካታ የግል መኖሪያ ቤቶችን በከፍተኛ ጥራት አጠናቀን አስረክበናል።',
+            ],
+            'realEstateProjects' => $map['real_estate_projects'] ?? 'Trakon Real Estate, Noh Real Estate, Reality Real Estate, Palm Real Estate, Hosea Real Estate',
+            'addisAreas'         => $map['addis_areas'] ?? 'Lebu, Jemo, Likanda, Bulbula, Bole, Gerji, Ayat, Haile Garment, Enkulal Fabrika, Piazza, Arat Kilo, Alem Bank, Legetafo',
+            'regionalCities'     => $map['regional_cities'] ?? 'Adama, Ambo, Welenchiti, Harar, Dire Dawa',
         ],
         'notifications' => [
             'alertRecipientEmail' => $map['alert_recipient_email'] ?? '',
@@ -248,15 +295,54 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
             ? max(1, min(365, (int) $_GET['staleDays']))
             : 14;
 
-        $newCount = (int) $pdo->query("SELECT COUNT(*) FROM inquiries WHERE deleted_at IS NULL AND status = 'new'")->fetchColumn();
-        $unreadCount = (int) $pdo->query('SELECT COUNT(*) FROM inquiries WHERE deleted_at IS NULL AND is_read = 0')->fetchColumn();
-        $over24hCount = (int) $pdo->query(
-            "SELECT COUNT(*) FROM inquiries WHERE deleted_at IS NULL AND status = 'new' AND created_at < (NOW() - INTERVAL 24 HOUR)"
+        $inqRow = $pdo->query(
+            "SELECT "
+            . "COUNT(*) AS total_count, "
+            . "SUM(CASE WHEN status = 'new' THEN 1 ELSE 0 END) AS new_count, "
+            . "SUM(CASE WHEN is_read = 0 THEN 1 ELSE 0 END) AS unread_count, "
+            . "SUM(CASE WHEN status = 'new' AND created_at < (NOW() - INTERVAL 24 HOUR) THEN 1 ELSE 0 END) AS over24h_count, "
+            . "SUM(CASE WHEN status = 'contacted' THEN 1 ELSE 0 END) AS contacted_count, "
+            . "SUM(CASE WHEN status = 'quoted' THEN 1 ELSE 0 END) AS quoted_count, "
+            . "SUM(CASE WHEN status = 'won' THEN 1 ELSE 0 END) AS won_count, "
+            . "SUM(CASE WHEN status = 'closed' THEN 1 ELSE 0 END) AS closed_count, "
+            . "SUM(CASE WHEN type = 'quote' THEN 1 ELSE 0 END) AS type_quote, "
+            . "SUM(CASE WHEN type = 'property' THEN 1 ELSE 0 END) AS type_property, "
+            . "SUM(CASE WHEN type = 'material_price' THEN 1 ELSE 0 END) AS type_material_price, "
+            . "SUM(CASE WHEN type = 'general' THEN 1 ELSE 0 END) AS type_general "
+            . "FROM inquiries WHERE deleted_at IS NULL"
+        )->fetch() ?: [];
+
+        $propRow = $pdo->query(
+            "SELECT "
+            . "SUM(CASE WHEN status = 'available' THEN 1 ELSE 0 END) AS available_count, "
+            . "SUM(CASE WHEN status = 'reserved' THEN 1 ELSE 0 END) AS reserved_count, "
+            . "SUM(CASE WHEN status = 'sold' THEN 1 ELSE 0 END) AS sold_count, "
+            . "COALESCE(SUM(CASE WHEN status IN ('available', 'reserved') THEN price_etb ELSE 0 END), 0) AS active_portfolio_etb "
+            . "FROM properties WHERE deleted_at IS NULL"
+        )->fetch() ?: [];
+
+        $availableProps = (int) ($propRow['available_count'] ?? 0);
+        $reservedProps = (int) ($propRow['reserved_count'] ?? 0);
+        $soldProps = (int) ($propRow['sold_count'] ?? 0);
+
+        $projRow = $pdo->query(
+            "SELECT "
+            . "SUM(CASE WHEN status = 'published' THEN 1 ELSE 0 END) AS pub_count, "
+            . "SUM(CASE WHEN status = 'draft' THEN 1 ELSE 0 END) AS draft_count "
+            . "FROM projects WHERE deleted_at IS NULL"
+        )->fetch() ?: [];
+
+        $publishedMats = (int) $pdo->query("SELECT COUNT(*) FROM materials WHERE deleted_at IS NULL AND status = 'published'")->fetchColumn();
+        $activePricesCount = (int) $pdo->query(
+            'SELECT COUNT(*) FROM material_prices mp '
+            . 'INNER JOIN materials m ON m.id = mp.material_id '
+            . 'INNER JOIN suppliers s ON s.id = mp.supplier_id '
+            . 'WHERE mp.deleted_at IS NULL AND m.deleted_at IS NULL AND s.deleted_at IS NULL'
         )->fetchColumn();
 
-        $activeProjects = (int) $pdo->query("SELECT COUNT(*) FROM projects WHERE deleted_at IS NULL AND status = 'published'")->fetchColumn();
-        $activeProps = (int) $pdo->query("SELECT COUNT(*) FROM properties WHERE deleted_at IS NULL AND status = 'available'")->fetchColumn();
-        $activeMats = (int) $pdo->query("SELECT COUNT(*) FROM materials WHERE deleted_at IS NULL AND status = 'published'")->fetchColumn();
+        $publishedSuppliers = (int) $pdo->query("SELECT COUNT(*) FROM suppliers WHERE deleted_at IS NULL AND status = 'published'")->fetchColumn();
+        $publishedPartners = (int) $pdo->query("SELECT COUNT(*) FROM partners WHERE deleted_at IS NULL AND status = 'published'")->fetchColumn();
+        $publishedSocial = (int) $pdo->query("SELECT COUNT(*) FROM social_posts WHERE deleted_at IS NULL AND status = 'published'")->fetchColumn();
 
         $staleStmt = $pdo->prepare(
             'SELECT COUNT(*) FROM material_prices mp '
@@ -271,8 +357,32 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
 
         $activeAdsCount = (int) $pdo->query('SELECT COUNT(*) FROM v_active_ads')->fetchColumn();
 
-        // Weekly inquiries over the last 7 days
+        $cpRow = $pdo->query(
+            'SELECT years_experience, projects_completed, happy_clients FROM company_profile WHERE deleted_at IS NULL ORDER BY id ASC LIMIT 1'
+        )->fetch() ?: [];
+
+        // Last 6 rolling 7-day weeks (W-5 .. This wk)
+        $weekLabels = [5 => 'W-5', 4 => 'W-4', 3 => 'W-3', 2 => 'W-2', 1 => 'Last wk', 0 => 'This wk'];
         $weekly = [];
+        for ($w = 5; $w >= 0; $w--) {
+            $startDay = $w * 7 + 6;
+            $endDay = $w * 7;
+            $weekStmt = $pdo->prepare(
+                'SELECT COUNT(*) AS cnt FROM inquiries '
+                . 'WHERE deleted_at IS NULL '
+                . 'AND DATE(created_at) BETWEEN DATE_SUB(CURDATE(), INTERVAL :sday DAY) AND DATE_SUB(CURDATE(), INTERVAL :eday DAY)'
+            );
+            $weekStmt->bindValue(':sday', $startDay, PDO::PARAM_INT);
+            $weekStmt->bindValue(':eday', $endDay, PDO::PARAM_INT);
+            $weekStmt->execute();
+            $weekly[] = [
+                'label' => $weekLabels[$w],
+                'count' => (int) ($weekStmt->fetchColumn() ?: 0),
+            ];
+        }
+
+        // Last 7 days daily trend
+        $daily = [];
         for ($i = 6; $i >= 0; $i--) {
             $dayStmt = $pdo->prepare(
                 'SELECT DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL :d1 DAY), "%b %e") AS lbl, '
@@ -283,7 +393,7 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
             $dayStmt->bindValue(':d2', $i, PDO::PARAM_INT);
             $dayStmt->execute();
             $dRow = $dayStmt->fetch();
-            $weekly[] = [
+            $daily[] = [
                 'label' => (string) ($dRow['lbl'] ?? ''),
                 'count' => (int) ($dRow['cnt'] ?? 0),
             ];
@@ -312,15 +422,47 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
         ], $actRows);
 
         apiJson([
-            'newInquiriesCount'       => $newCount,
-            'unreadInquiriesCount'    => $unreadCount,
-            'unansweredOver24hCount'  => $over24hCount,
-            'activeListingsCount'     => $activeProjects + $activeProps + $activeMats,
-            'stalePricesCount'        => $staleCount,
-            'activeAdsCount'          => $activeAdsCount,
-            'weeklyInquiries'         => $weekly,
-            'latestInquiries'         => $latestInquiries,
-            'recentActivity'          => $recentActivity,
+            'newInquiriesCount'          => (int) ($inqRow['new_count'] ?? 0),
+            'unreadInquiriesCount'       => (int) ($inqRow['unread_count'] ?? 0),
+            'unansweredOver24hCount'     => (int) ($inqRow['over24h_count'] ?? 0),
+            'totalInquiriesCount'        => (int) ($inqRow['total_count'] ?? 0),
+            'inquiriesByStatus'          => [
+                'new'       => (int) ($inqRow['new_count'] ?? 0),
+                'contacted' => (int) ($inqRow['contacted_count'] ?? 0),
+                'quoted'    => (int) ($inqRow['quoted_count'] ?? 0),
+                'won'       => (int) ($inqRow['won_count'] ?? 0),
+                'closed'    => (int) ($inqRow['closed_count'] ?? 0),
+            ],
+            'inquiriesByType'            => [
+                'quote'          => (int) ($inqRow['type_quote'] ?? 0),
+                'property'       => (int) ($inqRow['type_property'] ?? 0),
+                'material_price' => (int) ($inqRow['type_material_price'] ?? 0),
+                'general'        => (int) ($inqRow['type_general'] ?? 0),
+            ],
+            'activeListingsCount'        => $availableProps + $reservedProps,
+            'availablePropertiesCount'   => $availableProps,
+            'reservedPropertiesCount'    => $reservedProps,
+            'soldPropertiesCount'        => $soldProps,
+            'activePropertyPortfolioETB' => (float) ($propRow['active_portfolio_etb'] ?? 0),
+            'publishedProjectsCount'     => (int) ($projRow['pub_count'] ?? 0),
+            'draftProjectsCount'         => (int) ($projRow['draft_count'] ?? 0),
+            'publishedMaterialsCount'    => $publishedMats,
+            'activePricesCount'          => $activePricesCount,
+            'stalePricesCount'           => $staleCount,
+            'publishedSuppliersCount'    => $publishedSuppliers,
+            'publishedPartnersCount'     => $publishedPartners,
+            'publishedSocialPostsCount'  => $publishedSocial,
+            'activeAdsCount'             => $activeAdsCount,
+            'companyStats'               => [
+                'yearsExperience'   => (int) ($cpRow['years_experience'] ?? 0),
+                'projectsCompleted' => (int) ($cpRow['projects_completed'] ?? 0),
+                'happyClients'      => (int) ($cpRow['happy_clients'] ?? 0),
+            ],
+            'weeklyInquiries'            => $weekly,
+            'dailyInquiries'             => $daily,
+            'latestInquiries'            => $latestInquiries,
+            'recentActivity'             => $recentActivity,
+            'generatedAt'                => gmdate('c'),
         ]);
     }
 
@@ -616,6 +758,12 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
             if (isset($body['heroSubtitle']['am'])) {
                 $kvUpdates['hero_subtitle_am'] = [(string) $body['heroSubtitle']['am'], 'hero'];
             }
+            if (array_key_exists('licenseName', $body)) {
+                $kvUpdates['license_name'] = [trim((string) ($body['licenseName'] ?? '')), 'general'];
+            }
+            if (array_key_exists('establishedEc', $body)) {
+                $kvUpdates['established_ec'] = [trim((string) ($body['establishedEc'] ?? '')), 'general'];
+            }
             if (array_key_exists('logo', $body)) {
                 $rawLogo = trim((string) ($body['logo'] ?? ''));
                 if ($rawLogo === '') {
@@ -690,19 +838,90 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                         ':uby' => (int) $actor['id'],
                     ]);
 
+                    if (is_array($cp['values'] ?? null)) {
+                        foreach ($cp['values'] as $valItem) {
+                            $vid = (string) ($valItem['id'] ?? '');
+                            if (!in_array($vid, ['quality', 'punctuality'], true)) {
+                                continue;
+                            }
+                            $vUpsert = [
+                                "value_{$vid}_title_en" => trim((string) ($valItem['title']['en'] ?? '')),
+                                "value_{$vid}_title_am" => trim((string) ($valItem['title']['am'] ?? '')),
+                                "value_{$vid}_desc_en"  => trim((string) ($valItem['description']['en'] ?? '')),
+                                "value_{$vid}_desc_am"  => trim((string) ($valItem['description']['am'] ?? '')),
+                            ];
+                            foreach ($vUpsert as $vk => $vv) {
+                                $upsert->execute([
+                                    ':k'   => $vk,
+                                    ':v'   => $vv,
+                                    ':g'   => 'profile',
+                                    ':cby' => (int) $actor['id'],
+                                    ':uby' => (int) $actor['id'],
+                                ]);
+                            }
+                        }
+                    }
+
+                    $coverageUpserts = [];
+                    if (isset($cp['trackRecord']) && is_array($cp['trackRecord'])) {
+                        $coverageUpserts['track_record_en'] = trim((string) ($cp['trackRecord']['en'] ?? ''));
+                        $coverageUpserts['track_record_am'] = trim((string) ($cp['trackRecord']['am'] ?? ''));
+                    }
+                    if (array_key_exists('realEstateProjects', $cp)) {
+                        $coverageUpserts['real_estate_projects'] = trim((string) ($cp['realEstateProjects'] ?? ''));
+                    }
+                    if (array_key_exists('addisAreas', $cp)) {
+                        $coverageUpserts['addis_areas'] = trim((string) ($cp['addisAreas'] ?? ''));
+                    }
+                    if (array_key_exists('regionalCities', $cp)) {
+                        $coverageUpserts['regional_cities'] = trim((string) ($cp['regionalCities'] ?? ''));
+                    }
+                    foreach ($coverageUpserts as $ck => $cv) {
+                        $upsert->execute([
+                            ':k'   => $ck,
+                            ':v'   => $cv,
+                            ':g'   => 'profile',
+                            ':cby' => (int) $actor['id'],
+                            ':uby' => (int) $actor['id'],
+                        ]);
+                    }
+
                     if (is_array($cp['team'] ?? null)) {
-                        $tmStmt = $pdo->prepare(
-                            'UPDATE team_members SET role_en = :ren, role_am = :ram, updated_by = :uby '
+                        $tmUpdateStmt = $pdo->prepare(
+                            "UPDATE team_members SET name = COALESCE(NULLIF(:name, ''), name), "
+                            . 'role_en = :ren, role_am = :ram, photo_id = :pid, updated_by = :uby '
                             . 'WHERE id = :tid AND deleted_at IS NULL'
                         );
-                        foreach ($cp['team'] as $tm) {
-                            $tid = (string) ($tm['id'] ?? '');
+                        $tmInsertStmt = $pdo->prepare(
+                            'INSERT INTO team_members (name, role_en, role_am, photo_id, sort_order, is_published, created_by, updated_by) '
+                            . 'VALUES (:name, :ren, :ram, :pid, :sort, 1, :cby, :uby)'
+                        );
+                        foreach ($cp['team'] as $sortIdx => $tm) {
+                            $tid = trim((string) ($tm['id'] ?? ''));
+                            $tmName = mb_substr(trim((string) ($tm['name']['en'] ?? ($tm['name']['am'] ?? ''))), 0, 120, 'UTF-8');
+                            $roleEn = mb_substr(trim((string) ($tm['role']['en'] ?? '')), 0, 120, 'UTF-8');
+                            $roleAm = mb_substr(trim((string) ($tm['role']['am'] ?? $roleEn)), 0, 120, 'UTF-8');
+                            $photoVal = trim((string) ($tm['photo'] ?? ''));
+                            $photoId = $photoVal !== '' ? resolveMediaId($pdo, $photoVal, (int) $actor['id']) : null;
+
                             if ($tid !== '' && ctype_digit($tid)) {
-                                $tmStmt->execute([
-                                    ':ren' => mb_substr(trim((string) ($tm['role']['en'] ?? '')), 0, 120, 'UTF-8'),
-                                    ':ram' => mb_substr(trim((string) ($tm['role']['am'] ?? ($tm['role']['en'] ?? ''))), 0, 120, 'UTF-8'),
-                                    ':uby' => (int) $actor['id'],
-                                    ':tid' => (int) $tid,
+                                $tmUpdateStmt->execute([
+                                    ':name' => $tmName,
+                                    ':ren'  => $roleEn,
+                                    ':ram'  => $roleAm,
+                                    ':pid'  => $photoId,
+                                    ':uby'  => (int) $actor['id'],
+                                    ':tid'  => (int) $tid,
+                                ]);
+                            } elseif ($tmName !== '') {
+                                $tmInsertStmt->execute([
+                                    ':name' => $tmName,
+                                    ':ren'  => $roleEn !== '' ? $roleEn : 'General Manager',
+                                    ':ram'  => $roleAm !== '' ? $roleAm : ($roleEn !== '' ? $roleEn : 'ዋና ስራ አስኪያጅ'),
+                                    ':pid'  => $photoId,
+                                    ':sort' => $sortIdx + 1,
+                                    ':cby'  => (int) $actor['id'],
+                                    ':uby'  => (int) $actor['id'],
                                 ]);
                             }
                         }
@@ -712,6 +931,9 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                 logActivity($pdo, (int) $actor['id'], 'setting', 'settings', '1', 'Updated site settings');
                 $pdo->commit();
                 apiJson(loadSiteSettingsPayload($pdo));
+            } catch (RuntimeException $e) {
+                $pdo->rollBack();
+                apiError(400, $e->getMessage());
             } catch (Throwable $e) {
                 $pdo->rollBack();
                 error_log('Settings update error: ' . $e->getMessage());

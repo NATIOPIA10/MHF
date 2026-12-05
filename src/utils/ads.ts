@@ -65,12 +65,23 @@ export function getLiveAds(
   }
 
   return adsList
-    .filter((ad) => ad.placement === placement && getAdState(ad, now) === 'live')
+    .filter((ad) => {
+      if (ad.placement !== placement || getAdState(ad, now) !== 'live') {
+        return false;
+      }
+      const hasContent = Boolean(
+        ad.title?.en?.trim() ||
+          ad.title?.am?.trim() ||
+          ad.text?.en?.trim() ||
+          ad.text?.am?.trim(),
+      );
+      return hasContent;
+    })
     .sort((a, b) => b.priority - a.priority);
 }
 
 export function useLiveAds(placement: AdPlacement): Ad[] {
-  const {publicData} = useAppContext();
+  const {publicData, isLoadingPublicData} = useAppContext();
   const [now, setNow] = useState<Date>(() => new Date());
 
   useEffect(() => {
@@ -81,8 +92,10 @@ export function useLiveAds(placement: AdPlacement): Ad[] {
     return () => window.clearInterval(intervalId);
   }, []);
 
-  return useMemo(
-    () => getLiveAds(placement, now, publicData.ads),
-    [placement, now, publicData.ads],
-  );
+  return useMemo(() => {
+    if (isLoadingPublicData && publicData.ads.length === 0) {
+      return [];
+    }
+    return getLiveAds(placement, now, publicData.ads);
+  }, [placement, now, publicData.ads, isLoadingPublicData]);
 }

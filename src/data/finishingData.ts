@@ -39,13 +39,17 @@ export interface TikTokReel {
 }
 
 export interface ServiceOffering {
+  id?: string;
   number: string;
-  key: Exclude<ServiceCategory, 'all'> | 'plumbing' | 'aluminum';
+  key: Exclude<ServiceCategory, 'all'> | 'plumbing' | 'aluminum' | string;
   title: string;
   titleAm: string;
   description: string;
   descriptionAm: string;
   deliverables: string[];
+  priceFrom?: number | null;
+  priceTo?: number | null;
+  unit?: string | null;
 }
 
 export interface CompanyValue {
@@ -65,6 +69,9 @@ export interface CompanyProfileContent {
   missionAm: string;
   trackRecordEn: string;
   trackRecordAm: string;
+  yearsExperience?: number;
+  projectsCompleted?: number;
+  happyClients?: number;
   values: CompanyValue[];
   realEstateProjects: string[];
   addisAreas: string[];
@@ -568,6 +575,7 @@ export interface Supplier {
   phone: string;
   email: string;
   website?: string;
+  logo?: string;
   address: {en: string; am: string};
   since: number;
   featured: boolean;

@@ -1,5 +1,5 @@
 /// <reference types="google.maps" />
-import {useCallback, useEffect, useRef, useState} from 'react';
+import {useCallback, useEffect, useRef, useState, type ReactNode} from 'react';
 import {
   APILoadingStatus,
   APIProvider,
@@ -27,7 +27,7 @@ interface ResolvedLocation {
   formattedAddress: string;
 }
 
-const MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined;
+const MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined)?.trim();
 
 function isQuotaError(err: unknown): boolean {
   const text = err instanceof Error ? err.message : String(err);
@@ -35,6 +35,179 @@ function isQuotaError(err: unknown): boolean {
     text.includes('RESOURCE_EXHAUSTED') ||
     text.includes('OVER_QUERY_LIMIT') ||
     text.includes('429')
+  );
+}
+
+function EmbeddedOfficeMapFrame({
+  lang,
+  officeName,
+  addressDisplay,
+  phoneDisplay,
+  directionsHref,
+}: {
+  lang: 'en' | 'am';
+  officeName: string;
+  addressDisplay: string;
+  phoneDisplay: string;
+  directionsHref: string;
+}) {
+  const query = encodeURIComponent(`Modern Home Finishing, ${addressDisplay || 'Addis Ababa, Ethiopia'}`);
+  const embedSrc = `https://maps.google.com/maps?q=${query}&t=&z=15&ie=UTF8&iwloc=B&output=embed`;
+
+  return (
+    <div className="relative h-full w-full">
+      <iframe
+        title={lang === 'en' ? `${officeName} Map Location` : `${officeName} የካርታ መገኛ`}
+        src={embedSrc}
+        loading="lazy"
+        referrerPolicy="no-referrer-when-downgrade"
+        className="h-full w-full border-0"
+        allowFullScreen
+      />
+      <div className="pointer-events-none absolute right-4 bottom-4 left-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="pointer-events-auto rounded-xl border border-stone-900/15 bg-white/95 px-4 py-2.5 shadow-md backdrop-blur-md dark:border-white/15 dark:bg-[#141413]/95">
+          <p className="font-display text-xs font-semibold text-[#141413] dark:text-white">
+            {officeName}
+          </p>
+          <p className="mt-0.5 text-[11px] text-stone-600 dark:text-stone-300">
+            {addressDisplay}
+            {phoneDisplay ? ` · ${phoneDisplay}` : ''}
+          </p>
+        </div>
+        <a
+          href={directionsHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-xl bg-[#141413] px-3.5 py-2 text-xs font-medium text-white shadow-md transition-colors hover:bg-stone-800 dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+        >
+          <span>{lang === 'en' ? 'Open Map' : 'ካርታ ክፈት'}</span>
+          <ExternalLink className="h-3.5 w-3.5" />
+        </a>
+      </div>
+    </div>
+  );
+}
+
+function OfficeLocationLayout({
+  lang,
+  officeName,
+  addressDisplay,
+  hoursDisplay,
+  phoneDisplay,
+  phoneRaw,
+  gmDisplay,
+  directionsHref,
+  searchSlot,
+  mapSlot,
+}: {
+  lang: 'en' | 'am';
+  officeName: string;
+  addressDisplay: string;
+  hoursDisplay: string;
+  phoneDisplay: string;
+  phoneRaw: string;
+  gmDisplay: string;
+  directionsHref: string;
+  searchSlot?: ReactNode;
+  mapSlot: ReactNode;
+}) {
+  return (
+    <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12 lg:gap-12">
+      {/* Left: Main Office Location Info Card */}
+      <div className="flex flex-col justify-between gap-6 lg:col-span-5">
+        <div>
+          <p className="text-xs font-semibold tracking-wide text-[#A16207] dark:text-[#FACC15]">
+            {lang === 'en' ? 'Main Office Location' : 'ዋና የቢሮ መገኛ'}
+          </p>
+          <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#141413] sm:text-4xl [text-wrap:balance] dark:text-white">
+            {lang === 'en'
+              ? `Visit our main office in ${addressDisplay}.`
+              : `${addressDisplay} የሚገኘውን ዋና ቢሯችንን ይጎብኙ።`}
+          </h2>
+          <p className="mt-3 text-sm leading-relaxed text-stone-600 sm:text-base dark:text-stone-300">
+            {lang === 'en'
+              ? `Meet ${gmDisplay ? `${gmDisplay} and our finishing team` : 'our finishing team'} to review decorative paints, gypsum ceilings, lighting, plumbing, and tiling options in person.`
+              : `${gmDisplay ? `ከ${gmDisplay} እና ከቡድናችን ጋር` : 'ከቡድናችን ጋር'} በአካል በመገናኘት ስለ ፊኒሺንግ ስራዎ ይመካከሩ።`}
+          </p>
+
+          <div className="mt-6 divide-y divide-stone-900/10 rounded-2xl border border-stone-900/10 bg-gradient-to-b from-white/80 to-white/60 p-6 backdrop-blur-md dark:divide-white/10 dark:border-white/10 dark:from-white/[0.06] dark:to-white/[0.025]">
+            <div className="flex items-start gap-3.5 pb-4">
+              <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#CA8A04]/15 text-[#A16207] dark:bg-[#FACC15]/15 dark:text-[#FACC15]">
+                <MapPin className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
+                  {lang === 'en' ? 'Office Address' : 'የቢሮ አድራሻ'}
+                </p>
+                <p className="mt-1 font-display text-sm font-semibold tracking-wide text-[#141413] sm:text-base dark:text-white">
+                  {officeName}
+                </p>
+                <p className="mt-0.5 text-sm text-stone-600 dark:text-stone-300">
+                  {addressDisplay}
+                </p>
+              </div>
+            </div>
+
+            {hoursDisplay && (
+              <div className="flex items-start gap-3.5 py-4">
+                <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#CA8A04]/15 text-[#A16207] dark:bg-[#FACC15]/15 dark:text-[#FACC15]">
+                  <Clock className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
+                    {lang === 'en' ? 'Consultation Hours' : 'የስራ ሰዓት'}
+                  </p>
+                  <p className="mt-1 text-sm font-semibold text-[#141413] dark:text-stone-100">
+                    {hoursDisplay}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {phoneDisplay && (
+              <div className="flex items-start gap-3.5 pt-4">
+                <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#CA8A04]/15 text-[#A16207] dark:bg-[#FACC15]/15 dark:text-[#FACC15]">
+                  <Phone className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
+                    {lang === 'en' ? 'Office Direct Phone' : 'ቀጥታ የቢሮ ስልክ'}
+                  </p>
+                  <a
+                    href={phoneRaw ? `tel:${phoneRaw}` : '#contact'}
+                    className="mt-1 inline-block font-display text-base font-semibold text-[#141413] tabular-nums transition-colors hover:text-[#A16207] dark:text-white dark:hover:text-[#FACC15]"
+                  >
+                    {phoneDisplay}
+                  </a>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Landmark Search (when Maps Places API active) + Directions CTA */}
+        <div className="space-y-3">
+          {searchSlot}
+          <a
+            href={directionsHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#141413] px-5 py-3 text-sm font-medium text-white transition-all duration-150 hover:bg-stone-800 sm:w-auto dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+          >
+            <Navigation className="h-4 w-4" />
+            <span>{lang === 'en' ? 'Get Directions on Google Maps' : 'በጎግል ካርታ አቅጣጫ ይመልከቱ'}</span>
+            <ExternalLink className="h-3.5 w-3.5 opacity-80" />
+          </a>
+        </div>
+      </div>
+
+      {/* Right: Interactive Map */}
+      <div className="lg:col-span-7">
+        <div className="relative h-[380px] w-full overflow-hidden rounded-2xl border border-stone-900/15 bg-white/50 backdrop-blur-md sm:h-[460px] lg:h-full lg:min-h-[480px] dark:border-white/15 dark:bg-white/[0.04]">
+          {mapSlot}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -107,7 +280,7 @@ function OfficeMapInner({
         });
 
         let matchedPlace = places?.[0];
-        let isDirectMatch = Boolean(matchedPlace?.location);
+        const isDirectMatch = Boolean(matchedPlace?.location);
 
         if (!matchedPlace?.location) {
           const fallbackRes = await placesLib!.Place.searchByText({
@@ -236,207 +409,186 @@ function OfficeMapInner({
     [placesLib, onQuotaExceeded],
   );
 
+  const addressDisplay =
+    (lang === 'en' ? brand.officeAddressEn : brand.officeAddressAm)?.trim() ||
+    (lang === 'en' ? 'Addis Ababa' : 'አዲስ አበባ');
+  const hoursDisplay =
+    (lang === 'en' ? brand.officeHoursEn : brand.officeHoursAm)?.trim() ||
+    (lang === 'en' ? 'Mon – Sat · 8:30 AM – 6:00 PM' : 'ሰኞ – ቅዳሜ · ከጠዋቱ 2:30 – ምሽቱ 12:00');
+  const phoneDisplay = brand.phoneDisplay?.trim() || '+251 960 131 020';
+  const phoneRaw = brand.phoneRaw?.trim() || '+251960131020';
+  const gmDisplay = (lang === 'en' ? brand.generalManagerEn : brand.generalManagerAm)?.trim() ?? '';
+  const officeName = officePlace?.name || 'MODERN HOME FINISHING';
+
   const directionsHref = officePlace
     ? `https://www.google.com/maps/dir/?api=1&destination=${officePlace.lat},${officePlace.lng}`
     : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-        'Lebu Medhane Alem, Addis Ababa, Ethiopia',
+        `Modern Home Finishing, ${brand.officeAddressEn || 'Addis Ababa, Ethiopia'}`,
       )}`;
 
-  return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
-      {/* Left: Office Address, Hours & Area Search */}
-      <div className="flex flex-col justify-between gap-6 lg:col-span-5">
-        <div>
-          <p className="text-xs font-medium tracking-wide text-[#A16207] dark:text-[#FACC15]">
-            {lang === 'en' ? 'Main Office Location' : 'ዋና የቢሮ መገኛ'}
-          </p>
-          <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#141413] sm:text-4xl [text-wrap:balance] dark:text-white">
-            {lang === 'en'
-              ? 'Visit our main office opposite Lebu Medhane Alem.'
-              : 'ለቡ መድኃኔዓለም ፊት ለፊት የሚገኘውን ዋና ቢሯችንን ይጎብኙ።'}
-          </h2>
-          <p className="mt-3 text-sm leading-relaxed text-stone-600 sm:text-base dark:text-stone-300">
-            {lang === 'en'
-              ? 'Visit our main office opposite Lebu Medhane Alem to meet General Manager Engineer Tilahun Geremew and review aluminum, paint, gypsum, lighting, plumbing, and tiling options.'
-              : 'ለቡ መድኃኔዓለም ፊት ለፊት የሚገኘውን ዋና ቢሯችንን በመጎብኘት ከዋና ስራ አስኪያጅ ኢንጂነር ጥላሁን ገረመው ጋር በአካል ይመካከሩ።'}
-          </p>
-
-          <div className="mt-6 space-y-4 rounded-2xl border border-stone-900/10 bg-white/60 p-5 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]">
-            <div className="flex items-start gap-3">
-              <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
-              <div>
-                <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
-                  {lang === 'en' ? 'Office Address' : 'የቢሮ አድራሻ'}
-                </p>
-                <p className="mt-0.5 text-sm font-semibold text-[#141413] dark:text-white">
-                  {officePlace?.name ?? 'MODERN HOME FINISHING'}
-                </p>
-                <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
-                  {officePlace?.formattedAddress ??
-                    (lang === 'en' ? brand.officeAddressEn : brand.officeAddressAm)}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3 border-t border-stone-900/10 pt-4 dark:border-white/10">
-              <Clock className="mt-0.5 h-5 w-5 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
-              <div>
-                <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
-                  {lang === 'en' ? 'Consultation Hours' : 'የስራ ሰዓት'}
-                </p>
-                <p className="mt-0.5 text-sm font-medium text-[#141413] dark:text-stone-200">
-                  {lang === 'en' ? brand.officeHoursEn : brand.officeHoursAm}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3 border-t border-stone-900/10 pt-4 dark:border-white/10">
-              <Phone className="mt-0.5 h-5 w-5 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
-              <div>
-                <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
-                  {lang === 'en' ? 'Office Direct Phone' : 'ቀጥታ የቢሮ ስልክ'}
-                </p>
-                <a
-                  href={`tel:${brand.phoneRaw}`}
-                  className="mt-0.5 inline-block text-sm font-semibold text-[#141413] tabular-nums hover:text-[#A16207] dark:text-white dark:hover:text-[#FACC15]"
-                >
-                  {brand.phoneDisplay}
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Landmark Search + Directions CTA */}
-        <div className="space-y-3">
-          <div className="relative">
-            <label htmlFor="map-area-search" className="sr-only">
-              {lang === 'en' ? 'Preview area on map' : 'ቦታ በካርታ ላይ ይፈልጉ'}
-            </label>
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-stone-400" />
-              <input
-                id="map-area-search"
-                type="text"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder={
-                  lang === 'en'
-                    ? 'Search Addis Ababa landmark or project area...'
-                    : 'አዲስ አበባ ውስጥ አካባቢ ይፈልጉ (ለምሳሌ ቦሌ፣ ሲኤምሲ)...'
-                }
-                className="min-h-[44px] w-full rounded-xl border border-stone-900/15 bg-white/55 py-2.5 pr-4 pl-10 text-base text-[#141413] backdrop-blur-md outline-none transition-colors placeholder:text-stone-400 focus:border-[#141413] sm:text-sm dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-stone-500 dark:focus:border-[#FACC15]"
-              />
-            </div>
-
-            {suggestions.length > 0 && (
-              <ul className="absolute right-0 left-0 z-20 mt-1.5 max-h-56 overflow-y-auto rounded-xl border border-stone-900/15 bg-white/95 p-1 shadow-lg backdrop-blur-xl dark:border-white/15 dark:bg-[#171715]/95">
-                {suggestions.map((suggestion, index) => (
-                  <li key={suggestion.placePrediction?.placeId ?? index}>
-                    <button
-                      type="button"
-                      onClick={() => void handleSelectSuggestion(suggestion)}
-                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-[#141413] transition-colors hover:bg-stone-100 cursor-pointer dark:text-stone-200 dark:hover:bg-white/10"
-                    >
-                      <MapPin className="h-3.5 w-3.5 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
-                      <span className="truncate">{suggestion.placePrediction?.text.text}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          <a
-            href={directionsHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#141413] px-5 py-3 text-sm font-medium text-white transition-all duration-150 hover:bg-stone-800 sm:w-auto dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
-          >
-            <Navigation className="h-4 w-4" />
-            <span>{lang === 'en' ? 'Get Directions on Google Maps' : 'በጎግል ካርታ አቅጣጫ ይመልከቱ'}</span>
-            <ExternalLink className="h-3.5 w-3.5 opacity-80" />
-          </a>
-        </div>
+  const searchSlot = (
+    <div className="relative">
+      <label htmlFor="map-area-search" className="sr-only">
+        {lang === 'en' ? 'Preview area on map' : 'ቦታ በካርታ ላይ ይፈልጉ'}
+      </label>
+      <div className="relative">
+        <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-stone-400" />
+        <input
+          id="map-area-search"
+          type="text"
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          placeholder={
+            lang === 'en'
+              ? 'Search Addis Ababa landmark or project area...'
+              : 'አዲስ አበባ ውስጥ አካባቢ ይፈልጉ (ለምሳሌ ቦሌ፣ ሲኤምሲ)...'
+          }
+          className="min-h-[44px] w-full rounded-xl border border-stone-900/15 bg-white/55 py-2.5 pr-4 pl-10 text-base text-[#141413] backdrop-blur-md outline-none transition-colors placeholder:text-stone-400 focus:border-[#141413] sm:text-sm dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-stone-500 dark:focus:border-[#FACC15]"
+        />
       </div>
 
-      {/* Right: Interactive Google Map */}
-      <div className="lg:col-span-7">
-        <div className="relative h-[380px] w-full overflow-hidden rounded-2xl border border-stone-900/15 bg-white/50 backdrop-blur-md sm:h-[460px] lg:h-full lg:min-h-[480px] dark:border-white/15 dark:bg-white/[0.04]">
-          {isResolving && (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-6 text-center text-sm text-stone-600 dark:text-stone-300">
-              <MapPin className="h-6 w-6 animate-pulse text-[#CA8A04] dark:text-[#FACC15]" />
-              <span>
-                {lang === 'en' ? 'Loading Addis Ababa office map...' : 'የቢሮው ካርታ በመጫን ላይ ነው...'}
-              </span>
-            </div>
-          )}
-
-          {!isResolving && lookupError && !officePlace && (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center">
-              <MapPin className="h-7 w-7 text-[#CA8A04] dark:text-[#FACC15]" />
-              <p className="max-w-sm text-sm text-stone-600 dark:text-stone-300">{lookupError}</p>
-              <a
-                href={directionsHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-lg bg-[#141413] px-4 py-2 text-xs font-medium text-white dark:bg-[#FACC15] dark:text-[#141413]"
+      {suggestions.length > 0 && (
+        <ul className="absolute right-0 left-0 z-20 mt-1.5 max-h-56 overflow-y-auto rounded-xl border border-stone-900/15 bg-white/95 p-1 shadow-lg backdrop-blur-xl dark:border-white/15 dark:bg-[#171715]/95">
+          {suggestions.map((suggestion, index) => (
+            <li key={suggestion.placePrediction?.placeId ?? index}>
+              <button
+                type="button"
+                onClick={() => void handleSelectSuggestion(suggestion)}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-[#141413] transition-colors hover:bg-stone-100 cursor-pointer dark:text-stone-200 dark:hover:bg-white/10"
               >
-                <span>{lang === 'en' ? 'Open in Google Maps' : 'ጎግል ካርታን ይክፈቱ'}</span>
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
-            </div>
-          )}
-
-          {officePlace && cameraProps && (
-            <GoogleMap
-              {...cameraProps}
-              mapId="DEMO_MAP_ID"
-              mapTypeId={mapTypeId}
-              mapTypeControl
-              onMapTypeIdChanged={handleMapTypeIdChange}
-              onCameraChanged={handleCameraChange}
-              gestureHandling="cooperative"
-              internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
-              style={{width: '100%', height: '100%'}}
-            >
-              <AdvancedMarker
-                ref={markerRef}
-                position={{lat: officePlace.lat, lng: officePlace.lng}}
-                onClick={() => setInfoOpen((prev) => !prev)}
-                title={officePlace.name}
-              >
-                <Pin background="#EAB308" borderColor="#141413" glyphColor="#141413" scale={1.15} />
-              </AdvancedMarker>
-
-              {infoOpen && marker && (
-                <InfoWindow
-                  anchor={marker}
-                  maxWidth={240}
-                  onCloseClick={() => setInfoOpen(false)}
-                >
-                  <div className="p-1 text-[#141413]">
-                    <p className="text-xs font-bold">{officePlace.name}</p>
-                    <p className="mt-0.5 text-[11px] text-stone-600">
-                      {officePlace.formattedAddress}
-                    </p>
-                    <p className="mt-1 text-[11px] font-medium text-[#A16207]">
-                      {brand.phoneDisplay}
-                    </p>
-                  </div>
-                </InfoWindow>
-              )}
-            </GoogleMap>
-          )}
-        </div>
-      </div>
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
+                <span className="truncate">{suggestion.placePrediction?.text.text}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
+  );
+
+  const mapSlot = (
+    <>
+      {isResolving && (
+        <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-6 text-center text-sm text-stone-600 dark:text-stone-300">
+          <MapPin className="h-6 w-6 animate-pulse text-[#CA8A04] dark:text-[#FACC15]" />
+          <span>
+            {lang === 'en' ? 'Loading Addis Ababa office map...' : 'የቢሮው ካርታ በመጫን ላይ ነው...'}
+          </span>
+        </div>
+      )}
+
+      {!isResolving && lookupError && !officePlace && (
+        <EmbeddedOfficeMapFrame
+          lang={lang}
+          officeName={officeName}
+          addressDisplay={addressDisplay}
+          phoneDisplay={phoneDisplay}
+          directionsHref={directionsHref}
+        />
+      )}
+
+      {officePlace && cameraProps && (
+        <GoogleMap
+          {...cameraProps}
+          mapId="DEMO_MAP_ID"
+          mapTypeId={mapTypeId}
+          mapTypeControl
+          onMapTypeIdChanged={handleMapTypeIdChange}
+          onCameraChanged={handleCameraChange}
+          gestureHandling="cooperative"
+          internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
+          style={{width: '100%', height: '100%'}}
+        >
+          <AdvancedMarker
+            ref={markerRef}
+            position={{lat: officePlace.lat, lng: officePlace.lng}}
+            onClick={() => setInfoOpen((prev) => !prev)}
+            title={officePlace.name}
+          >
+            <Pin background="#EAB308" borderColor="#141413" glyphColor="#141413" scale={1.15} />
+          </AdvancedMarker>
+
+          {infoOpen && marker && (
+            <InfoWindow
+              anchor={marker}
+              maxWidth={240}
+              onCloseClick={() => setInfoOpen(false)}
+            >
+              <div className="p-1 text-[#141413]">
+                <p className="text-xs font-bold">{officePlace.name}</p>
+                <p className="mt-0.5 text-[11px] text-stone-600">
+                  {officePlace.formattedAddress}
+                </p>
+                <p className="mt-1 text-[11px] font-medium text-[#A16207]">
+                  {phoneDisplay}
+                </p>
+              </div>
+            </InfoWindow>
+          )}
+        </GoogleMap>
+      )}
+    </>
+  );
+
+  return (
+    <OfficeLocationLayout
+      lang={lang}
+      officeName={officeName}
+      addressDisplay={addressDisplay}
+      hoursDisplay={hoursDisplay}
+      phoneDisplay={phoneDisplay}
+      phoneRaw={phoneRaw}
+      gmDisplay={gmDisplay}
+      directionsHref={directionsHref}
+      searchSlot={searchSlot}
+      mapSlot={mapSlot}
+    />
+  );
+}
+
+function OfficeFallbackLocation({lang}: {lang: 'en' | 'am'}) {
+  const {publicData} = useAppContext();
+  const brand = publicData.brand;
+
+  const addressDisplay =
+    (lang === 'en' ? brand.officeAddressEn : brand.officeAddressAm)?.trim() ||
+    (lang === 'en' ? 'Addis Ababa' : 'አዲስ አበባ');
+  const hoursDisplay =
+    (lang === 'en' ? brand.officeHoursEn : brand.officeHoursAm)?.trim() ||
+    (lang === 'en' ? 'Mon – Sat · 8:30 AM – 6:00 PM' : 'ሰኞ – ቅዳሜ · ከጠዋቱ 2:30 – ምሽቱ 12:00');
+  const phoneDisplay = brand.phoneDisplay?.trim() || '+251 960 131 020';
+  const phoneRaw = brand.phoneRaw?.trim() || '+251960131020';
+  const gmDisplay = (lang === 'en' ? brand.generalManagerEn : brand.generalManagerAm)?.trim() ?? '';
+  const officeName = 'MODERN HOME FINISHING';
+
+  const directionsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    `Modern Home Finishing, ${brand.officeAddressEn || 'Addis Ababa, Ethiopia'}`,
+  )}`;
+
+  return (
+    <OfficeLocationLayout
+      lang={lang}
+      officeName={officeName}
+      addressDisplay={addressDisplay}
+      hoursDisplay={hoursDisplay}
+      phoneDisplay={phoneDisplay}
+      phoneRaw={phoneRaw}
+      gmDisplay={gmDisplay}
+      directionsHref={directionsHref}
+      mapSlot={
+        <EmbeddedOfficeMapFrame
+          lang={lang}
+          officeName={officeName}
+          addressDisplay={addressDisplay}
+          phoneDisplay={phoneDisplay}
+          directionsHref={directionsHref}
+        />
+      }
+    />
   );
 }
 
 export function OfficeLocationSection({lang}: OfficeLocationSectionProps) {
-  const {publicData} = useAppContext();
-  const brand = publicData.brand;
   const handleQuotaExceeded = useCallback(() => {
     window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
   }, []);
@@ -456,14 +608,7 @@ export function OfficeLocationSection({lang}: OfficeLocationSectionProps) {
           <OfficeMapInner lang={lang} onQuotaExceeded={handleQuotaExceeded} />
         </APIProvider>
       ) : (
-        <div className="rounded-2xl border border-stone-900/10 bg-white/60 p-6 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]">
-          <p className="text-sm font-semibold text-[#141413] dark:text-white">
-            {lang === 'en' ? brand.officeAddressEn : brand.officeAddressAm}
-          </p>
-          <p className="mt-1 text-xs text-stone-600 dark:text-stone-300">
-            {lang === 'en' ? brand.officeHoursEn : brand.officeHoursAm}
-          </p>
-        </div>
+        <OfficeFallbackLocation lang={lang} />
       )}
     </section>
   );

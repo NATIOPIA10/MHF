@@ -828,6 +828,8 @@ export function createSeedDatabase(): AdminDatabase {
       en: 'Building, Interior & Exterior Finishing Works',
       am: 'የህንፃ፣ የውስጥ እና የውጭ ፊኒሺንግ ሥራዎች',
     },
+    licenseName: BRAND_INFO.licenseName,
+    establishedEc: BRAND_INFO.establishedEc,
     socialLinks: SOCIAL_LINKS.map((s) => ({
       id: s.id,
       enabled: s.enabled,
@@ -835,8 +837,8 @@ export function createSeedDatabase(): AdminDatabase {
     })),
     companyProfile: {
       story: {
-        en: 'Established in 2010 E.C., Modern Home Finishing (Tilahun Building Contractor) specializes in building finishing, interior design, and decoration across apartments, villas, G+3 to G+5 developments, and commercial buildings.',
-        am: 'በ2010 ዓ.ም. የተመሰረተው ሞደርን ሆም ፊኒሺንግ (ጥላሁን የህንፃ ስራ ተቋራጭ) በህንፃ ማጠናቀቂያ፣ የውስጥ ዲዛይን እና ማስዋብ ሥራዎች ለአፓርትመንቶች፣ ቪላዎች እና G+3 እስከ G+5 ህንፃዎች አገልግሎት ይሰጣል።',
+        en: 'Established in 2010 E.C., Modern Home Finishing (Tilahun Building Contractor) is a leading firm specializing in building finishing, interior design, and decoration. Renowned for completing residential homes, apartments, villas, and modern commercial buildings to a high standard, the firm is led by General Manager Engineer Tilahun Geremew—bringing over 18 years of extensive construction and finishing experience. By combining high-quality materials, modern technologies, and skilled craftsmanship, we turn our clients’ dreams into reality.',
+        am: 'በ2010 ዓ.ም. የተመሰረተው ሞደርን ሆም ፊኒሺንግ (ጥላሁን የህንፃ ስራ ተቋራጭ) በህንፃ ማጠናቀቂያ፣ የውስጥ ዲዛይን እና ማስዋብ ሥራዎች ላይ የተሰማራ ግንባር ቀደም ድርጅት ነው። የመኖሪያ ቤቶችን፣ አፓርትመንቶችን፣ ቪላዎችን እና ዘመናዊ የንግድ ህንፃዎችን በከፍተኛ ጥራትና ውበት በማጠናቀቅ ይታወቃል። በዘርፉ ከ18 ዓመት በላይ ሰፊ ልምድ ባላቸው ዋና ስራ አስኪያጅ ኢንጂነር ጥላሁን ገረመው እየተመራ፣ ጥራት ያላቸውን ቁሳቁሶች፣ ዘመናዊ ቴክኖሎጂዎችን እና የባለሙያዎቻችንን ክህሎት በማቀናጀት የደንበኞቻችንን ህልም እውን እናደርጋለን።',
       },
       mission: {
         en: 'To provide our clients with modern, reliable, and high-quality finishing services at an affordable price.',
@@ -857,8 +859,36 @@ export function createSeedDatabase(): AdminDatabase {
           id: 'tm-1',
           name: {en: 'Engineer Tilahun Geremew', am: 'ኢንጂነር ጥላሁን ገረመው'},
           role: {en: 'General Manager', am: 'ዋና ስራ አስኪያጅ'},
+          photo: '/assets/aistudio/photo_2026-12-03_13-17-24_25cb5e1e.jpg',
         },
       ],
+      values: [
+        {
+          id: 'quality',
+          title: {en: 'High Quality', am: 'ከፍተኛ ጥራት'},
+          description: {
+            en: 'We deliver all our work with great care, ensuring that high quality standards are maintained.',
+            am: 'ሁሉንም ሥራዎቻችንን ከፍተኛ የጥራት ደረጃቸውን በጠበቀ መልኩ እና በጥንቃቄ እናከናውናለን።',
+          },
+        },
+        {
+          id: 'punctuality',
+          title: {en: 'Punctuality', am: 'ሰዓት አክባሪነት'},
+          description: {
+            en: 'We deliver the work entrusted to us with high quality and within the agreed-upon timeframe.',
+            am: 'የተረከብነውን ሥራ በጥራት እና በተስማማንበት የጊዜ ሰሌዳ ውስጥ አጠናቀን እናስረክባለን።',
+          },
+        },
+      ],
+      trackRecord: {
+        en: 'Successfully completed and handed over apartments, real estate developments, villas, condominiums, and large-scale G+3, G+4, and G+5 buildings—alongside numerous individual residential homes over the past 8 years.',
+        am: 'አፓርትመንቶችን፣ የሪል እስቴት ልማቶችን፣ ቪላዎችን፣ ኮንዶሚኒየሞችን እና ትላልቅ G+3፣ G+4 እና G+5 ህንፃዎችን እንዲሁም ባለፉት 8 ዓመታት በርካታ የግል መኖሪያ ቤቶችን በከፍተኛ ጥራት አጠናቀን አስረክበናል።',
+      },
+      realEstateProjects:
+        'Trakon Real Estate, Noh Real Estate, Reality Real Estate, Palm Real Estate, Hosea Real Estate',
+      addisAreas:
+        'Lebu, Jemo, Likanda, Bulbula, Bole, Gerji, Ayat, Haile Garment, Enkulal Fabrika, Piazza, Arat Kilo, Alem Bank, Legetafo',
+      regionalCities: 'Adama, Ambo, Welenchiti, Harar, Dire Dawa',
     },
     notifications: {
       alertRecipientEmail: BRAND_INFO.email,

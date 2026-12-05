@@ -232,10 +232,11 @@ export function MaterialsPage() {
           : null;
 
       const latestUpdatedAt = rows.reduce((latest, cur) => {
+        if (!latest) return cur.updatedAt;
         return new Date(cur.updatedAt).getTime() > new Date(latest).getTime()
           ? cur.updatedAt
           : latest;
-      }, rows[0]?.updatedAt ?? '2026-12-01T00:00:00Z');
+      }, rows[0]?.updatedAt ?? '');
 
       return {
         material,
@@ -604,6 +605,20 @@ export function MaterialsPage() {
             </div>
           ))}
         </div>
+      ) : materials.length === 0 || supplierPrices.length === 0 ? (
+        <div className="mt-10 flex flex-col items-center justify-center rounded-2xl border border-stone-900/10 bg-white/60 px-6 py-16 text-center backdrop-blur-md dark:border-white/10 dark:bg-white/[0.03]">
+          <PackageCheck className="h-9 w-9 text-[#CA8A04] dark:text-[#FACC15]" />
+          <h2 className="mt-3 font-display text-xl font-semibold text-[#141413] dark:text-white">
+            {lang === 'en'
+              ? 'No published materials or prices yet'
+              : 'የተለቀቁ ቁሳቁሶች ወይም ዋጋዎች ገና የሉም'}
+          </h2>
+          <p className="mt-1.5 max-w-md text-xs text-stone-500 dark:text-stone-400">
+            {lang === 'en'
+              ? 'Supplier material prices will appear here as soon as they are published from the admin dashboard.'
+              : 'የአቅራቢዎች የቁሳቁስ ዋጋዎች ከዳሽቦርዱ እንደተለቀቁ እዚህ ይታያሉ።'}
+          </p>
+        </div>
       ) : filteredMaterials.length === 0 ? (
         <div className="mt-10 flex flex-col items-center justify-center rounded-2xl border border-stone-900/10 bg-white/60 px-6 py-16 text-center backdrop-blur-md dark:border-white/10 dark:bg-white/[0.03]">
           <PackageCheck className="h-9 w-9 text-[#CA8A04] dark:text-[#FACC15]" />
@@ -716,14 +731,16 @@ export function MaterialsPage() {
                         ? `${matchingRows.length} ${matchingRows.length === 1 ? 'supplier' : 'suppliers'}`
                         : `${matchingRows.length} አቅራቢዎች`}
                     </span>
-                    <span className="inline-flex items-center gap-1 tabular-nums">
-                      <Clock className="h-3 w-3" aria-hidden="true" />
-                      <span>
-                        {lang === 'en'
-                          ? `Updated ${daysAgo(latestUpdatedAt, 'en')}`
-                          : `የታደሰው ${daysAgo(latestUpdatedAt, 'am')}`}
+                    {latestUpdatedAt && (
+                      <span className="inline-flex items-center gap-1 tabular-nums">
+                        <Clock className="h-3 w-3" aria-hidden="true" />
+                        <span>
+                          {lang === 'en'
+                            ? `Updated ${daysAgo(latestUpdatedAt, 'en')}`
+                            : `የታደሰው ${daysAgo(latestUpdatedAt, 'am')}`}
+                        </span>
                       </span>
-                    </span>
+                    )}
                   </div>
                 </div>
                 </motion.button>

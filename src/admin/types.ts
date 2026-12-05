@@ -275,6 +275,7 @@ export interface TeamMember {
   id: string;
   name: BilingualText;
   role: BilingualText;
+  photo?: string;
 }
 
 export interface CompanyStat {
@@ -289,6 +290,12 @@ export interface SiteSocialSetting {
   url: string;
 }
 
+export interface CompanyValueSetting {
+  id: 'quality' | 'punctuality';
+  title: BilingualText;
+  description: BilingualText;
+}
+
 export interface SiteSettings {
   phone: string;
   email: string;
@@ -296,6 +303,8 @@ export interface SiteSettings {
   workingHours: BilingualText;
   heroHeadline: BilingualText;
   heroSubtitle: BilingualText;
+  licenseName?: string;
+  establishedEc?: string;
   logo?: string;
   socialLinks: SiteSocialSetting[];
   companyProfile: {
@@ -305,6 +314,11 @@ export interface SiteSettings {
     yearsExperience: number;
     stats: CompanyStat[];
     team: TeamMember[];
+    values?: CompanyValueSetting[];
+    trackRecord?: BilingualText;
+    realEstateProjects?: string;
+    addisAreas?: string;
+    regionalCities?: string;
   };
   notifications: {
     alertRecipientEmail: string;
@@ -342,12 +356,44 @@ export interface DashboardSummary {
   newInquiriesCount: number;
   unreadInquiriesCount: number;
   unansweredOver24hCount: number;
+  totalInquiriesCount: number;
+  inquiriesByStatus: {
+    new: number;
+    contacted: number;
+    quoted: number;
+    won: number;
+    closed: number;
+  };
+  inquiriesByType: {
+    quote: number;
+    property: number;
+    material_price: number;
+    general: number;
+  };
   activeListingsCount: number;
+  availablePropertiesCount: number;
+  reservedPropertiesCount: number;
+  soldPropertiesCount: number;
+  activePropertyPortfolioETB: number;
+  publishedProjectsCount: number;
+  draftProjectsCount: number;
+  publishedMaterialsCount: number;
+  activePricesCount: number;
   stalePricesCount: number;
+  publishedSuppliersCount: number;
+  publishedPartnersCount: number;
+  publishedSocialPostsCount: number;
   activeAdsCount: number;
+  companyStats: {
+    yearsExperience: number;
+    projectsCompleted: number;
+    happyClients: number;
+  };
   weeklyInquiries: WeeklyInquiryPoint[];
+  dailyInquiries: WeeklyInquiryPoint[];
   latestInquiries: Inquiry[];
   recentActivity: ActivityLogEntry[];
+  generatedAt: string;
 }
 
 export interface AdminDatabase {

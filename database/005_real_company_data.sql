@@ -16,23 +16,38 @@ INSERT INTO `settings` (`setting_key`, `setting_value`, `setting_group`) VALUES
   ('contact_phone',           '+251 960 131 020',                                         'contact'),
   ('office_address_en',       'Addis Ababa, opposite Lebu Medhane Alem',                  'contact'),
   ('office_address_am',       'አዲስ አበባ፣ ለቡ መድኃኔዓለም ፊት ለፊት',                           'contact'),
-  ('working_hours_en',        'Mon - Sat, 8:30 AM - 6:00 PM',                             'contact'),
+  ('working_hours_en',           'Mon – Sat · 8:30 AM – 6:00 PM',                                                     'contact'),
   ('working_hours_am',        'ሰኞ - ቅዳሜ፣ 2:30 - 12:00',                                  'contact'),
   ('hero_headline_en',        'Modern Home Finishing',                                    'hero'),
   ('hero_headline_am',        'ሞደርን ሆም ፊኒሺንግ',                                         'hero'),
   ('hero_subtitle_en',        'Building, Interior & Exterior Finishing Works',            'hero'),
   ('hero_subtitle_am',        'የህንፃ፣ የውስጥ እና የውጭ ፊኒሺንግ ሥራዎች',                          'hero'),
-  ('social_tiktok_url',       'https://www.tiktok.com/@modernfinishing2026',              'social'),
-  ('social_tiktok_enabled',   '1',                                                        'social'),
-  ('social_telegram_url',     'https://t.me/Homefinishing',                               'social'),
-  ('social_telegram_enabled', '1',                                                        'social'),
-  ('social_instagram_url',    'https://www.instagram.com/modernfinishing2026/',           'social'),
-  ('social_instagram_enabled','1',                                                        'social'),
-  ('social_facebook_url',     'https://www.facebook.com/modernfinishing2026',             'social'),
-  ('social_facebook_enabled', '1',                                                        'social'),
-  ('social_youtube_url',      'https://www.youtube.com/@modernfinishing2026',             'social'),
-  ('social_youtube_enabled',  '1',                                                        'social'),
-  ('alert_from_name',         'Modern Home Finishing - Tilahun Building Contractor',      'notifications')
+  ('license_name',               'TILAHUN BUILDING CONTRACTOR',                                                                         'general'),
+  ('established_ec',             '2010 E.C.',                                                                                           'general'),
+  ('value_quality_title_en',     'High Quality',                                                                                        'profile'),
+  ('value_quality_title_am',     'ከፍተኛ ጥራት',                                                                                          'profile'),
+  ('value_quality_desc_en',      'We deliver all our work with great care, ensuring that high quality standards are maintained.',        'profile'),
+  ('value_quality_desc_am',      'ሁሉንም ሥራዎቻችንን ከፍተኛ የጥራት ደረጃቸውን በጠበቀ መልኩ እና በጥንቃቄ እናከናውናለን።',                          'profile'),
+  ('value_punctuality_title_en', 'Punctuality',                                                                                         'profile'),
+  ('value_punctuality_title_am', 'ሰዓት አክባሪነት',                                                                                         'profile'),
+  ('value_punctuality_desc_en',  'We deliver the work entrusted to us with high quality and within the agreed-upon timeframe.',         'profile'),
+  ('value_punctuality_desc_am',  'የተረከብነውን ሥራ በጥራት እና በተስማማንበት የጊዜ ሰሌዳ ውስጥ አጠናቀን እናስረክባለን።',                         'profile'),
+  ('track_record_en',            'Successfully completed and handed over apartments, real estate developments, villas, condominiums, and large-scale G+3, G+4, and G+5 buildings—alongside numerous individual residential homes over the past 8 years.', 'profile'),
+  ('track_record_am',            'አፓርትመንቶችን፣ የሪል እስቴት ልማቶችን፣ ቪላዎችን፣ ኮንዶሚኒየሞችን እና ትላልቅ G+3፣ G+4 እና G+5 ህንፃዎችን እንዲሁም ባለፉት 8 ዓመታት በርካታ የግል መኖሪያ ቤቶችን በከፍተኛ ጥራት አጠናቀን አስረክበናል።', 'profile'),
+  ('real_estate_projects',       'Trakon Real Estate, Noh Real Estate, Reality Real Estate, Palm Real Estate, Hosea Real Estate',         'profile'),
+  ('addis_areas',                'Lebu, Jemo, Likanda, Bulbula, Bole, Gerji, Ayat, Haile Garment, Enkulal Fabrika, Piazza, Arat Kilo, Alem Bank, Legetafo', 'profile'),
+  ('regional_cities',            'Adama, Ambo, Welenchiti, Harar, Dire Dawa',                                                          'profile'),
+  ('social_tiktok_url',          'https://www.tiktok.com/@modernfinishing2026',                                                         'social'),
+  ('social_tiktok_enabled',      '1',                                                                                                   'social'),
+  ('social_telegram_url',        'https://t.me/Homefinishing',                                                                          'social'),
+  ('social_telegram_enabled',    '1',                                                                                                   'social'),
+  ('social_instagram_url',       'https://www.instagram.com/modernfinishing2026/',                                                      'social'),
+  ('social_instagram_enabled',   '1',                                                                                                   'social'),
+  ('social_facebook_url',        'https://www.facebook.com/modernfinishing2026',                                                        'social'),
+  ('social_facebook_enabled',    '1',                                                                                                   'social'),
+  ('social_youtube_url',         'https://www.youtube.com/@modernfinishing2026',                                                        'social'),
+  ('social_youtube_enabled',     '1',                                                                                                   'social'),
+  ('alert_from_name',            'Modern Home Finishing - Tilahun Building Contractor',                                                 'notifications')
 ON DUPLICATE KEY UPDATE
   `setting_value` = VALUES(`setting_value`);
 
@@ -44,8 +59,8 @@ INSERT INTO `company_profile` (
   `years_experience`, `projects_completed`, `happy_clients`
 ) VALUES (
   1,
-  'Established in 2010 E.C., Modern Home Finishing (Tilahun Building Contractor) is a leading firm specializing in building finishing, interior design, and decoration. Renowned for completing residential homes, apartments, villas, and modern commercial buildings—including G+3, G+4, and G+5 developments and projects for Trakon, Noh, Reality, Palm, and Hosea Real Estate—the company is led by General Manager Engineer Tilahun Geremew with over 18 years of sector experience.',
-  'በ2010 ዓ.ም. የተመሰረተው ሞደርን ሆም ፊኒሺንግ (ጥላሁን የህንፃ ስራ ተቋራጭ) በህንፃ ማጠናቀቂያ፣ የውስጥ ዲዛይን እና ማስዋብ ሥራዎች ላይ የተሰማራ ግንባር ቀደም ድርጅት ነው። የግል መኖሪያ ቤቶችን፣ አፓርትመንቶችን፣ ቪላዎችን፣ ኮንዶሚኒየሞችን እና G+3፣ G+4 እና G+5 ህንፃዎችን (ትራኮን፣ ኖህ፣ ሪያሊቲ፣ ፓልም እና ሆሴአ ሪል እስቴቶችን ጨምሮ) ከ18 ዓመት በላይ ልምድ ባላቸው ዋና ስራ አስኪያጅ ኢንጂነር ጥላሁን ገረመው አመራር በጥራት ያጠናቅቃል።',
+  'Established in 2010 E.C., Modern Home Finishing (Tilahun Building Contractor) is a leading firm specializing in building finishing, interior design, and decoration. Renowned for completing residential homes, apartments, villas, and modern commercial buildings to a high standard, the firm is led by General Manager Engineer Tilahun Geremew—bringing over 18 years of extensive construction and finishing experience. By combining high-quality materials, modern technologies, and skilled craftsmanship, we turn our clients’ dreams into reality.',
+  'በ2010 ዓ.ም. የተመሰረተው ሞደርን ሆም ፊኒሺንግ (ጥላሁን የህንፃ ስራ ተቋራጭ) በህንፃ ማጠናቀቂያ፣ የውስጥ ዲዛይን እና ማስዋብ ሥራዎች ላይ የተሰማራ ግንባር ቀደም ድርጅት ነው። የመኖሪያ ቤቶችን፣ አፓርትመንቶችን፣ ቪላዎችን እና ዘመናዊ የንግድ ህንፃዎችን በከፍተኛ ጥራትና ውበት በማጠናቀቅ ይታወቃል። በዘርፉ ከ18 ዓመት በላይ ሰፊ ልምድ ባላቸው ዋና ስራ አስኪያጅ ኢንጂነር ጥላሁን ገረመው እየተመራ፣ ጥራት ያላቸውን ቁሳቁሶች፣ ዘመናዊ ቴክኖሎጂዎችን እና የባለሙያዎቻችንን ክህሎት በማቀናጀት የደንበኞቻችንን ህልም እውን እናደርጋለን።',
   'To provide our clients with modern, reliable, and high-quality finishing services at an affordable price.',
   'ለደንበኞቻችን ዘመናዊ፣ አስተማማኝ እና ከፍተኛ ጥራት ያለው የማጠናቀቂያ አገልግሎት በተመጣጣኝ ዋጋ ማቅረብ።',
   'To become a leading and highly-regarded institution in Ethiopia and East Africa, recognized for excellence and quality in building finishing and interior design works.',
@@ -64,9 +79,31 @@ ON DUPLICATE KEY UPDATE
   `years_experience` = VALUES(`years_experience`);
 
 -- -----------------------------------------------------------------------------
--- 3. General Manager (Team Member #1)
+-- 3. General Manager (Team Member #1) & Portrait Media
 -- -----------------------------------------------------------------------------
-INSERT INTO `team_members` (`id`, `name`, `role_en`, `role_am`, `bio_en`, `bio_am`, `sort_order`, `is_published`) VALUES
+INSERT INTO `media` (
+  `original_name`, `stored_name`, `mime_type`, `size_bytes`, `alt_en`, `alt_am`, `deleted_at`
+) VALUES (
+  'photo_2026-12-03_13-17-24_25cb5e1e.jpg',
+  '/assets/aistudio/photo_2026-12-03_13-17-24_25cb5e1e.jpg',
+  'image/jpeg',
+  95521,
+  'Engineer Tilahun Geremew, General Manager of Modern Home Finishing',
+  'ኢንጂነር ጥላሁን ገረመው፣ የሞደርን ሆም ፊኒሺንግ ዋና ስራ አስኪያጅ',
+  NULL
+)
+ON DUPLICATE KEY UPDATE
+  `alt_en`     = VALUES(`alt_en`),
+  `alt_am`     = VALUES(`alt_am`),
+  `deleted_at` = NULL;
+
+SET @gm_media_id := (
+  SELECT `id` FROM `media`
+  WHERE `stored_name` = '/assets/aistudio/photo_2026-12-03_13-17-24_25cb5e1e.jpg'
+  LIMIT 1
+);
+
+INSERT INTO `team_members` (`id`, `name`, `role_en`, `role_am`, `bio_en`, `bio_am`, `photo_id`, `sort_order`, `is_published`) VALUES
   (
     1,
     'Engineer Tilahun Geremew',
@@ -74,6 +111,7 @@ INSERT INTO `team_members` (`id`, `name`, `role_en`, `role_am`, `bio_en`, `bio_a
     'ዋና ስራ አስኪያጅ',
     'Over 18 years of extensive experience in the construction and building finishing sector, leading Modern Home Finishing (Tilahun Building Contractor, est. 2010 E.C.).',
     'በግንባታ እና በህንፃ ማጠናቀቂያ ዘርፍ ከ18 ዓመት በላይ ሰፊ ልምድ ያላቸው የሞደርን ሆም ፊኒሺንግ (ጥላሁን የህንፃ ስራ ተቋራጭ) ዋና ስራ አስኪያጅ።',
+    @gm_media_id,
     1,
     1
   )
@@ -83,6 +121,7 @@ ON DUPLICATE KEY UPDATE
   `role_am`      = VALUES(`role_am`),
   `bio_en`       = VALUES(`bio_en`),
   `bio_am`       = VALUES(`bio_am`),
+  `photo_id`     = COALESCE(`photo_id`, VALUES(`photo_id`)),
   `is_published` = 1,
   `deleted_at`   = NULL;
 

@@ -3,12 +3,14 @@ import {
   BRAND_INFO,
   COMPANY_PROFILE,
   PROJECTS,
+  SERVICES,
   SOCIAL_LINKS,
   SUPPLIERS,
   TIKTOK_REELS,
   type CompanyProfileContent,
   type ProjectItem,
   type ServiceCategory,
+  type ServiceOffering,
   type SocialLink,
   type SocialPlatformId,
   type Supplier,
@@ -34,6 +36,21 @@ import {
 
 const API_BASE = ((import.meta.env.VITE_API_BASE as string | undefined) || '/api').replace(/\/$/, '');
 
+export interface PartnerItem {
+  id: string;
+  name: {en: string; am: string};
+  description: {en: string; am: string};
+  specialty: string;
+  linkType: 'partner' | 'subcontractor' | 'consultant';
+  phone: string;
+  email?: string;
+  website?: string;
+  logo?: string;
+  address: {en: string; am: string};
+  since: number;
+  featured: boolean;
+}
+
 export interface PublicBrandInfo {
   name: string;
   shortName: string;
@@ -42,6 +59,9 @@ export interface PublicBrandInfo {
   establishedEc: string;
   generalManagerEn: string;
   generalManagerAm: string;
+  generalManagerRoleEn?: string;
+  generalManagerRoleAm?: string;
+  generalManagerPhoto?: string;
   experienceYears: string;
   sectorEn: string;
   sectorAm: string;
@@ -72,8 +92,10 @@ export interface PublicSiteData {
   brand: PublicBrandInfo;
   companyProfile: CompanyProfileContent;
   socialLinks: SocialLink[];
+  services: ServiceOffering[];
   projects: ProjectItem[];
   suppliers: Supplier[];
+  partners: PartnerItem[];
   materialCategories: MaterialCategory[];
   materials: Material[];
   prices: SupplierPrice[];
@@ -90,12 +112,85 @@ export const DEFAULT_BRAND_INFO: PublicBrandInfo = {
   heroSubtitleAm: 'የህንፃ፣ የውስጥ እና የውጭ ፊኒሺንግ ሥራዎች',
 };
 
+export const EMPTY_LIVE_BRAND_INFO: PublicBrandInfo = {
+  name: 'Modern Home Finishing',
+  shortName: 'Modern Home Finishing',
+  licenseName: '',
+  amharicTagline: '',
+  establishedEc: '',
+  generalManagerEn: '',
+  generalManagerAm: '',
+  generalManagerRoleEn: '',
+  generalManagerRoleAm: '',
+  generalManagerPhoto: '',
+  experienceYears: '',
+  sectorEn: '',
+  sectorAm: '',
+  handle: '',
+  tiktokProfileUrl: '',
+  telegramChannelUrl: '',
+  telegramDisplay: '',
+  instagramProfileUrl: '',
+  facebookPageUrl: '',
+  youtubeChannelUrl: '',
+  phoneDisplay: '',
+  phoneRaw: '',
+  email: '',
+  officeAddressEn: '',
+  officeAddressAm: '',
+  officeHoursEn: '',
+  officeHoursAm: '',
+  heroHeadlineEn: 'Modern Home Finishing',
+  heroHeadlineAm: 'ሞደርን ሆም ፊኒሺንግ',
+  heroSubtitleEn: '',
+  heroSubtitleAm: '',
+  logo: undefined,
+  followers: '',
+  likes: '',
+};
+
+export const EMPTY_LIVE_COMPANY_PROFILE: CompanyProfileContent = {
+  overviewEn: '',
+  overviewAm: '',
+  visionEn: '',
+  visionAm: '',
+  missionEn: '',
+  missionAm: '',
+  trackRecordEn: '',
+  trackRecordAm: '',
+  yearsExperience: 0,
+  projectsCompleted: 0,
+  happyClients: 0,
+  values: [],
+  realEstateProjects: [],
+  addisAreas: [],
+  regionalCities: [],
+};
+
+export const EMPTY_LIVE_PUBLIC_DATA: PublicSiteData = {
+  brand: EMPTY_LIVE_BRAND_INFO,
+  companyProfile: EMPTY_LIVE_COMPANY_PROFILE,
+  socialLinks: [],
+  services: [],
+  projects: [],
+  suppliers: [],
+  partners: [],
+  materialCategories: [],
+  materials: [],
+  prices: [],
+  properties: [],
+  ads: [],
+  tiktokReels: [],
+};
+
 export const DEFAULT_PUBLIC_SITE_DATA: PublicSiteData = {
   brand: DEFAULT_BRAND_INFO,
   companyProfile: COMPANY_PROFILE,
   socialLinks: SOCIAL_LINKS,
+  services: SERVICES,
   projects: PROJECTS,
   suppliers: SUPPLIERS,
+  partners: [],
   materialCategories: MATERIAL_CATEGORIES,
   materials: MATERIALS,
   prices: SUPPLIER_PRICES,
@@ -121,6 +216,8 @@ interface RawSettingsPayload {
   heroHeadlineAm?: string;
   heroSubtitleEn?: string;
   heroSubtitleAm?: string;
+  licenseName?: string;
+  establishedEc?: string;
   logo?: string | null;
   socialLinks?: RawSocialSetting[];
 }
@@ -133,8 +230,25 @@ interface RawCompanyProfilePayload {
   visionEn?: string;
   visionAm?: string;
   yearsExperience?: number;
+  projectsCompleted?: number;
+  happyClients?: number;
   generalManagerEn?: string;
   generalManagerAm?: string;
+  generalManagerRoleEn?: string;
+  generalManagerRoleAm?: string;
+  generalManagerPhoto?: string | null;
+  values?: Array<{
+    id?: string;
+    titleEn?: string;
+    titleAm?: string;
+    descriptionEn?: string;
+    descriptionAm?: string;
+  }>;
+  trackRecordEn?: string;
+  trackRecordAm?: string;
+  realEstateProjects?: string[];
+  addisAreas?: string[];
+  regionalCities?: string[];
 }
 
 interface RawSocialPost {
@@ -147,11 +261,28 @@ interface RawSocialPost {
   sortOrder?: number;
 }
 
+interface RawPartnerItem {
+  id: string;
+  name?: {en?: string; am?: string};
+  description?: {en?: string; am?: string};
+  specialty?: string;
+  linkType?: string;
+  phone?: string;
+  email?: string;
+  website?: string | null;
+  logo?: string | null;
+  address?: {en?: string; am?: string};
+  since?: number;
+  featured?: boolean;
+}
+
 interface RawBootstrapResponse {
   settings?: RawSettingsPayload;
   companyProfile?: RawCompanyProfilePayload;
+  services?: ServiceOffering[];
   projects?: ProjectItem[];
-  suppliers?: Array<Omit<Supplier, 'website'> & {website?: string | null}>;
+  suppliers?: Array<Omit<Supplier, 'website' | 'logo'> & {website?: string | null; logo?: string | null}>;
+  partners?: RawPartnerItem[];
   materialCategories?: Array<{
     id: string;
     name?: {en?: string; am?: string};
@@ -198,6 +329,14 @@ const VALID_AD_PLACEMENTS: ReadonlyArray<AdPlacement> = [
   'home_banner',
   'between_sections',
   'materials_page',
+];
+
+const VALID_SOCIAL_PLATFORMS: ReadonlyArray<SocialPlatformId> = [
+  'tiktok',
+  'telegram',
+  'youtube',
+  'facebook',
+  'instagram',
 ];
 
 const REEL_POSTER_FALLBACKS = [
@@ -278,15 +417,19 @@ function normalizeProjectCategory(raw: string | undefined): Exclude<ServiceCateg
   return 'gypsum';
 }
 
-function buildSocialLabels(platform: SocialPlatformId, url: string): {en: string; am: string} {
+function buildSocialLabels(
+  platform: SocialPlatformId,
+  url: string,
+  fallbackHandle = '',
+): {en: string; am: string} {
   const cleanHost = url.replace(/^https?:\/\//i, '').replace(/\/$/, '');
   switch (platform) {
     case 'tiktok': {
       const handleMatch = url.match(/tiktok\.com\/(@[^/?#]+)/i);
-      const handle = handleMatch?.[1] ?? BRAND_INFO.handle;
+      const handle = handleMatch?.[1] ?? fallbackHandle;
       return {
-        en: `Visit our TikTok page (${handle})`,
-        am: `የTikTok ገጻችንን ይጎብኙ (${handle})`,
+        en: handle ? `Visit our TikTok page (${handle})` : 'Visit our TikTok page',
+        am: handle ? `የTikTok ገጻችንን ይጎብኙ (${handle})` : 'የTikTok ገጻችንን ይጎብኙ',
       };
     }
     case 'telegram':
@@ -312,15 +455,22 @@ function buildSocialLabels(platform: SocialPlatformId, url: string): {en: string
   }
 }
 
-function normalizeBrandAndSocial(settings?: RawSettingsPayload): {
+function normalizeBrandAndSocial(
+  settings?: RawSettingsPayload,
+  strictLive = false,
+): {
   brand: PublicBrandInfo;
   socialLinks: SocialLink[];
 } {
   if (!settings) {
-    return {brand: DEFAULT_BRAND_INFO, socialLinks: SOCIAL_LINKS};
+    return strictLive
+      ? {brand: {...EMPTY_LIVE_BRAND_INFO}, socialLinks: []}
+      : {brand: DEFAULT_BRAND_INFO, socialLinks: SOCIAL_LINKS};
   }
 
-  const brand: PublicBrandInfo = {...DEFAULT_BRAND_INFO};
+  const brand: PublicBrandInfo = strictLive
+    ? {...EMPTY_LIVE_BRAND_INFO}
+    : {...DEFAULT_BRAND_INFO};
 
   const phone = settings.phone?.trim() ?? '';
   if (phone) {
@@ -340,14 +490,53 @@ function normalizeBrandAndSocial(settings?: RawSettingsPayload): {
   if (settings.heroHeadlineAm?.trim()) brand.heroHeadlineAm = settings.heroHeadlineAm.trim();
   if (settings.heroSubtitleEn?.trim()) brand.heroSubtitleEn = settings.heroSubtitleEn.trim();
   if (settings.heroSubtitleAm?.trim()) brand.heroSubtitleAm = settings.heroSubtitleAm.trim();
+  if (settings.licenseName?.trim()) brand.licenseName = settings.licenseName.trim();
+  if (settings.establishedEc?.trim()) brand.establishedEc = settings.establishedEc.trim();
   const rawLogo = settings.logo?.trim() ?? '';
   if (isSafePublicImageSrc(rawLogo)) {
     brand.logo = rawLogo;
   }
 
   const dbSocials = settings.socialLinks ?? [];
-  const hasAnyValidDbSocialUrl = dbSocials.some((s) => isSafePublicUrl(s.url ?? '', true));
 
+  if (strictLive) {
+    const socialLinks: SocialLink[] = [];
+    for (const dbItem of dbSocials) {
+      const platform = dbItem.id as SocialPlatformId;
+      if (!(VALID_SOCIAL_PLATFORMS as readonly string[]).includes(platform)) continue;
+      const url = (dbItem.url ?? '').trim();
+      const safe = isSafePublicUrl(url, true);
+      const enabled = Boolean(dbItem.enabled) && safe;
+      if (!safe || !enabled) continue;
+
+      if (platform === 'tiktok') {
+        brand.tiktokProfileUrl = url;
+        const handleMatch = url.match(/tiktok\.com\/(@[^/?#]+)/i);
+        if (handleMatch?.[1]) {
+          brand.handle = handleMatch[1];
+        }
+      } else if (platform === 'telegram') {
+        brand.telegramChannelUrl = url;
+        brand.telegramDisplay = url.replace(/^https?:\/\//i, '').replace(/\/$/, '');
+      } else if (platform === 'instagram') {
+        brand.instagramProfileUrl = url;
+      } else if (platform === 'facebook') {
+        brand.facebookPageUrl = url;
+      } else if (platform === 'youtube') {
+        brand.youtubeChannelUrl = url;
+      }
+
+      socialLinks.push({
+        id: platform,
+        url,
+        enabled: true,
+        label: buildSocialLabels(platform, url, brand.handle),
+      });
+    }
+    return {brand, socialLinks};
+  }
+
+  const hasAnyValidDbSocialUrl = dbSocials.some((s) => isSafePublicUrl(s.url ?? '', true));
   if (!hasAnyValidDbSocialUrl) {
     return {brand, socialLinks: SOCIAL_LINKS};
   }
@@ -383,7 +572,7 @@ function normalizeBrandAndSocial(settings?: RawSettingsPayload): {
       id: fallbackItem.id,
       url,
       enabled: Boolean(dbItem.enabled),
-      label: buildSocialLabels(fallbackItem.id, url),
+      label: buildSocialLabels(fallbackItem.id, url, BRAND_INFO.handle),
     };
   });
 
@@ -392,6 +581,7 @@ function normalizeBrandAndSocial(settings?: RawSettingsPayload): {
 
 function normalizeProperty(
   raw: Omit<Property, 'plotSqm'> & {plotSqm?: number | null},
+  strictLive = false,
 ): Property {
   const type: PropertyType = (VALID_PROPERTY_TYPES as readonly string[]).includes(raw.type)
     ? (raw.type as PropertyType)
@@ -411,7 +601,8 @@ function normalizeProperty(
   const validImages = Array.isArray(raw.images)
     ? raw.images.filter((s): s is string => typeof s === 'string' && isSafePublicImageSrc(s))
     : [];
-  const images = validImages.length > 0 ? validImages : [fallbackImg];
+  const images =
+    validImages.length > 0 ? validImages : strictLive ? [] : [fallbackImg];
 
   return {
     ...raw,
@@ -425,7 +616,7 @@ function normalizeProperty(
       en: Array.isArray(raw.features?.en) ? raw.features.en : [],
       am: Array.isArray(raw.features?.am) ? raw.features.am : [],
     },
-    listedAt: raw.listedAt || new Date().toISOString(),
+    listedAt: raw.listedAt || '',
   };
 }
 
@@ -440,9 +631,10 @@ function extractTikTokVideoId(post: RawSocialPost): string | null {
 function normalizeTikTokReels(
   socialPosts: RawSocialPost[] | undefined,
   brand: PublicBrandInfo,
+  strictLive = false,
 ): TikTokReel[] {
   if (!socialPosts || socialPosts.length === 0) {
-    return TIKTOK_REELS;
+    return strictLive ? [] : TIKTOK_REELS;
   }
 
   const tiktokPosts = socialPosts.filter(
@@ -450,12 +642,14 @@ function normalizeTikTokReels(
   );
 
   if (tiktokPosts.length === 0) {
-    return TIKTOK_REELS;
+    return strictLive ? [] : TIKTOK_REELS;
   }
 
   return tiktokPosts.map((post, idx) => {
     const vid = extractTikTokVideoId(post);
-    const captionEn = post.caption?.en?.trim() || `${brand.handle} Walkthrough`;
+    const captionEn =
+      post.caption?.en?.trim() ||
+      (brand.handle ? `${brand.handle} Walkthrough` : brand.name);
     const captionAm = post.caption?.am?.trim() || captionEn;
     return {
       id: vid ?? `reel-${post.id}`,
@@ -471,29 +665,53 @@ function normalizeTikTokReels(
       embedUrl: vid
         ? `https://www.tiktok.com/player/v1/${vid}?music_info=1&description=1&autoplay=1`
         : '',
-      posterImage: REEL_POSTER_FALLBACKS[idx % REEL_POSTER_FALLBACKS.length],
+      posterImage: strictLive
+        ? ''
+        : REEL_POSTER_FALLBACKS[idx % REEL_POSTER_FALLBACKS.length],
       isChannelCard: !vid,
     };
   });
 }
 
-export async function fetchPublicSiteBootstrap(): Promise<PublicSiteData> {
+export async function fetchPublicSiteBootstrap({
+  strictLive = false,
+}: {strictLive?: boolean} = {}): Promise<PublicSiteData> {
+  const emptyOrDefault = strictLive ? EMPTY_LIVE_PUBLIC_DATA : DEFAULT_PUBLIC_SITE_DATA;
   try {
     const params = new URLSearchParams({route: '/public/bootstrap'});
     const response = await fetch(`${API_BASE}/index.php?${params.toString()}`, {
       method: 'GET',
+      cache: 'no-store',
     });
     if (!response.ok) {
-      return DEFAULT_PUBLIC_SITE_DATA;
+      return emptyOrDefault;
     }
 
     const text = (await response.text()).trim();
     if (!text || text.startsWith('<')) {
-      return DEFAULT_PUBLIC_SITE_DATA;
+      return emptyOrDefault;
     }
 
     const raw = JSON.parse(text) as RawBootstrapResponse;
-    const {brand, socialLinks} = normalizeBrandAndSocial(raw.settings);
+    const {brand, socialLinks} = normalizeBrandAndSocial(raw.settings, strictLive);
+
+    const services: ServiceOffering[] = Array.isArray(raw.services)
+      ? raw.services.map((s, idx) => ({
+          id: s.id ? String(s.id) : String(idx + 1),
+          number: s.number || String(idx + 1).padStart(2, '0'),
+          key: s.key || 'gypsum',
+          title: s.title,
+          titleAm: s.titleAm || s.title,
+          description: s.description || '',
+          descriptionAm: s.descriptionAm || s.description || '',
+          deliverables: Array.isArray(s.deliverables) ? s.deliverables : [],
+          priceFrom: typeof s.priceFrom === 'number' ? s.priceFrom : null,
+          priceTo: typeof s.priceTo === 'number' ? s.priceTo : null,
+          unit: s.unit ?? null,
+        }))
+      : strictLive
+        ? []
+        : SERVICES;
 
     const projects: ProjectItem[] = Array.isArray(raw.projects)
       ? raw.projects.map((p) => {
@@ -502,13 +720,18 @@ export async function fetchPublicSiteBootstrap(): Promise<PublicSiteData> {
             ...p,
             id: String(p.id),
             category,
+            year: p.year ?? '',
             image: isSafePublicImageSrc(p.image)
               ? p.image
-              : '/src/assets/images/project_gypsum_ceiling_1796114247927.jpg',
+              : strictLive
+                ? ''
+                : '/src/assets/images/project_gypsum_ceiling_1796114247927.jpg',
             trades: Array.isArray(p.trades) && p.trades.length > 0 ? p.trades : [p.categoryLabel],
           };
         })
-      : PROJECTS;
+      : strictLive
+        ? []
+        : PROJECTS;
 
     const suppliers: Supplier[] = Array.isArray(raw.suppliers)
       ? raw.suppliers.map((s) => ({
@@ -516,23 +739,56 @@ export async function fetchPublicSiteBootstrap(): Promise<PublicSiteData> {
           id: String(s.id),
           category: normalizeSupplierCategory(s.category),
           website: s.website && isSafePublicUrl(s.website, true) ? s.website : undefined,
+          logo: isSafePublicImageSrc(s.logo) ? s.logo ?? undefined : undefined,
           materials: {
             en: Array.isArray(s.materials?.en) ? s.materials.en : [],
             am: Array.isArray(s.materials?.am) ? s.materials.am : [],
           },
         }))
-      : SUPPLIERS;
+      : strictLive
+        ? []
+        : SUPPLIERS;
 
-    const materialCategories: MaterialCategory[] =
-      Array.isArray(raw.materialCategories) && raw.materialCategories.length > 0
-        ? raw.materialCategories.map((c) => ({
-            id: normalizeSupplierCategory(c.id),
-            name: {
-              en: c.name?.en ?? c.id,
-              am: c.name?.am ?? c.name?.en ?? c.id,
-            },
-            icon: normalizeMaterialIcon(c.icon),
-          }))
+    const partners: PartnerItem[] = Array.isArray(raw.partners)
+      ? raw.partners.map((p) => ({
+          id: String(p.id),
+          name: {
+            en: p.name?.en ?? '',
+            am: p.name?.am ?? p.name?.en ?? '',
+          },
+          description: {
+            en: p.description?.en ?? '',
+            am: p.description?.am ?? p.description?.en ?? '',
+          },
+          specialty: (p.specialty ?? '').trim(),
+          linkType:
+            p.linkType === 'subcontractor' || p.linkType === 'consultant'
+              ? p.linkType
+              : 'partner',
+          phone: p.phone ?? '',
+          email: p.email?.trim() || undefined,
+          website: p.website && isSafePublicUrl(p.website, true) ? p.website : undefined,
+          logo: isSafePublicImageSrc(p.logo) ? p.logo ?? undefined : undefined,
+          address: {
+            en: p.address?.en ?? '',
+            am: p.address?.am ?? p.address?.en ?? '',
+          },
+          since: typeof p.since === 'number' && p.since > 0 ? p.since : new Date().getFullYear(),
+          featured: Boolean(p.featured),
+        }))
+      : [];
+
+    const materialCategories: MaterialCategory[] = Array.isArray(raw.materialCategories)
+      ? raw.materialCategories.map((c) => ({
+          id: normalizeSupplierCategory(c.id),
+          name: {
+            en: c.name?.en ?? c.id,
+            am: c.name?.am ?? c.name?.en ?? c.id,
+          },
+          icon: normalizeMaterialIcon(c.icon),
+        }))
+      : strictLive
+        ? []
         : MATERIAL_CATEGORIES;
 
     const materials: Material[] = Array.isArray(raw.materials)
@@ -541,7 +797,9 @@ export async function fetchPublicSiteBootstrap(): Promise<PublicSiteData> {
           id: String(m.id),
           categoryId: normalizeSupplierCategory(m.categoryId),
         }))
-      : MATERIALS;
+      : strictLive
+        ? []
+        : MATERIALS;
 
     const prices: SupplierPrice[] = Array.isArray(raw.prices)
       ? raw.prices.map((p) => ({
@@ -549,38 +807,137 @@ export async function fetchPublicSiteBootstrap(): Promise<PublicSiteData> {
           materialId: String(p.materialId),
           supplierId: String(p.supplierId),
         }))
-      : SUPPLIER_PRICES;
+      : strictLive
+        ? []
+        : SUPPLIER_PRICES;
 
     const properties: Property[] = Array.isArray(raw.properties)
-      ? raw.properties.map(normalizeProperty)
-      : PROPERTIES;
+      ? raw.properties.map((prop) => normalizeProperty(prop, strictLive))
+      : strictLive
+        ? []
+        : PROPERTIES;
 
     const ads: Ad[] = Array.isArray(raw.ads)
-      ? raw.ads.map((ad) => ({
-          ...ad,
-          id: String(ad.id),
-          placement: (VALID_AD_PLACEMENTS as readonly string[]).includes(ad.placement)
-            ? ad.placement
-            : 'home_banner',
-          linkUrl: isSafePublicUrl(ad.linkUrl ?? '', false) ? ad.linkUrl : '#contact',
-          image: isSafePublicImageSrc(ad.image)
-            ? ad.image
-            : '/src/assets/images/hero_modern_living_1796114248612.jpg',
-        }))
-      : ADS;
+      ? raw.ads
+          .filter(
+            (ad) =>
+              (VALID_AD_PLACEMENTS as readonly string[]).includes(ad.placement) &&
+              Boolean(
+                ad.title?.en?.trim() ||
+                  ad.title?.am?.trim() ||
+                  ad.text?.en?.trim() ||
+                  ad.text?.am?.trim(),
+              ),
+          )
+          .map((ad) => ({
+            ...ad,
+            id: String(ad.id),
+            linkUrl: isSafePublicUrl(ad.linkUrl ?? '', false) ? ad.linkUrl : '#contact',
+            image: isSafePublicImageSrc(ad.image)
+              ? ad.image
+              : strictLive
+                ? ''
+                : '/src/assets/images/hero_modern_living_1796114248612.jpg',
+          }))
+      : strictLive
+        ? []
+        : ADS;
 
-    const tiktokReels = normalizeTikTokReels(raw.socialPosts, brand);
+    const tiktokReels = normalizeTikTokReels(raw.socialPosts, brand, strictLive);
 
     const cpRaw = raw.companyProfile;
-    const companyProfile: CompanyProfileContent = {
-      ...COMPANY_PROFILE,
-      overviewEn: cpRaw?.storyEn?.trim() || COMPANY_PROFILE.overviewEn,
-      overviewAm: cpRaw?.storyAm?.trim() || COMPANY_PROFILE.overviewAm,
-      missionEn: cpRaw?.missionEn?.trim() || COMPANY_PROFILE.missionEn,
-      missionAm: cpRaw?.missionAm?.trim() || COMPANY_PROFILE.missionAm,
-      visionEn: cpRaw?.visionEn?.trim() || COMPANY_PROFILE.visionEn,
-      visionAm: cpRaw?.visionAm?.trim() || COMPANY_PROFILE.visionAm,
-    };
+    const parsedValues = Array.isArray(cpRaw?.values)
+      ? cpRaw.values
+          .filter(
+            (v): v is {
+              id: 'quality' | 'punctuality';
+              titleEn?: string;
+              titleAm?: string;
+              descriptionEn?: string;
+              descriptionAm?: string;
+            } =>
+              (v?.id === 'quality' || v?.id === 'punctuality') &&
+              Boolean(v.titleEn?.trim() || v.descriptionEn?.trim()),
+          )
+          .map((v) => ({
+            id: v.id,
+            titleEn: v.titleEn?.trim() || (v.id === 'quality' ? 'High Quality' : 'Punctuality'),
+            titleAm: v.titleAm?.trim() || (v.id === 'quality' ? 'ከፍተኛ ጥራት' : 'ሰዓት አክባሪነት'),
+            descriptionEn: v.descriptionEn?.trim() ?? '',
+            descriptionAm: v.descriptionAm?.trim() ?? '',
+          }))
+      : [];
+
+    const normalizeStringArray = (list: unknown): string[] =>
+      Array.isArray(list)
+        ? list
+            .map((item) => (typeof item === 'string' ? item.trim() : ''))
+            .filter(Boolean)
+        : [];
+
+    const parsedRealEstate = normalizeStringArray(cpRaw?.realEstateProjects);
+    const parsedAddisAreas = normalizeStringArray(cpRaw?.addisAreas);
+    const parsedRegionalCities = normalizeStringArray(cpRaw?.regionalCities);
+
+    const companyProfile: CompanyProfileContent = strictLive
+      ? {
+          ...EMPTY_LIVE_COMPANY_PROFILE,
+          overviewEn: cpRaw?.storyEn?.trim() ?? '',
+          overviewAm: cpRaw?.storyAm?.trim() ?? '',
+          missionEn: cpRaw?.missionEn?.trim() ?? '',
+          missionAm: cpRaw?.missionAm?.trim() ?? '',
+          visionEn: cpRaw?.visionEn?.trim() ?? '',
+          visionAm: cpRaw?.visionAm?.trim() ?? '',
+          trackRecordEn: cpRaw?.trackRecordEn?.trim() ?? '',
+          trackRecordAm: cpRaw?.trackRecordAm?.trim() ?? '',
+          yearsExperience:
+            typeof cpRaw?.yearsExperience === 'number' && cpRaw.yearsExperience > 0
+              ? cpRaw.yearsExperience
+              : 0,
+          projectsCompleted:
+            typeof cpRaw?.projectsCompleted === 'number' && cpRaw.projectsCompleted > 0
+              ? cpRaw.projectsCompleted
+              : 0,
+          happyClients:
+            typeof cpRaw?.happyClients === 'number' && cpRaw.happyClients > 0
+              ? cpRaw.happyClients
+              : 0,
+          values: parsedValues,
+          realEstateProjects: parsedRealEstate,
+          addisAreas: parsedAddisAreas,
+          regionalCities: parsedRegionalCities,
+        }
+      : {
+          ...COMPANY_PROFILE,
+          overviewEn: cpRaw?.storyEn?.trim() || COMPANY_PROFILE.overviewEn,
+          overviewAm: cpRaw?.storyAm?.trim() || COMPANY_PROFILE.overviewAm,
+          missionEn: cpRaw?.missionEn?.trim() || COMPANY_PROFILE.missionEn,
+          missionAm: cpRaw?.missionAm?.trim() || COMPANY_PROFILE.missionAm,
+          visionEn: cpRaw?.visionEn?.trim() || COMPANY_PROFILE.visionEn,
+          visionAm: cpRaw?.visionAm?.trim() || COMPANY_PROFILE.visionAm,
+          trackRecordEn: cpRaw?.trackRecordEn?.trim() || COMPANY_PROFILE.trackRecordEn,
+          trackRecordAm: cpRaw?.trackRecordAm?.trim() || COMPANY_PROFILE.trackRecordAm,
+          yearsExperience:
+            typeof cpRaw?.yearsExperience === 'number' && cpRaw.yearsExperience > 0
+              ? cpRaw.yearsExperience
+              : undefined,
+          projectsCompleted:
+            typeof cpRaw?.projectsCompleted === 'number' && cpRaw.projectsCompleted > 0
+              ? cpRaw.projectsCompleted
+              : undefined,
+          happyClients:
+            typeof cpRaw?.happyClients === 'number' && cpRaw.happyClients > 0
+              ? cpRaw.happyClients
+              : undefined,
+          values: parsedValues.length > 0 ? parsedValues : COMPANY_PROFILE.values,
+          realEstateProjects:
+            parsedRealEstate.length > 0 ? parsedRealEstate : COMPANY_PROFILE.realEstateProjects,
+          addisAreas: parsedAddisAreas.length > 0 ? parsedAddisAreas : COMPANY_PROFILE.addisAreas,
+          regionalCities:
+            parsedRegionalCities.length > 0
+              ? parsedRegionalCities
+              : COMPANY_PROFILE.regionalCities,
+        };
 
     if (cpRaw?.yearsExperience && cpRaw.yearsExperience > 0) {
       brand.experienceYears = `${cpRaw.yearsExperience}+`;
@@ -591,13 +948,24 @@ export async function fetchPublicSiteBootstrap(): Promise<PublicSiteData> {
     if (cpRaw?.generalManagerAm?.trim()) {
       brand.generalManagerAm = cpRaw.generalManagerAm.trim();
     }
+    if (cpRaw?.generalManagerRoleEn?.trim()) {
+      brand.generalManagerRoleEn = cpRaw.generalManagerRoleEn.trim();
+    }
+    if (cpRaw?.generalManagerRoleAm?.trim()) {
+      brand.generalManagerRoleAm = cpRaw.generalManagerRoleAm.trim();
+    }
+    if (isSafePublicImageSrc(cpRaw?.generalManagerPhoto)) {
+      brand.generalManagerPhoto = cpRaw?.generalManagerPhoto?.trim();
+    }
 
     return {
       brand,
       companyProfile,
       socialLinks,
+      services,
       projects,
       suppliers,
+      partners,
       materialCategories,
       materials,
       prices,
@@ -606,11 +974,14 @@ export async function fetchPublicSiteBootstrap(): Promise<PublicSiteData> {
       tiktokReels,
     };
   } catch {
-    return DEFAULT_PUBLIC_SITE_DATA;
+    return emptyOrDefault;
   }
 }
 
-export async function fetchPublicPropertyById(id: string): Promise<Property | null> {
+export async function fetchPublicPropertyById(
+  id: string,
+  strictLive = false,
+): Promise<Property | null> {
   if (!/^\d+$/.test(id.trim())) {
     return null;
   }
@@ -618,6 +989,7 @@ export async function fetchPublicPropertyById(id: string): Promise<Property | nu
     const params = new URLSearchParams({route: `/public/properties/${id.trim()}`});
     const response = await fetch(`${API_BASE}/index.php?${params.toString()}`, {
       method: 'GET',
+      cache: 'no-store',
     });
     if (!response.ok) {
       return null;
@@ -628,7 +1000,7 @@ export async function fetchPublicPropertyById(id: string): Promise<Property | nu
     }
     const raw = JSON.parse(text) as Omit<Property, 'plotSqm'> & {plotSqm?: number | null};
     if (!raw || !raw.id) return null;
-    return normalizeProperty(raw);
+    return normalizeProperty(raw, strictLive);
   } catch {
     return null;
   }

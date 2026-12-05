@@ -79,7 +79,7 @@ export function PropertyDetailPage() {
 
     let cancelled = false;
     setIsFetchingSingle(true);
-    void fetchPublicPropertyById(id).then((res) => {
+    void fetchPublicPropertyById(id, true).then((res) => {
       if (!cancelled) {
         setFetchedProperty(res);
         setIsFetchingSingle(false);
@@ -366,9 +366,7 @@ export function PropertyDetailPage() {
   )}`;
 
   const activePhoto =
-    property.images[activeImageIndex] ??
-    property.images[0] ??
-    '/src/assets/images/gallery_exterior_facade_1796234340737.jpg';
+    property.images[activeImageIndex] ?? property.images[0] ?? '';
 
   const keyFacts = [
     {
@@ -480,18 +478,27 @@ export function PropertyDetailPage() {
               className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-stone-900/10 bg-stone-200 dark:border-white/10 dark:bg-stone-900"
             >
               <AnimatePresence mode="wait">
-                <motion.img
-                  key={activePhoto}
-                  src={activePhoto}
-                  alt={`${title} — ${lang === 'en' ? 'Photo' : 'ፎቶ'} ${activeImageIndex + 1}`}
-                  initial={prefersReducedMotion ? false : {opacity: 0.4}}
-                  animate={{opacity: 1}}
-                  exit={prefersReducedMotion ? undefined : {opacity: 0.4}}
-                  transition={{duration: prefersReducedMotion ? 0 : 0.22}}
-                  className={`h-full w-full object-cover ${
-                    property.status === 'sold' ? 'grayscale-[45%] brightness-90' : ''
-                  }`}
-                />
+                {activePhoto ? (
+                  <motion.img
+                    key={activePhoto}
+                    src={activePhoto}
+                    alt={`${title} — ${lang === 'en' ? 'Photo' : 'ፎቶ'} ${activeImageIndex + 1}`}
+                    initial={prefersReducedMotion ? false : {opacity: 0.4}}
+                    animate={{opacity: 1}}
+                    exit={prefersReducedMotion ? undefined : {opacity: 0.4}}
+                    transition={{duration: prefersReducedMotion ? 0 : 0.22}}
+                    className={`h-full w-full object-cover ${
+                      property.status === 'sold' ? 'grayscale-[45%] brightness-90' : ''
+                    }`}
+                  />
+                ) : (
+                  <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-stone-200 to-stone-300 text-stone-500 dark:from-stone-800 dark:to-stone-900 dark:text-stone-400">
+                    <Building2 className="h-10 w-10 text-[#CA8A04]/70 dark:text-[#FACC15]/70" />
+                    <span className="text-xs font-medium">
+                      {lang === 'en' ? 'No photos uploaded yet' : 'ፎቶዎች ገና አልተጫኑም'}
+                    </span>
+                  </div>
+                )}
               </AnimatePresence>
 
               {/* Diagonal ribbon for Reserved / Sold */}
@@ -531,23 +538,23 @@ export function PropertyDetailPage() {
               )}
 
               {/* Counter + Fullscreen Lightbox Trigger */}
-              <div className="absolute right-3 bottom-3 flex items-center gap-2">
-                {totalImages > 0 && (
+              {totalImages > 0 && (
+                <div className="absolute right-3 bottom-3 flex items-center gap-2">
                   <span className="rounded-md bg-black/65 px-2.5 py-1 text-xs font-medium text-white tabular-nums backdrop-blur-md">
                     {activeImageIndex + 1} / {totalImages}
                   </span>
-                )}
-                <button
-                  ref={expandTriggerRef}
-                  type="button"
-                  onClick={() => setLightboxOpen(true)}
-                  aria-label={lang === 'en' ? 'Open full-screen gallery' : 'ፎቶውን በሙሉ ስክሪን ክፈት'}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-black/75 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-black cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
-                >
-                  <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{lang === 'en' ? 'Full screen' : 'ሙሉ ስክሪን'}</span>
-                </button>
-              </div>
+                  <button
+                    ref={expandTriggerRef}
+                    type="button"
+                    onClick={() => setLightboxOpen(true)}
+                    aria-label={lang === 'en' ? 'Open full-screen gallery' : 'ፎቶውን በሙሉ ስክሪን ክፈት'}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-black/75 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-black cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
+                  >
+                    <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{lang === 'en' ? 'Full screen' : 'ሙሉ ስክሪን'}</span>
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Thumbnails */}
@@ -820,14 +827,20 @@ export function PropertyDetailPage() {
                   className="group overflow-hidden rounded-2xl border border-stone-900/10 bg-white/75 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CA8A04]/60 hover:bg-white hover:shadow-md dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-[#FACC15]/55 dark:hover:bg-white/[0.08]"
                 >
                   <div className="relative aspect-[16/10] w-full overflow-hidden bg-stone-200 dark:bg-stone-900">
-                    <img
-                      src={
-                        item.images[0] ??
-                        '/src/assets/images/gallery_exterior_facade_1796234340737.jpg'
-                      }
-                      alt={itemTitle}
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
+                    {item.images[0] ? (
+                      <img
+                        src={item.images[0]}
+                        alt={itemTitle}
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-stone-200 to-stone-300 text-stone-500 dark:from-stone-800 dark:to-stone-900 dark:text-stone-400">
+                        <Building2 className="h-7 w-7 text-[#CA8A04]/70 dark:text-[#FACC15]/70" />
+                        <span className="text-[11px] font-medium">
+                          {lang === 'en' ? 'No photo' : 'ፎቶ የለም'}
+                        </span>
+                      </div>
+                    )}
                     <span className="absolute top-3 right-3 rounded-md bg-black/70 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
                       {itemType}
                     </span>
@@ -886,11 +899,13 @@ export function PropertyDetailPage() {
                   onTouchEnd={(e) => handleTouchEnd(e.changedTouches[0].clientX)}
                   className="relative flex max-h-[82dvh] w-full max-w-5xl items-center justify-center"
                 >
-                  <img
-                    src={activePhoto}
-                    alt={`${title} — ${lang === 'en' ? 'Photo' : 'ፎቶ'} ${activeImageIndex + 1}`}
-                    className="max-h-[80dvh] w-auto max-w-full rounded-xl object-contain shadow-2xl"
-                  />
+                  {activePhoto && (
+                    <img
+                      src={activePhoto}
+                      alt={`${title} — ${lang === 'en' ? 'Photo' : 'ፎቶ'} ${activeImageIndex + 1}`}
+                      className="max-h-[80dvh] w-auto max-w-full rounded-xl object-contain shadow-2xl"
+                    />
+                  )}
 
                   {totalImages > 1 && (
                     <>

@@ -16,7 +16,14 @@ import {
 import {AnimatePresence, motion, useReducedMotion} from 'motion/react';
 import {useAppContext} from '../context/AppContext';
 import type {Supplier, SupplierCategory} from '../data/finishingData';
+import type {PartnerItem} from '../data/publicSiteApi';
 import {isSafeLink} from '../utils/ads';
+
+type DirectoryEntry = Supplier & {
+  specialty?: string;
+  rawLinkType?: 'supplier' | 'subcontractor' | 'partner' | 'consultant';
+  isPartnerTable?: boolean;
+};
 
 interface SuppliersSectionProps {
   lang: 'en' | 'am';
@@ -30,7 +37,7 @@ interface FeaturedSuppliersStripProps {
 
 interface SupplierDetailModalProps {
   lang: 'en' | 'am';
-  supplier: Supplier | null;
+  supplier: DirectoryEntry | null;
   onClose: () => void;
   onRequestPrice: (tradeLabel: string) => void;
   restoreFocusTo?: HTMLElement | null;
@@ -50,11 +57,36 @@ const CATEGORY_LABELS: Record<FilterKey, {en: string; am: string}> = {
   hardware: {en: 'Hardware', am: 'ሃርድዌር'},
 };
 
-const LINK_TYPE_LABELS: Record<Supplier['linkType'], {en: string; am: string}> = {
+const LINK_TYPE_LABELS: Record<'supplier' | 'subcontractor' | 'partner' | 'consultant', {en: string; am: string}> = {
   supplier: {en: 'Supplier', am: 'አቅራቢ'},
   subcontractor: {en: 'Subcontractor', am: 'ንዑስ ተቋራጭ'},
   partner: {en: 'Partner', am: 'አጋር'},
+  consultant: {en: 'Consultant', am: 'አማካሪ'},
 };
+
+function partnerToDirectoryEntry(partner: PartnerItem): DirectoryEntry {
+  return {
+    id: `partner-${partner.id}`,
+    name: partner.name,
+    category: 'hardware',
+    description: partner.description,
+    materials: {
+      en: partner.specialty ? [partner.specialty] : [],
+      am: partner.specialty ? [partner.specialty] : [],
+    },
+    linkType: partner.linkType === 'subcontractor' ? 'subcontractor' : 'partner',
+    rawLinkType: partner.linkType,
+    specialty: partner.specialty,
+    isPartnerTable: true,
+    phone: partner.phone,
+    email: partner.email ?? '',
+    website: partner.website,
+    logo: partner.logo,
+    address: partner.address,
+    since: partner.since,
+    featured: partner.featured,
+  };
+}
 
 const CATEGORY_TO_TRADE: Record<SupplierCategory, string> = {
   cement: 'Full Turnkey Finishing',
@@ -98,9 +130,51 @@ function SupplierLogoMark({
   supplier,
   size = 'md',
 }: {
-  supplier: Supplier;
+  supplier: DirectoryEntry;
   size?: 'sm' | 'md' | 'lg' | 'circle';
 }) {
+  const [logoFailed, setLogoFailed] = useState(false);
+
+  useEffect(() => {
+    setLogoFailed(false);
+  }, [supplier.logo]);
+
+  if (supplier.logo && !logoFailed) {
+    if (size === 'circle') {
+      return (
+        <img
+          src={supplier.logo}
+          alt={supplier.name.en}
+          onError={() => setLogoFailed(true)}
+          className="h-10 w-10 rounded-full object-contain sm:h-12 sm:w-12"
+        />
+      );
+    }
+    if (size === 'lg') {
+      return (
+        <img
+          src={supplier.logo}
+          alt={supplier.name.en}
+          onError={() => setLogoFailed(true)}
+          className="h-14 w-14 shrink-0 rounded-2xl border border-stone-900/10 bg-white object-contain p-1.5 dark:border-white/10 dark:bg-stone-900"
+        />
+      );
+    }
+    return (
+      <div className="flex flex-col items-center justify-center gap-2.5">
+        <img
+          src={supplier.logo}
+          alt={supplier.name.en}
+          onError={() => setLogoFailed(true)}
+          className="h-14 w-28 object-contain transition-transform duration-200 group-hover:scale-105"
+        />
+        <span className="line-clamp-1 font-display text-xs font-semibold text-[#141413] dark:text-stone-200">
+          {supplier.name.en}
+        </span>
+      </div>
+    );
+  }
+
   const initials = getCompanyInitials(supplier.name.en);
 
   const renderGlyph = () => {
@@ -245,7 +319,7 @@ function SupplierLogoMark({
   }
 
   return (
-    <div className="flex flex-col items-center justify-center gap-3">
+    <div className="flex flex-col items-center justify-center gap-2.5 text-center">
       <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl border border-[#CA8A04]/35 bg-[#CA8A04]/10 text-[#A16207] transition-transform duration-200 group-hover:scale-105 dark:border-[#FACC15]/35 dark:bg-[#FACC15]/10 dark:text-[#FACC15]">
         <svg
           width="32"
@@ -260,6 +334,9 @@ function SupplierLogoMark({
       </div>
       <span className="font-display text-lg font-bold tracking-[0.18em] text-[#141413] transition-colors group-hover:text-[#A16207] dark:text-white dark:group-hover:text-[#FACC15]">
         {initials}
+      </span>
+      <span className="line-clamp-1 text-xs font-medium text-stone-600 dark:text-stone-300">
+        {supplier.name.en}
       </span>
     </div>
   );
@@ -386,14 +463,16 @@ function SupplierDetailModal({
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-md bg-[#CA8A04]/15 px-2.5 py-0.5 text-xs font-semibold text-[#A16207] dark:bg-[#FACC15]/15 dark:text-[#FACC15]">
-                    {lang === 'en'
-                      ? CATEGORY_LABELS[supplier.category].en
-                      : CATEGORY_LABELS[supplier.category].am}
+                    {supplier.isPartnerTable && supplier.specialty
+                      ? supplier.specialty
+                      : lang === 'en'
+                        ? CATEGORY_LABELS[supplier.category].en
+                        : CATEGORY_LABELS[supplier.category].am}
                   </span>
                   <span className="rounded-full border border-stone-900/15 px-2.5 py-0.5 text-xs font-medium text-stone-600 dark:border-white/15 dark:text-stone-300">
                     {lang === 'en'
-                      ? LINK_TYPE_LABELS[supplier.linkType].en
-                      : LINK_TYPE_LABELS[supplier.linkType].am}
+                      ? LINK_TYPE_LABELS[supplier.rawLinkType ?? supplier.linkType].en
+                      : LINK_TYPE_LABELS[supplier.rawLinkType ?? supplier.linkType].am}
                   </span>
                   <span className="inline-flex items-center gap-1 text-xs font-medium text-stone-500 tabular-nums dark:text-stone-400">
                     <Calendar className="h-3.5 w-3.5 text-[#CA8A04] dark:text-[#FACC15]" />
@@ -414,74 +493,84 @@ function SupplierDetailModal({
             </div>
 
             {/* Description */}
-            <p
-              id="supplier-modal-desc"
-              className="mt-5 text-sm leading-relaxed text-stone-700 sm:text-base dark:text-stone-300"
-            >
-              {lang === 'en' ? supplier.description.en : supplier.description.am}
-            </p>
+            {(supplier.description.en || supplier.description.am) && (
+              <p
+                id="supplier-modal-desc"
+                className="mt-5 text-sm leading-relaxed text-stone-700 sm:text-base dark:text-stone-300"
+              >
+                {lang === 'en' ? supplier.description.en : supplier.description.am}
+              </p>
+            )}
 
             {/* All Materials */}
-            <div className="mt-6 border-t border-stone-900/10 pt-5 dark:border-white/10">
-              <p className="text-xs font-semibold tracking-wide text-stone-500 uppercase dark:text-stone-400">
-                {lang === 'en' ? 'Materials & Capabilities' : 'የሚቀርቡ ማቴሪያሎች እና አገልግሎቶች'}
-              </p>
-              <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {(lang === 'en' ? supplier.materials.en : supplier.materials.am).map((material) => (
-                  <li
-                    key={material}
-                    className="flex items-center gap-2 rounded-lg border border-stone-900/10 bg-white/70 px-3 py-2 text-xs font-medium text-[#141413] dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-200"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#CA8A04] dark:bg-[#FACC15]"
-                    />
-                    <span>{material}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            {supplier.materials.en.length > 0 && (
+              <div className="mt-6 border-t border-stone-900/10 pt-5 dark:border-white/10">
+                <p className="text-xs font-semibold tracking-wide text-stone-500 uppercase dark:text-stone-400">
+                  {lang === 'en' ? 'Materials & Capabilities' : 'የሚቀርቡ ማቴሪያሎች እና አገልግሎቶች'}
+                </p>
+                <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {(lang === 'en' ? supplier.materials.en : supplier.materials.am).map((material) => (
+                    <li
+                      key={material}
+                      className="flex items-center gap-2 rounded-lg border border-stone-900/10 bg-white/70 px-3 py-2 text-xs font-medium text-[#141413] dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-200"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#CA8A04] dark:bg-[#FACC15]"
+                      />
+                      <span>{material}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             {/* Contact Details */}
-            <div className="mt-6 grid grid-cols-1 gap-3 border-t border-stone-900/10 pt-5 sm:grid-cols-2 dark:border-white/10">
-              <a
-                href={`tel:${supplier.phone.replace(/\s+/g, '')}`}
-                className="flex items-center gap-2.5 rounded-xl border border-stone-900/10 bg-white/70 px-3.5 py-2.5 text-xs font-medium text-[#141413] transition-colors hover:border-[#CA8A04] dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-[#FACC15]"
-              >
-                <Phone className="h-4 w-4 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
-                <span className="tabular-nums">{supplier.phone}</span>
-              </a>
+            {(supplier.phone || supplier.email || supplier.address.en || supplier.address.am || (supplier.website && isSafeLink(supplier.website))) && (
+              <div className="mt-6 grid grid-cols-1 gap-3 border-t border-stone-900/10 pt-5 sm:grid-cols-2 dark:border-white/10">
+                {supplier.phone && (
+                  <a
+                    href={`tel:${supplier.phone.replace(/\s+/g, '')}`}
+                    className="flex items-center gap-2.5 rounded-xl border border-stone-900/10 bg-white/70 px-3.5 py-2.5 text-xs font-medium text-[#141413] transition-colors hover:border-[#CA8A04] dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-[#FACC15]"
+                  >
+                    <Phone className="h-4 w-4 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
+                    <span className="tabular-nums">{supplier.phone}</span>
+                  </a>
+                )}
 
-              {supplier.email && (
-                <a
-                  href={`mailto:${supplier.email}`}
-                  className="flex items-center gap-2.5 rounded-xl border border-stone-900/10 bg-white/70 px-3.5 py-2.5 text-xs font-medium text-[#141413] transition-colors hover:border-[#CA8A04] dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-[#FACC15]"
-                >
-                  <Mail className="h-4 w-4 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
-                  <span className="truncate">{supplier.email}</span>
-                </a>
-              )}
+                {supplier.email && (
+                  <a
+                    href={`mailto:${supplier.email}`}
+                    className="flex items-center gap-2.5 rounded-xl border border-stone-900/10 bg-white/70 px-3.5 py-2.5 text-xs font-medium text-[#141413] transition-colors hover:border-[#CA8A04] dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-[#FACC15]"
+                  >
+                    <Mail className="h-4 w-4 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
+                    <span className="truncate">{supplier.email}</span>
+                  </a>
+                )}
 
-              <div className="flex items-center gap-2.5 rounded-xl border border-stone-900/10 bg-white/70 px-3.5 py-2.5 text-xs font-medium text-stone-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-300">
-                <MapPin className="h-4 w-4 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
-                <span>{lang === 'en' ? supplier.address.en : supplier.address.am}</span>
+                {(supplier.address.en || supplier.address.am) && (
+                  <div className="flex items-center gap-2.5 rounded-xl border border-stone-900/10 bg-white/70 px-3.5 py-2.5 text-xs font-medium text-stone-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-300">
+                    <MapPin className="h-4 w-4 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
+                    <span>{lang === 'en' ? supplier.address.en : supplier.address.am}</span>
+                  </div>
+                )}
+
+                {supplier.website && isSafeLink(supplier.website) && (
+                  <a
+                    href={supplier.website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-stone-900/10 bg-white/70 px-3.5 py-2.5 text-xs font-medium text-[#141413] transition-colors hover:border-[#CA8A04] dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-[#FACC15]"
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <Globe className="h-4 w-4 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
+                      <span className="truncate">{supplier.website.replace(/^https?:\/\//, '')}</span>
+                    </span>
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-70" />
+                  </a>
+                )}
               </div>
-
-              {supplier.website && isSafeLink(supplier.website) && (
-                <a
-                  href={supplier.website}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-between gap-2 rounded-xl border border-stone-900/10 bg-white/70 px-3.5 py-2.5 text-xs font-medium text-[#141413] transition-colors hover:border-[#CA8A04] dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-[#FACC15]"
-                >
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <Globe className="h-4 w-4 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
-                    <span className="truncate">{supplier.website.replace(/^https?:\/\//, '')}</span>
-                  </span>
-                  <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-70" />
-                </a>
-              )}
-            </div>
+            )}
 
             {/* Modal Footer CTA */}
             <div className="mt-7 flex flex-wrap items-center justify-end gap-3 border-t border-stone-900/10 pt-5 dark:border-white/10">
@@ -510,25 +599,36 @@ function SupplierDetailModal({
 }
 
 export function SuppliersSection({lang, onRequestPrice}: SuppliersSectionProps) {
-  const {publicData} = useAppContext();
+  const {publicData, isLoadingPublicData} = useAppContext();
   const prefersReducedMotion = useReducedMotion();
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<FilterKey>('all');
-  const [selectedSupplier, setSelectedSupplier] = useState<Supplier | null>(null);
+  const [selectedSupplier, setSelectedSupplier] = useState<DirectoryEntry | null>(null);
   const triggerElRef = useRef<HTMLElement | null>(null);
 
-  const suppliers = publicData.suppliers;
+  const allEntries = useMemo<DirectoryEntry[]>(
+    () => [
+      ...publicData.suppliers,
+      ...publicData.partners.map(partnerToDirectoryEntry),
+    ],
+    [publicData.suppliers, publicData.partners],
+  );
 
   const filteredSuppliers = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    return suppliers.filter((supplier) => {
-      const matchesCategory = activeCategory === 'all' || supplier.category === activeCategory;
+    return allEntries.filter((supplier) => {
+      const matchesCategory =
+        activeCategory === 'all' ||
+        (supplier.isPartnerTable
+          ? (supplier.specialty ?? '').toLowerCase().includes(activeCategory)
+          : supplier.category === activeCategory);
       if (!matchesCategory) return false;
       if (!query) return true;
 
       const haystack = [
         supplier.name.en,
         supplier.name.am,
+        supplier.specialty ?? '',
         ...supplier.materials.en,
         ...supplier.materials.am,
       ]
@@ -537,9 +637,9 @@ export function SuppliersSection({lang, onRequestPrice}: SuppliersSectionProps) 
 
       return haystack.includes(query);
     });
-  }, [activeCategory, searchQuery, suppliers]);
+  }, [activeCategory, allEntries, searchQuery]);
 
-  const handleOpenModal = (supplier: Supplier, trigger: HTMLElement | null) => {
+  const handleOpenModal = (supplier: DirectoryEntry, trigger: HTMLElement | null) => {
     triggerElRef.current = trigger;
     setSelectedSupplier(supplier);
   };
@@ -637,23 +737,37 @@ export function SuppliersSection({lang, onRequestPrice}: SuppliersSectionProps) 
         <div className="mt-10 flex flex-col items-center justify-center rounded-2xl border border-stone-900/10 bg-white/55 px-6 py-14 text-center backdrop-blur-md dark:border-white/10 dark:bg-white/[0.03]">
           <PackageCheck className="h-8 w-8 text-[#CA8A04] dark:text-[#FACC15]" />
           <p className="mt-3 font-display text-lg font-semibold text-[#141413] dark:text-white">
-            {lang === 'en' ? 'No suppliers match your search' : 'ከፍለጋዎ ጋር የሚዛመድ አቅራቢ አልተገኘም'}
+            {isLoadingPublicData && allEntries.length === 0
+              ? lang === 'en'
+                ? 'Loading linked companies & partners...'
+                : 'አጋር ድርጅቶችን በመጫን ላይ...'
+              : allEntries.length === 0
+                ? lang === 'en'
+                  ? 'No suppliers or partners published yet'
+                  : 'የተለቀቁ አቅራቢዎች ወይም አጋሮች ገና የሉም'
+                : lang === 'en'
+                  ? 'No suppliers match your search'
+                  : 'ከፍለጋዎ ጋር የሚዛመድ አቅራቢ አልተገኘም'}
           </p>
-          <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-            {lang === 'en'
-              ? 'Try another material keyword or clear your category filter.'
-              : 'ሌላ የማቴሪያል ስም ይሞክሩ ወይም ማጣሪያውን ያጽዱ።'}
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setSearchQuery('');
-              setActiveCategory('all');
-            }}
-            className="mt-5 inline-flex min-h-[40px] items-center rounded-lg border border-stone-900/20 bg-white/80 px-4 py-2 text-xs font-semibold text-[#141413] transition-colors hover:border-[#141413] hover:bg-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15]"
-          >
-            {lang === 'en' ? 'Show all suppliers' : 'ሁሉንም አቅራቢዎች አሳይ'}
-          </button>
+          {allEntries.length > 0 && (
+            <>
+              <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
+                {lang === 'en'
+                  ? 'Try another material keyword or clear your category filter.'
+                  : 'ሌላ የማቴሪያል ስም ይሞክሩ ወይም ማጣሪያውን ያጽዱ።'}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setActiveCategory('all');
+                }}
+                className="mt-5 inline-flex min-h-[40px] items-center rounded-lg border border-stone-900/20 bg-white/80 px-4 py-2 text-xs font-semibold text-[#141413] transition-colors hover:border-[#141413] hover:bg-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15]"
+              >
+                {lang === 'en' ? 'Show all suppliers' : 'ሁሉንም አቅራቢዎች አሳይ'}
+              </button>
+            </>
+          )}
         </div>
       ) : (
         <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
@@ -697,10 +811,17 @@ export function SuppliersSection({lang, onRequestPrice}: SuppliersSectionProps) 
 
 export function FeaturedSuppliersStrip({lang, onRequestPrice}: FeaturedSuppliersStripProps) {
   const {publicData} = useAppContext();
-  const [selectedSupplier, setSelectedSupplier] = useState<Supplier | null>(null);
+  const [selectedSupplier, setSelectedSupplier] = useState<DirectoryEntry | null>(null);
   const triggerElRef = useRef<HTMLElement | null>(null);
 
-  const suppliers = publicData.suppliers;
+  const suppliers = useMemo<DirectoryEntry[]>(
+    () => [
+      ...publicData.suppliers,
+      ...publicData.partners.map(partnerToDirectoryEntry),
+    ],
+    [publicData.suppliers, publicData.partners],
+  );
+
   if (suppliers.length === 0) {
     return null;
   }

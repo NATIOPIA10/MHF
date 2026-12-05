@@ -44,3 +44,118 @@ export function updatePageMeta(title: string, description: string): void {
   meta.content = description;
 }
 
+let defaultFaviconHref: string | null = null;
+let defaultAppleIconHref: string | null = null;
+let faviconSyncToken = 0;
+
+function isSafeFaviconSrc(src: string | undefined | null): string | null {
+  const trimmed = (src ?? '').trim();
+  if (!trimmed || /[\s<>"'`]/.test(trimmed)) return null;
+  if (trimmed.startsWith('/')) {
+    return trimmed.startsWith('//') ? null : trimmed;
+  }
+  if (/^data:image\/(jpeg|jpg|png|webp|svg\+xml);base64,[A-Za-z0-9+/=]{16,}$/i.test(trimmed)) {
+    return trimmed;
+  }
+  if (trimmed.toLowerCase().startsWith('https://')) {
+    try {
+      const parsed = new URL(trimmed);
+      return parsed.protocol === 'https:' ? trimmed : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function inferImageMimeType(src: string): string {
+  const lower = src.toLowerCase();
+  if (lower.startsWith('data:image/png') || lower.endsWith('.png')) return 'image/png';
+  if (lower.startsWith('data:image/webp') || lower.endsWith('.webp')) return 'image/webp';
+  if (lower.startsWith('data:image/jpeg') || lower.endsWith('.jpg') || lower.endsWith('.jpeg')) {
+    return 'image/jpeg';
+  }
+  if (lower.startsWith('data:image/svg+xml') || lower.endsWith('.svg')) return 'image/svg+xml';
+  return 'image/png';
+}
+
+function setDocumentFaviconLinks(href: string, mimeType: string, appleHref: string): void {
+  if (typeof document === 'undefined') return;
+
+  let iconLink = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+  if (!iconLink) {
+    iconLink = document.createElement('link');
+    iconLink.rel = 'icon';
+    document.head.appendChild(iconLink);
+  }
+  iconLink.type = mimeType;
+  iconLink.href = href;
+
+  let appleLink = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
+  if (!appleLink) {
+    appleLink = document.createElement('link');
+    appleLink.rel = 'apple-touch-icon';
+    document.head.appendChild(appleLink);
+  }
+  appleLink.href = appleHref;
+}
+
+export function updateFavicon(logoUrl?: string): void {
+  if (typeof document === 'undefined') return;
+
+  if (defaultFaviconHref === null) {
+    defaultFaviconHref =
+      document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.getAttribute('href') ||
+      '/favicon.svg';
+  }
+  if (defaultAppleIconHref === null) {
+    defaultAppleIconHref =
+      document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]')?.getAttribute('href') ||
+      '/apple-touch-icon.png';
+  }
+
+  const token = ++faviconSyncToken;
+  const safeSrc = isSafeFaviconSrc(logoUrl);
+
+  if (!safeSrc) {
+    setDocumentFaviconLinks(defaultFaviconHref, 'image/svg+xml', defaultAppleIconHref);
+    return;
+  }
+
+  const img = new Image();
+  if (safeSrc.toLowerCase().startsWith('https://')) {
+    img.crossOrigin = 'anonymous';
+  }
+  img.onload = () => {
+    if (token !== faviconSyncToken) return;
+    let iconHref = safeSrc;
+    let iconMime = inferImageMimeType(safeSrc);
+    try {
+      const size = 64;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      if (ctx && img.naturalWidth > 0 && img.naturalHeight > 0) {
+        const scale = Math.min(size / img.naturalWidth, size / img.naturalHeight);
+        const w = Math.max(1, Math.round(img.naturalWidth * scale));
+        const h = Math.max(1, Math.round(img.naturalHeight * scale));
+        const x = Math.round((size - w) / 2);
+        const y = Math.round((size - h) / 2);
+        ctx.drawImage(img, x, y, w, h);
+        iconHref = canvas.toDataURL('image/png');
+        iconMime = 'image/png';
+      }
+    } catch {
+      // Cross-origin canvas taint fallback: use validated direct URL
+    }
+    setDocumentFaviconLinks(iconHref, iconMime, iconHref);
+  };
+  img.onerror = () => {
+    if (token !== faviconSyncToken) return;
+    if (defaultFaviconHref && defaultAppleIconHref) {
+      setDocumentFaviconLinks(defaultFaviconHref, 'image/svg+xml', defaultAppleIconHref);
+    }
+  };
+  img.src = safeSrc;
+}

@@ -16,27 +16,6 @@ if (!defined('MHF_API_ENTRY')) {
     exit('Forbidden');
 }
 
-function publicFallbackImageForTrade(string $trade): string
-{
-    $path = match ($trade) {
-        'ceramic'          => '/src/assets/images/project_ceramic_bath_1796114249995.jpg',
-        'furniture'        => '/src/assets/images/project_custom_kitchen_1796114249763.jpg',
-        'paint-electrical' => '/src/assets/images/project_lighting_paint_1796114249306.jpg',
-        default            => '/src/assets/images/project_gypsum_ceiling_1796114247927.jpg',
-    };
-    return formatPublicMediaUrl($path) ?? $path;
-}
-
-function publicFallbackImageForPropertyType(string $type): string
-{
-    $path = match ($type) {
-        'apartment', 'condominium' => '/src/assets/images/hero_modern_living_1796114248612.jpg',
-        'commercial'               => '/src/assets/images/project_lighting_paint_1796114249306.jpg',
-        default                    => '/src/assets/images/gallery_exterior_facade_1796234340737.jpg',
-    };
-    return formatPublicMediaUrl($path) ?? $path;
-}
-
 function normalizePublicTrade(string $trade): string
 {
     $clean = strtolower(trim($trade));
@@ -131,10 +110,6 @@ function mapPublicPropertyRow(PDO $pdo, array $r): array
         ? (string) $r['type']
         : 'villa';
 
-    if (empty($images)) {
-        $images[] = publicFallbackImageForPropertyType($type);
-    }
-
     $status = in_array((string) $r['status'], ['available', 'reserved', 'sold'], true)
         ? (string) $r['status']
         : 'available';
@@ -194,6 +169,9 @@ function loadPublicSettings(PDO $pdo): array
         'hero_headline_am',
         'hero_subtitle_en',
         'hero_subtitle_am',
+        'license_name',
+        'established_ec',
+        'alert_from_name',
         'brand_logo',
         'social_tiktok_url',
         'social_tiktok_enabled',
@@ -218,6 +196,50 @@ function loadPublicSettings(PDO $pdo): array
         $map[(string) $row['setting_key']] = trim((string) ($row['setting_value'] ?? ''));
     }
 
+    $licenseName = $map['license_name'] ?? '';
+    $establishedEc = $map['established_ec'] ?? '';
+
+    $phone = $map['contact_phone'] ?? '';
+    $officeAddressEn = $map['office_address_en'] ?? '';
+    $officeAddressAm = $map['office_address_am'] ?? '';
+    $workingHoursEn = $map['working_hours_en'] ?? '';
+    $workingHoursAm = $map['working_hours_am'] ?? '';
+
+    if ($licenseName === '' || $establishedEc === '' || $phone === '' || $officeAddressEn === '' || $workingHoursEn === '') {
+        $cpRow = $pdo->query(
+            'SELECT story_en FROM company_profile WHERE deleted_at IS NULL ORDER BY id ASC LIMIT 1'
+        )->fetch();
+        $storyEn = trim((string) ($cpRow['story_en'] ?? ''));
+
+        if ($establishedEc === '' && !array_key_exists('established_ec', $map)) {
+            if (preg_match('/\b(19|20)\d{2}\s*E\.C\./i', $storyEn, $m)) {
+                $establishedEc = strtoupper(preg_replace('/\s+/', ' ', trim($m[0])));
+            }
+        }
+        if ($licenseName === '' && !array_key_exists('license_name', $map)) {
+            if (stripos($storyEn, 'Tilahun Building Contractor') !== false || stripos($map['alert_from_name'] ?? '', 'Tilahun Building Contractor') !== false) {
+                $licenseName = 'TILAHUN BUILDING CONTRACTOR';
+            }
+        }
+        if ($cpRow) {
+            if ($phone === '') {
+                $phone = '+251 960 131 020';
+            }
+            if ($officeAddressEn === '') {
+                $officeAddressEn = 'Addis Ababa, opposite Lebu Medhane Alem';
+            }
+            if ($officeAddressAm === '') {
+                $officeAddressAm = 'አዲስ አበባ፣ ለቡ መድኃኔዓለም ፊት ለፊት';
+            }
+            if ($workingHoursEn === '') {
+                $workingHoursEn = 'Mon – Sat · 8:30 AM – 6:00 PM';
+            }
+            if ($workingHoursAm === '') {
+                $workingHoursAm = 'ሰኞ – ቅዳሜ · ከጠዋቱ 2:30 – ምሽቱ 12:00';
+            }
+        }
+    }
+
     $socialLinks = [];
     foreach (['tiktok', 'telegram', 'youtube', 'facebook', 'instagram'] as $platform) {
         $rawUrl = $map["social_{$platform}_url"] ?? '';
@@ -231,16 +253,18 @@ function loadPublicSettings(PDO $pdo): array
     }
 
     return [
-        'phone'           => $map['contact_phone'] ?? '',
+        'phone'           => $phone,
         'email'           => $map['contact_email'] ?? '',
-        'officeAddressEn' => $map['office_address_en'] ?? '',
-        'officeAddressAm' => $map['office_address_am'] ?? '',
-        'workingHoursEn'  => $map['working_hours_en'] ?? '',
-        'workingHoursAm'  => $map['working_hours_am'] ?? '',
+        'officeAddressEn' => $officeAddressEn,
+        'officeAddressAm' => $officeAddressAm,
+        'workingHoursEn'  => $workingHoursEn,
+        'workingHoursAm'  => $workingHoursAm,
         'heroHeadlineEn'  => $map['hero_headline_en'] ?? '',
         'heroHeadlineAm'  => $map['hero_headline_am'] ?? '',
         'heroSubtitleEn'  => $map['hero_subtitle_en'] ?? '',
         'heroSubtitleAm'  => $map['hero_subtitle_am'] ?? '',
+        'licenseName'     => $licenseName,
+        'establishedEc'   => $establishedEc,
         'logo'            => formatPublicMediaUrl($map['brand_logo'] ?? '') ?? '',
         'socialLinks'     => $socialLinks,
     ];
@@ -249,26 +273,179 @@ function loadPublicSettings(PDO $pdo): array
 function loadPublicCompanyProfile(PDO $pdo): array
 {
     $profile = $pdo->query(
-        'SELECT story_en, story_am, mission_en, mission_am, vision_en, vision_am, years_experience '
+        'SELECT story_en, story_am, mission_en, mission_am, vision_en, vision_am, '
+        . 'years_experience, projects_completed, happy_clients '
         . 'FROM company_profile WHERE deleted_at IS NULL ORDER BY id ASC LIMIT 1'
     )->fetch() ?: [];
 
     $gmRow = $pdo->query(
-        'SELECT name, role_en, role_am FROM team_members '
-        . 'WHERE deleted_at IS NULL AND is_published = 1 ORDER BY sort_order ASC, id ASC LIMIT 1'
+        'SELECT t.name, t.role_en, t.role_am, m.stored_name AS photo_path '
+        . 'FROM team_members t '
+        . 'LEFT JOIN media m ON m.id = t.photo_id AND m.deleted_at IS NULL '
+        . 'WHERE t.deleted_at IS NULL AND t.is_published = 1 ORDER BY t.sort_order ASC, t.id ASC LIMIT 1'
     )->fetch() ?: [];
 
-    return [
-        'storyEn'          => (string) ($profile['story_en'] ?? ''),
-        'storyAm'          => (string) ($profile['story_am'] ?? ''),
-        'missionEn'        => (string) ($profile['mission_en'] ?? ''),
-        'missionAm'        => (string) ($profile['mission_am'] ?? ''),
-        'visionEn'         => (string) ($profile['vision_en'] ?? ''),
-        'visionAm'         => (string) ($profile['vision_am'] ?? ''),
-        'yearsExperience'  => (int) ($profile['years_experience'] ?? 0),
-        'generalManagerEn' => (string) ($gmRow['name'] ?? ''),
-        'generalManagerAm' => (string) ($gmRow['name'] ?? ''),
+    $valKeys = [
+        'value_quality_title_en',
+        'value_quality_title_am',
+        'value_quality_desc_en',
+        'value_quality_desc_am',
+        'value_punctuality_title_en',
+        'value_punctuality_title_am',
+        'value_punctuality_desc_en',
+        'value_punctuality_desc_am',
+        'track_record_en',
+        'track_record_am',
+        'real_estate_projects',
+        'addis_areas',
+        'regional_cities',
     ];
+    $valPh = implode(', ', array_fill(0, count($valKeys), '?'));
+    $valStmt = $pdo->prepare(
+        "SELECT setting_key, setting_value FROM settings WHERE deleted_at IS NULL AND setting_key IN ({$valPh})"
+    );
+    $valStmt->execute($valKeys);
+    $valMap = [];
+    foreach ($valStmt->fetchAll() as $vr) {
+        $valMap[(string) $vr['setting_key']] = trim((string) ($vr['setting_value'] ?? ''));
+    }
+
+    $hasCompanyData = !empty($profile);
+    $values = [];
+
+    $qualityTitleEn = array_key_exists('value_quality_title_en', $valMap)
+        ? $valMap['value_quality_title_en']
+        : ($hasCompanyData ? 'High Quality' : '');
+    $qualityDescEn = array_key_exists('value_quality_desc_en', $valMap)
+        ? $valMap['value_quality_desc_en']
+        : ($hasCompanyData ? 'We deliver all our work with great care, ensuring that high quality standards are maintained.' : '');
+    if ($qualityTitleEn !== '' || $qualityDescEn !== '') {
+        $values[] = [
+            'id'            => 'quality',
+            'titleEn'       => $qualityTitleEn !== '' ? $qualityTitleEn : 'High Quality',
+            'titleAm'       => ($valMap['value_quality_title_am'] ?? '') !== '' ? $valMap['value_quality_title_am'] : 'ከፍተኛ ጥራት',
+            'descriptionEn' => $qualityDescEn,
+            'descriptionAm' => ($valMap['value_quality_desc_am'] ?? '') !== '' ? $valMap['value_quality_desc_am'] : 'ሁሉንም ሥራዎቻችንን ከፍተኛ የጥራት ደረጃቸውን በጠበቀ መልኩ እና በጥንቃቄ እናከናውናለን።',
+        ];
+    }
+
+    $punctualityTitleEn = array_key_exists('value_punctuality_title_en', $valMap)
+        ? $valMap['value_punctuality_title_en']
+        : ($hasCompanyData ? 'Punctuality' : '');
+    $punctualityDescEn = array_key_exists('value_punctuality_desc_en', $valMap)
+        ? $valMap['value_punctuality_desc_en']
+        : ($hasCompanyData ? 'We deliver the work entrusted to us with high quality and within the agreed-upon timeframe.' : '');
+    if ($punctualityTitleEn !== '' || $punctualityDescEn !== '') {
+        $values[] = [
+            'id'            => 'punctuality',
+            'titleEn'       => $punctualityTitleEn !== '' ? $punctualityTitleEn : 'Punctuality',
+            'titleAm'       => ($valMap['value_punctuality_title_am'] ?? '') !== '' ? $valMap['value_punctuality_title_am'] : 'ሰዓት አክባሪነት',
+            'descriptionEn' => $punctualityDescEn,
+            'descriptionAm' => ($valMap['value_punctuality_desc_am'] ?? '') !== '' ? $valMap['value_punctuality_desc_am'] : 'የተረከብነውን ሥራ በጥራት እና በተስማማንበት የጊዜ ሰሌዳ ውስጥ አጠናቀን እናስረክባለን።',
+        ];
+    }
+
+    $parseList = static function (string $raw): array {
+        $parts = preg_split('/[\r\n,]+/', $raw) ?: [];
+        $out = [];
+        foreach ($parts as $part) {
+            $item = trim($part);
+            if ($item !== '') {
+                $out[] = $item;
+            }
+        }
+        return $out;
+    };
+
+    $trackRecordEn = array_key_exists('track_record_en', $valMap)
+        ? $valMap['track_record_en']
+        : ($hasCompanyData
+            ? 'Successfully completed and handed over apartments, real estate developments, villas, condominiums, and large-scale G+3, G+4, and G+5 buildings—alongside numerous individual residential homes over the past 8 years.'
+            : '');
+    $trackRecordAm = array_key_exists('track_record_am', $valMap)
+        ? $valMap['track_record_am']
+        : ($hasCompanyData
+            ? 'አፓርትመንቶችን፣ የሪል እስቴት ልማቶችን፣ ቪላዎችን፣ ኮንዶሚኒየሞችን እና ትላልቅ G+3፣ G+4 እና G+5 ህንፃዎችን እንዲሁም ባለፉት 8 ዓመታት በርካታ የግል መኖሪያ ቤቶችን በከፍተኛ ጥራት አጠናቀን አስረክበናል።'
+            : '');
+
+    $realEstateProjects = array_key_exists('real_estate_projects', $valMap)
+        ? $parseList($valMap['real_estate_projects'])
+        : ($hasCompanyData
+            ? ['Trakon Real Estate', 'Noh Real Estate', 'Reality Real Estate', 'Palm Real Estate', 'Hosea Real Estate']
+            : []);
+
+    $addisAreas = array_key_exists('addis_areas', $valMap)
+        ? $parseList($valMap['addis_areas'])
+        : ($hasCompanyData
+            ? ['Lebu', 'Jemo', 'Likanda', 'Bulbula', 'Bole', 'Gerji', 'Ayat', 'Haile Garment', 'Enkulal Fabrika', 'Piazza', 'Arat Kilo', 'Alem Bank', 'Legetafo']
+            : []);
+
+    $regionalCities = array_key_exists('regional_cities', $valMap)
+        ? $parseList($valMap['regional_cities'])
+        : ($hasCompanyData
+            ? ['Adama', 'Ambo', 'Welenchiti', 'Harar', 'Dire Dawa']
+            : []);
+
+    return [
+        'storyEn'           => (string) ($profile['story_en'] ?? ''),
+        'storyAm'           => (string) ($profile['story_am'] ?? ''),
+        'missionEn'         => (string) ($profile['mission_en'] ?? ''),
+        'missionAm'         => (string) ($profile['mission_am'] ?? ''),
+        'visionEn'          => (string) ($profile['vision_en'] ?? ''),
+        'visionAm'          => (string) ($profile['vision_am'] ?? ''),
+        'trackRecordEn'     => $trackRecordEn,
+        'trackRecordAm'     => $trackRecordAm,
+        'yearsExperience'   => (int) ($profile['years_experience'] ?? 0),
+        'projectsCompleted' => (int) ($profile['projects_completed'] ?? 0),
+        'happyClients'      => (int) ($profile['happy_clients'] ?? 0),
+        'generalManagerEn'  => (string) ($gmRow['name'] ?? ''),
+        'generalManagerAm'  => (string) ($gmRow['name'] ?? ''),
+        'generalManagerRoleEn' => (string) ($gmRow['role_en'] ?? ''),
+        'generalManagerRoleAm' => (string) ($gmRow['role_am'] ?? ''),
+        'generalManagerPhoto'  => formatPublicMediaUrl((string) ($gmRow['photo_path'] ?? '')) ?? '',
+        'values'               => $values,
+        'realEstateProjects'   => $realEstateProjects,
+        'addisAreas'           => $addisAreas,
+        'regionalCities'       => $regionalCities,
+    ];
+}
+
+function loadPublicServices(PDO $pdo): array
+{
+    $rows = $pdo->query(
+        'SELECT id, slug, title_en, title_am, description_en, description_am, '
+        . 'price_from, price_to, unit, sort_order '
+        . 'FROM services WHERE deleted_at IS NULL AND is_published = 1 '
+        . 'ORDER BY sort_order ASC, id ASC'
+    )->fetchAll();
+
+    $services = [];
+    foreach ($rows as $idx => $r) {
+        $titleEn = trim((string) ($r['title_en'] ?? ''));
+        if ($titleEn === '') {
+            continue;
+        }
+        $titleAm = trim((string) ($r['title_am'] ?? ''));
+        $descEn = trim((string) ($r['description_en'] ?? ''));
+        $descAm = trim((string) ($r['description_am'] ?? ''));
+        $unit = trim((string) ($r['unit'] ?? ''));
+
+        $services[] = [
+            'id'            => (string) $r['id'],
+            'number'        => str_pad((string) ($idx + 1), 2, '0', STR_PAD_LEFT),
+            'key'           => (string) ($r['slug'] ?? 'gypsum'),
+            'title'         => $titleEn,
+            'titleAm'       => $titleAm !== '' ? $titleAm : $titleEn,
+            'description'   => $descEn,
+            'descriptionAm' => $descAm !== '' ? $descAm : $descEn,
+            'deliverables'  => [],
+            'priceFrom'     => $r['price_from'] !== null ? (float) $r['price_from'] : null,
+            'priceTo'       => $r['price_to'] !== null ? (float) $r['price_to'] : null,
+            'unit'          => $unit !== '' ? $unit : null,
+        ];
+    }
+
+    return $services;
 }
 
 function loadPublicProjects(PDO $pdo): array
@@ -312,9 +489,6 @@ function loadPublicProjects(PDO $pdo): array
                 }
             }
         }
-        if ($imagePath === null) {
-            $imagePath = publicFallbackImageForTrade($category);
-        }
 
         $areaFloat = (float) ($r['area_sqm'] ?? 0);
         $areaText = $areaFloat > 0
@@ -329,9 +503,9 @@ function loadPublicProjects(PDO $pdo): array
             'categoryLabel'   => $labels['en'],
             'categoryLabelAm' => $labels['am'],
             'location'        => (string) $r['location'],
-            'year'            => $r['year'] !== null ? (string) $r['year'] : '2026',
+            'year'            => $r['year'] !== null ? (string) $r['year'] : '',
             'area'            => $areaText,
-            'image'           => $imagePath,
+            'image'           => $imagePath ?? '',
             'featured'        => ((int) $r['is_featured']) === 1,
             'summary'         => (string) $r['description_en'],
             'summaryAm'       => (string) (($r['description_am'] ?? '') !== '' ? $r['description_am'] : $r['description_en']),
@@ -345,8 +519,11 @@ function loadPublicProjects(PDO $pdo): array
 function loadPublicSuppliers(PDO $pdo): array
 {
     $rows = $pdo->query(
-        "SELECT * FROM suppliers WHERE deleted_at IS NULL AND status = 'published' "
-        . 'ORDER BY is_featured DESC, name_en ASC'
+        'SELECT s.*, m.stored_name AS logo_path '
+        . 'FROM suppliers s '
+        . 'LEFT JOIN media m ON m.id = s.logo_media_id AND m.deleted_at IS NULL '
+        . "WHERE s.deleted_at IS NULL AND s.status = 'published' "
+        . 'ORDER BY s.is_featured DESC, s.name_en ASC'
     )->fetchAll();
 
     $matStmt = $pdo->prepare(
@@ -388,6 +565,7 @@ function loadPublicSuppliers(PDO $pdo): array
         $website = ($rawWebsite !== '' && isSafeLinkUrl($rawWebsite, false) && str_starts_with(strtolower($rawWebsite), 'https://'))
             ? $rawWebsite
             : null;
+        $logo = formatPublicMediaUrl((string) ($r['logo_path'] ?? ''));
 
         $suppliers[] = [
             'id'          => (string) $r['id'],
@@ -408,16 +586,66 @@ function loadPublicSuppliers(PDO $pdo): array
             'phone'       => (string) $r['phone'],
             'email'       => trim((string) ($r['email'] ?? '')),
             'website'     => $website,
+            'logo'        => $logo,
             'address'     => [
-                'en' => (string) ($r['address_en'] ?? 'Addis Ababa, Ethiopia'),
-                'am' => (string) (($r['address_am'] ?? '') !== '' ? $r['address_am'] : ($r['address_en'] ?? 'አዲስ አበባ፣ ኢትዮጵያ')),
+                'en' => (string) ($r['address_en'] ?? ''),
+                'am' => (string) (($r['address_am'] ?? '') !== '' ? $r['address_am'] : ($r['address_en'] ?? '')),
             ],
-            'since'       => (int) ($r['linked_since'] ?? 2024),
+            'since'       => $r['linked_since'] !== null ? (int) $r['linked_since'] : (int) gmdate('Y'),
             'featured'    => ((int) $r['is_featured']) === 1,
         ];
     }
 
     return $suppliers;
+}
+
+function loadPublicPartners(PDO $pdo): array
+{
+    $rows = $pdo->query(
+        'SELECT p.*, m.stored_name AS logo_path '
+        . 'FROM partners p '
+        . 'LEFT JOIN media m ON m.id = p.logo_media_id AND m.deleted_at IS NULL '
+        . "WHERE p.deleted_at IS NULL AND p.status = 'published' "
+        . 'ORDER BY p.is_featured DESC, p.name_en ASC'
+    )->fetchAll();
+
+    $partners = [];
+    foreach ($rows as $r) {
+        $rawWebsite = trim((string) ($r['website'] ?? ''));
+        $website = ($rawWebsite !== '' && isSafeLinkUrl($rawWebsite, false) && str_starts_with(strtolower($rawWebsite), 'https://'))
+            ? $rawWebsite
+            : null;
+        $linkType = in_array((string) ($r['link_type'] ?? ''), ['partner', 'subcontractor', 'consultant'], true)
+            ? (string) $r['link_type']
+            : 'partner';
+        $logo = formatPublicMediaUrl((string) ($r['logo_path'] ?? ''));
+
+        $partners[] = [
+            'id'          => (string) $r['id'],
+            'name'        => [
+                'en' => (string) $r['name_en'],
+                'am' => (string) (($r['name_am'] ?? '') !== '' ? $r['name_am'] : $r['name_en']),
+            ],
+            'description' => [
+                'en' => (string) ($r['description_en'] ?? ''),
+                'am' => (string) (($r['description_am'] ?? '') !== '' ? $r['description_am'] : ($r['description_en'] ?? '')),
+            ],
+            'specialty'   => (string) ($r['category'] ?? ''),
+            'linkType'    => $linkType,
+            'phone'       => (string) ($r['phone'] ?? ''),
+            'email'       => trim((string) ($r['email'] ?? '')),
+            'website'     => $website,
+            'logo'        => $logo,
+            'address'     => [
+                'en' => (string) ($r['address_en'] ?? ''),
+                'am' => (string) (($r['address_am'] ?? '') !== '' ? $r['address_am'] : ($r['address_en'] ?? '')),
+            ],
+            'since'       => $r['linked_since'] !== null ? (int) $r['linked_since'] : (int) gmdate('Y'),
+            'featured'    => ((int) $r['is_featured']) === 1,
+        ];
+    }
+
+    return $partners;
 }
 
 function loadPublicMaterialsCatalog(PDO $pdo): array
@@ -498,25 +726,36 @@ function loadPublicMaterialsCatalog(PDO $pdo): array
 function loadPublicAds(PDO $pdo): array
 {
     $rows = $pdo->query(
-        'SELECT a.*, m.stored_name AS image_path '
-        . 'FROM v_active_ads a '
+        'SELECT a.id, a.title_en, a.title_am, a.text_en, a.text_am, '
+        . 'a.image_media_id, a.link_url, a.placement, a.starts_at, a.ends_at, '
+        . 'm.stored_name AS image_path '
+        . 'FROM ads a '
         . 'LEFT JOIN media m ON m.id = a.image_media_id AND m.deleted_at IS NULL '
+        . 'WHERE a.deleted_at IS NULL '
+        . 'AND a.is_active = 1 '
+        . "AND a.placement IN ('announcement_bar', 'home_banner', 'between_sections', 'materials_page') "
+        . 'AND (a.starts_at IS NULL OR a.starts_at <= NOW()) '
+        . 'AND (a.ends_at IS NULL OR a.ends_at >= NOW()) '
         . 'ORDER BY a.id DESC'
     )->fetchAll();
 
     $total = count($rows);
     $ads = [];
     foreach ($rows as $idx => $r) {
+        $placement = (string) ($r['placement'] ?? '');
+        if (!in_array($placement, ['announcement_bar', 'home_banner', 'between_sections', 'materials_page'], true)) {
+            continue;
+        }
+        $titleEn = trim((string) ($r['title_en'] ?? ''));
+        $titleAm = trim((string) ($r['title_am'] ?? ''));
+        $textEn = trim((string) ($r['text_en'] ?? ''));
+        $textAm = trim((string) ($r['text_am'] ?? ''));
+        if ($titleEn === '' && $titleAm === '' && $textEn === '' && $textAm === '') {
+            continue;
+        }
         $rawUrl = trim((string) ($r['link_url'] ?? ''));
         $linkUrl = isSafeLinkUrl($rawUrl, false) ? $rawUrl : '#contact';
-        $placement = in_array((string) $r['placement'], ['announcement_bar', 'home_banner', 'between_sections', 'materials_page'], true)
-            ? (string) $r['placement']
-            : 'home_banner';
-        $imgPath = formatPublicMediaUrl((string) ($r['image_path'] ?? ''));
-        if ($imgPath === null) {
-            $fallbackAdPath = '/src/assets/images/hero_modern_living_1796114248612.jpg';
-            $imgPath = formatPublicMediaUrl($fallbackAdPath) ?? $fallbackAdPath;
-        }
+        $imgPath = formatPublicMediaUrl((string) ($r['image_path'] ?? '')) ?? '';
 
         $startsAt = toIsoDate($r['starts_at'] ?? null) ?? gmdate('c', strtotime('-1 day'));
         $endsAt = toIsoDate($r['ends_at'] ?? null) ?? gmdate('c', strtotime('+365 days'));
@@ -524,12 +763,12 @@ function loadPublicAds(PDO $pdo): array
         $ads[] = [
             'id'        => 'ad-' . (string) $r['id'],
             'title'     => [
-                'en' => (string) $r['title_en'],
-                'am' => (string) (($r['title_am'] ?? '') !== '' ? $r['title_am'] : $r['title_en']),
+                'en' => $titleEn,
+                'am' => $titleAm !== '' ? $titleAm : $titleEn,
             ],
             'text'      => [
-                'en' => (string) $r['text_en'],
-                'am' => (string) (($r['text_am'] ?? '') !== '' ? $r['text_am'] : $r['text_en']),
+                'en' => $textEn,
+                'am' => $textAm !== '' ? $textAm : $textEn,
             ],
             'ctaLabel'  => [
                 'en' => 'Learn More',
@@ -551,7 +790,7 @@ function loadPublicAds(PDO $pdo): array
 function loadPublicSocialPosts(PDO $pdo): array
 {
     $rows = $pdo->query(
-        "SELECT id, platform, url, external_id, caption_en, caption_am, is_featured, sort_order "
+        'SELECT id, platform, url, external_id, caption_en, caption_am, is_featured, sort_order '
         . "FROM social_posts WHERE deleted_at IS NULL AND status = 'published' "
         . 'ORDER BY sort_order ASC, id DESC'
     )->fetchAll();
@@ -596,8 +835,10 @@ function handlePublicSiteRoute(PDO $pdo, string $method, array $segments): bool
     if ($sub === 'bootstrap' && !isset($segments[2])) {
         $settings = loadPublicSettings($pdo);
         $companyProfile = loadPublicCompanyProfile($pdo);
+        $services = loadPublicServices($pdo);
         $projects = loadPublicProjects($pdo);
         $suppliers = loadPublicSuppliers($pdo);
+        $partners = loadPublicPartners($pdo);
         [$materialCategories, $materials, $prices] = loadPublicMaterialsCatalog($pdo);
 
         $propRows = $pdo->query(
@@ -611,8 +852,10 @@ function handlePublicSiteRoute(PDO $pdo, string $method, array $segments): bool
         apiJson([
             'settings'           => $settings,
             'companyProfile'     => $companyProfile,
+            'services'           => $services,
             'projects'           => $projects,
             'suppliers'          => $suppliers,
+            'partners'           => $partners,
             'materialCategories' => $materialCategories,
             'materials'          => $materials,
             'prices'             => $prices,

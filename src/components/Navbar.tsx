@@ -88,7 +88,8 @@ export function BrandLogoMark({
 }
 
 export function Navbar({onRequestQuote}: NavbarProps) {
-  const {lang, setLang, theme, toggleTheme} = useAppContext();
+  const {lang, setLang, theme, toggleTheme, publicData} = useAppContext();
+  const brand = publicData.brand;
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openDesktopMenu, setOpenDesktopMenu] = useState<string | null>(null);
   const [openMobileGroup, setOpenMobileGroup] = useState<string | null>('portfolio');
@@ -127,7 +128,13 @@ export function Navbar({onRequestQuote}: NavbarProps) {
           hash: '#about',
           label: lang === 'en' ? 'About & Track Record' : 'ስለ ድርጅቱ እና ልምድ',
           description:
-            lang === 'en' ? 'Est. 2010 E.C. · Vision, G+3–G+5 & areas' : '2010 ዓ.ም. · ራዕይ፣ ፕሮጀክቶች እና አካባቢዎች',
+            brand.establishedEc
+              ? lang === 'en'
+                ? `Est. ${brand.establishedEc} · Vision & company credentials`
+                : `${brand.establishedEc} · ራዕይ እና የድርጅቱ መረጃ`
+              : lang === 'en'
+                ? 'Company story, vision & credentials'
+                : 'የድርጅቱ ታሪክ፣ ራዕይ እና ልምድ',
           icon: Building2,
         },
       ],
@@ -171,7 +178,8 @@ export function Navbar({onRequestQuote}: NavbarProps) {
           hash: '#location',
           label: lang === 'en' ? 'Office Location' : 'የቢሮ አድራሻ',
           description:
-            lang === 'en' ? 'Opposite Lebu Medhane Alem · map & hours' : 'ለቡ መድኃኔዓለም ፊት ለፊት · ካርታና ሰዓት',
+            (lang === 'en' ? brand.officeAddressEn : brand.officeAddressAm) ||
+            (lang === 'en' ? 'Map, directions & office hours' : 'ካርታ፣ አቅጣጫ እና የስራ ሰዓት'),
           icon: MapPin,
         },
         {
@@ -353,7 +361,7 @@ export function Navbar({onRequestQuote}: NavbarProps) {
           className="flex items-center gap-1.5 text-sm font-semibold tracking-tight text-[#141413] whitespace-nowrap shrink-0 sm:gap-2.5 sm:text-[17px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04] dark:text-stone-100"
         >
           <BrandLogoMark />
-          <span className="font-display">Modern Home Finishing</span>
+          <span className="font-display">{brand.name}</span>
         </Link>
 
         {/* Zone 2: Categorized single-line nav tabs with dropdowns */}

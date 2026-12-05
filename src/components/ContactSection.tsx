@@ -49,6 +49,19 @@ export function ContactSection({
   const brand = publicData.brand;
   const nameInputRef = useRef<HTMLInputElement>(null);
 
+  const gmName = (lang === 'en' ? brand.generalManagerEn : brand.generalManagerAm).trim();
+  const gmRole =
+    (lang === 'en' ? brand.generalManagerRoleEn : brand.generalManagerRoleAm)?.trim() ||
+    (lang === 'en' ? 'General Manager' : 'ዋና ስራ አስኪያጅ');
+  const gmPhoto = brand.generalManagerPhoto?.trim()
+    ? brand.generalManagerPhoto.trim()
+    : isPhpBackend
+      ? ''
+      : '/assets/aistudio/photo_2026-12-03_13-17-24_25cb5e1e.jpg';
+  const officeAddress = (lang === 'en' ? brand.officeAddressEn : brand.officeAddressAm).trim();
+  const officeHours = (lang === 'en' ? brand.officeHoursEn : brand.officeHoursAm).trim();
+  const hasEnabledSocials = publicData.socialLinks.some((s) => s.enabled && s.url);
+
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -233,71 +246,92 @@ export function ContactSection({
             </p>
 
             <div className="mt-8 space-y-5 border-t border-stone-200 pt-6 dark:border-stone-800">
-              <div className="flex items-center gap-3.5">
-                <img
-                  src="/assets/aistudio/photo_2026-12-03_13-17-24_25cb5e1e.jpg"
-                  alt={
-                    lang === 'en'
-                      ? 'Engineer Tilahun Geremew, General Manager of Modern Home Finishing'
-                      : 'ኢንጂነር ጥላሁን ገረመው፣ የሞደርን ሆም ፊኒሺንግ ዋና ስራ አስኪያጅ'
-                  }
-                  referrerPolicy="no-referrer"
-                  className="h-12 w-12 shrink-0 rounded-full border border-stone-900/15 object-cover object-top dark:border-white/20"
-                />
+              {(gmName || gmPhoto) && (
+                <div className="flex items-center gap-3.5">
+                  {gmPhoto && (
+                    <img
+                      src={gmPhoto}
+                      alt={gmName ? `${gmName}, ${gmRole}` : brand.name}
+                      referrerPolicy="no-referrer"
+                      className="h-12 w-12 shrink-0 rounded-full border border-stone-900/15 object-cover object-top dark:border-white/20"
+                    />
+                  )}
+                  <div>
+                    <p className="text-sm font-semibold text-[#141413] dark:text-white">
+                      {gmName ? `${gmRole} · ${gmName}` : gmRole}
+                    </p>
+                    {brand.experienceYears && (
+                      <p className="text-xs text-stone-500 dark:text-stone-400">
+                        {lang === 'en'
+                          ? `${brand.experienceYears} years experience · Addis Ababa & regional sites`
+                          : `ከ${brand.experienceYears} ዓመት በላይ ልምድ · አዲስ አበባ እና የክልል ከተሞች`}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {brand.phoneRaw && brand.phoneDisplay && (
                 <div>
-                  <p className="text-sm font-semibold text-[#141413] dark:text-white">
-                    {lang === 'en'
-                      ? `General Manager · ${brand.generalManagerEn}`
-                      : `ዋና ስራ አስኪያጅ · ${brand.generalManagerAm}`}
+                  <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
+                    {lang === 'en' ? 'Direct Phone Line' : 'ቀጥታ ስልክ'}
                   </p>
-                  <p className="text-xs text-stone-500 dark:text-stone-400">
-                    {lang === 'en'
-                      ? `${brand.experienceYears} years experience · Addis Ababa & regional sites`
-                      : `ከ${brand.experienceYears} ዓመት በላይ ልምድ · አዲስ አበባ እና የክልል ከተሞች`}
+                  <a
+                    href={`tel:${brand.phoneRaw}`}
+                    className="mt-1 inline-flex items-center gap-2 font-display text-2xl font-semibold tracking-tight text-[#141413] tabular-nums transition-colors hover:text-[#A16207] dark:text-white dark:hover:text-[#FACC15]"
+                  >
+                    <Phone className="h-5 w-5 text-[#CA8A04] dark:text-[#FACC15]" />
+                    <span>{brand.phoneDisplay}</span>
+                  </a>
+                </div>
+              )}
+
+              {hasEnabledSocials && (
+                <div>
+                  <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
+                    {lang === 'en' ? 'Social Media' : 'ማህበራዊ ሚዲያ'}
+                  </p>
+                  <SocialLinks lang={lang} variant="default" className="mt-2.5" />
+                </div>
+              )}
+
+              {(officeAddress || officeHours) && (
+                <div>
+                  <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
+                    {lang === 'en' ? 'Main Address' : 'ዋና አድራሻ'}
+                  </p>
+                  {officeAddress && (
+                    <p className="mt-1 text-sm font-medium text-stone-800 dark:text-stone-200">
+                      {officeAddress}
+                    </p>
+                  )}
+                  {officeHours && (
+                    <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
+                      {officeHours}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {(brand.licenseName || brand.establishedEc) && (
+                <div>
+                  <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
+                    {lang === 'en' ? 'Business License Name' : 'የንግድ ፈቃድ ስም'}
+                  </p>
+                  <p className="mt-1 text-sm font-medium text-stone-800 dark:text-stone-200">
+                    {[
+                      brand.licenseName,
+                      brand.establishedEc
+                        ? lang === 'en'
+                          ? `Est. ${brand.establishedEc}`
+                          : brand.establishedEc
+                        : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </p>
                 </div>
-              </div>
-
-              <div>
-                <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
-                  {lang === 'en' ? 'Direct Phone Line' : 'ቀጥታ ስልክ'}
-                </p>
-                <a
-                  href={`tel:${brand.phoneRaw}`}
-                  className="mt-1 inline-flex items-center gap-2 font-display text-2xl font-semibold tracking-tight text-[#141413] tabular-nums transition-colors hover:text-[#A16207] dark:text-white dark:hover:text-[#FACC15]"
-                >
-                  <Phone className="h-5 w-5 text-[#CA8A04] dark:text-[#FACC15]" />
-                  <span>{brand.phoneDisplay}</span>
-                </a>
-              </div>
-
-              <div>
-                <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
-                  {lang === 'en' ? 'Social Media' : 'ማህበራዊ ሚዲያ'}
-                </p>
-                <SocialLinks lang={lang} variant="default" className="mt-2.5" />
-              </div>
-
-              <div>
-                <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
-                  {lang === 'en' ? 'Main Address' : 'ዋና አድራሻ'}
-                </p>
-                <p className="mt-1 text-sm font-medium text-stone-800 dark:text-stone-200">
-                  {lang === 'en' ? brand.officeAddressEn : brand.officeAddressAm}
-                </p>
-                <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
-                  {lang === 'en' ? brand.officeHoursEn : brand.officeHoursAm}
-                </p>
-              </div>
-
-              <div>
-                <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
-                  {lang === 'en' ? 'Business License Name' : 'የንግድ ፈቃድ ስም'}
-                </p>
-                <p className="mt-1 text-sm font-medium text-stone-800 dark:text-stone-200">
-                  {brand.licenseName} · {lang === 'en' ? `Est. ${brand.establishedEc}` : brand.establishedEc}
-                </p>
-              </div>
+              )}
             </div>
           </div>
         </div>
@@ -366,15 +400,17 @@ export function ContactSection({
                   </div>
 
                   <div className="mt-6 flex flex-wrap items-center gap-3">
-                    <a
-                      href={`tel:${brand.phoneRaw}`}
-                      className="inline-flex items-center gap-2 rounded-lg bg-[#141413] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-stone-800 dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
-                    >
-                      <Phone className="h-4 w-4 text-[#FACC15] dark:text-[#141413]" />
-                      <span>
-                        {lang === 'en' ? `Call ${brand.phoneDisplay}` : `ይደውሉ ${brand.phoneDisplay}`}
-                      </span>
-                    </a>
+                    {brand.phoneRaw && brand.phoneDisplay && (
+                      <a
+                        href={`tel:${brand.phoneRaw}`}
+                        className="inline-flex items-center gap-2 rounded-lg bg-[#141413] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-stone-800 dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+                      >
+                        <Phone className="h-4 w-4 text-[#FACC15] dark:text-[#141413]" />
+                        <span>
+                          {lang === 'en' ? `Call ${brand.phoneDisplay}` : `ይደውሉ ${brand.phoneDisplay}`}
+                        </span>
+                      </a>
+                    )}
                     <SocialLinks lang={lang} variant="default" />
                     <button
                       type="button"

@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 import {
   AnimatePresence,
   motion,
@@ -9,8 +9,9 @@ import {
   useSpring,
   useTransform,
 } from 'motion/react';
+import {useAppContext} from '../context/AppContext';
 
-const BACKGROUND_SCENES = [
+const STATIC_PREVIEW_SCENES = [
   {
     src: '/src/assets/images/hero_modern_living_1796114248612.jpg',
     panX: ['-1%', '1%'] as const,
@@ -38,29 +39,66 @@ const BACKGROUND_SCENES = [
   },
 ];
 
+const PAN_MOTIONS = [
+  {panX: ['-1%', '1%'] as const, panY: ['0.5%', '-0.8%'] as const},
+  {panX: ['1%', '-1%'] as const, panY: ['-0.5%', '0.8%'] as const},
+  {panX: ['-0.8%', '0.9%'] as const, panY: ['-0.6%', '0.6%'] as const},
+  {panX: ['0.9%', '-0.9%'] as const, panY: ['0.6%', '-0.6%'] as const},
+  {panX: ['-0.7%', '0.7%'] as const, panY: ['0.9%', '-0.7%'] as const},
+];
+
 const EASE_VELVET = [0.22, 1, 0.36, 1] as const;
 
 export function DynamicBackground() {
+  const {publicData, isPhpBackend} = useAppContext();
   const prefersReducedMotion = useReducedMotion();
   const [sceneIndex, setSceneIndex] = useState(0);
 
-  // Preload all architectural background scenes so crossfades never stutter
+  const scenes = useMemo(() => {
+    if (!isPhpBackend) {
+      return STATIC_PREVIEW_SCENES;
+    }
+
+    const dbImageUrls: string[] = [];
+    for (const proj of publicData.projects) {
+      if (proj.image && !dbImageUrls.includes(proj.image)) {
+        dbImageUrls.push(proj.image);
+      }
+      if (dbImageUrls.length >= 6) break;
+    }
+    if (dbImageUrls.length < 4) {
+      for (const prop of publicData.properties) {
+        const firstImg = prop.images[0];
+        if (firstImg && !dbImageUrls.includes(firstImg)) {
+          dbImageUrls.push(firstImg);
+        }
+        if (dbImageUrls.length >= 6) break;
+      }
+    }
+
+    return dbImageUrls.map((src, idx) => {
+      const pan = PAN_MOTIONS[idx % PAN_MOTIONS.length];
+      return {src, panX: pan.panX, panY: pan.panY};
+    });
+  }, [isPhpBackend, publicData.projects, publicData.properties]);
+
   useEffect(() => {
-    BACKGROUND_SCENES.forEach((scene) => {
+    setSceneIndex(0);
+    scenes.forEach((scene) => {
       const img = new Image();
       img.referrerPolicy = 'no-referrer';
       img.src = scene.src;
     });
-  }, []);
+  }, [scenes]);
 
-  // Gentle 8-second crossfade cycle between curated interior scenes
+  // Gentle 8-second crossfade cycle between scenes when multiple exist
   useEffect(() => {
-    if (prefersReducedMotion) return;
+    if (prefersReducedMotion || scenes.length <= 1) return;
     const interval = window.setInterval(() => {
-      setSceneIndex((prev) => (prev + 1) % BACKGROUND_SCENES.length);
+      setSceneIndex((prev) => (prev + 1) % scenes.length);
     }, 8000);
     return () => window.clearInterval(interval);
-  }, [prefersReducedMotion]);
+  }, [prefersReducedMotion, scenes.length]);
 
   // Cushioned scroll depth parallax
   const {scrollYProgress} = useScroll();
@@ -98,57 +136,59 @@ export function DynamicBackground() {
   const lightCursorGlow = useMotionTemplate`radial-gradient(640px circle at ${smoothPointerX}% ${smoothPointerY}%, rgba(250, 204, 21, 0.14), rgba(255, 250, 238, 0.08) 45%, transparent 75%)`;
   const darkCursorGlow = useMotionTemplate`radial-gradient(640px circle at ${smoothPointerX}% ${smoothPointerY}%, rgba(250, 204, 21, 0.10), rgba(180, 130, 45, 0.05) 45%, transparent 75%)`;
 
-  const currentScene = BACKGROUND_SCENES[sceneIndex];
+  const currentScene = scenes[sceneIndex % Math.max(1, scenes.length)];
 
   return (
     <div
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#FAF7F0] transition-colors duration-500 dark:bg-[#0B0B0A]"
     >
-      {/* Layer 1: Crossfading interior photography with slow parallax & soothing Ken Burns drift */}
-      <motion.div
-        style={prefersReducedMotion ? undefined : {y: parallaxY}}
-        className="absolute -inset-[4%] will-change-transform"
-      >
-        <AnimatePresence mode="sync" initial={false}>
-          <motion.div
-            key={currentScene.src}
-            initial={{opacity: 0}}
-            animate={{opacity: 1}}
-            exit={{opacity: 0}}
-            transition={{duration: 2.2, ease: EASE_VELVET}}
-            className="absolute inset-0 will-change-[opacity]"
-          >
-            <motion.img
-              src={currentScene.src}
-              alt=""
-              referrerPolicy="no-referrer"
-              loading="eager"
-              decoding="async"
-              initial={
-                prefersReducedMotion
-                  ? false
-                  : {
-                      scale: 1.01,
-                      x: currentScene.panX[0],
-                      y: currentScene.panY[0],
-                    }
-              }
-              animate={
-                prefersReducedMotion
-                  ? {scale: 1.02}
-                  : {
-                      scale: 1.075,
-                      x: currentScene.panX[1],
-                      y: currentScene.panY[1],
-                    }
-              }
-              transition={{duration: 10.2, ease: 'linear'}}
-              className="h-full w-full object-cover will-change-transform"
-            />
-          </motion.div>
-        </AnimatePresence>
-      </motion.div>
+      {/* Layer 1: Crossfading interior photography from live database scenes (or static preview) */}
+      {currentScene && (
+        <motion.div
+          style={prefersReducedMotion ? undefined : {y: parallaxY}}
+          className="absolute -inset-[4%] will-change-transform"
+        >
+          <AnimatePresence mode="sync" initial={false}>
+            <motion.div
+              key={currentScene.src}
+              initial={{opacity: 0}}
+              animate={{opacity: 1}}
+              exit={{opacity: 0}}
+              transition={{duration: 2.2, ease: EASE_VELVET}}
+              className="absolute inset-0 will-change-[opacity]"
+            >
+              <motion.img
+                src={currentScene.src}
+                alt=""
+                referrerPolicy="no-referrer"
+                loading="eager"
+                decoding="async"
+                initial={
+                  prefersReducedMotion
+                    ? false
+                    : {
+                        scale: 1.01,
+                        x: currentScene.panX[0],
+                        y: currentScene.panY[0],
+                      }
+                }
+                animate={
+                  prefersReducedMotion
+                    ? {scale: 1.02}
+                    : {
+                        scale: 1.075,
+                        x: currentScene.panX[1],
+                        y: currentScene.panY[1],
+                      }
+                }
+                transition={{duration: 10.2, ease: 'linear'}}
+                className="h-full w-full object-cover will-change-transform"
+              />
+            </motion.div>
+          </AnimatePresence>
+        </motion.div>
+      )}
 
       {/* Layer 2: Breathing warm sunlight & indirect LED architectural cove glows */}
       {!prefersReducedMotion && (

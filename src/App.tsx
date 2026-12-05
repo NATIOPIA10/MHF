@@ -36,6 +36,7 @@ import {MaterialsPage} from './pages/MaterialsPage';
 import {PartnersPage} from './pages/PartnersPage';
 import {PropertiesPage} from './pages/PropertiesPage';
 import {PropertyDetailPage} from './pages/PropertyDetailPage';
+import {useLiveAds} from './utils/ads';
 import {updatePageMeta} from './utils/formatters';
 
 const AdminRoutes = lazy(() => import('./admin/AdminRoutes'));
@@ -51,23 +52,79 @@ function HomePage() {
     publicData,
   } = useAppContext();
   const brand = publicData.brand;
+  const homeBannerAds = useLiveAds('home_banner');
 
   useEffect(() => {
+    const headline =
+      (lang === 'en' ? brand.heroHeadlineEn : brand.heroHeadlineAm) || brand.name;
+    const subtitle =
+      (lang === 'en' ? brand.heroSubtitleEn : brand.heroSubtitleAm) ||
+      (lang === 'en'
+        ? 'Building, Interior & Exterior Finishing'
+        : 'የህንፃ፣ የውስጥ እና የውጭ ፊኒሺንግ ሥራዎች');
+    const details = [
+      brand.licenseName,
+      brand.generalManagerEn ? `${brand.generalManagerEn}` : '',
+      lang === 'en' ? brand.officeAddressEn : brand.officeAddressAm,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+
     updatePageMeta(
-      lang === 'en'
-        ? 'Modern Home Finishing — Building, Interior & Exterior Finishing'
-        : 'ሞደርን ሆም ፊኒሺንግ — የህንፃ፣ የውስጥ እና የውጭ ፊኒሺንግ ሥራዎች',
-      lang === 'en'
-        ? 'Modern Home Finishing (Tilahun Building Contractor, Est. 2010 E.C.) — Led by General Manager Engineer Tilahun Geremew. Aluminum & metal works, painting, gypsum & cornice, electrical, plumbing, and tiling across Addis Ababa & Ethiopia.'
-        : 'ሞደርን ሆም ፊኒሺንግ (ጥላሁን የህንፃ ስራ ተቋራጭ፣ 2010 ዓ.ም.) — የአልሙኒየም፣ ቀለም፣ ኮርኒስና ጂፕሰም፣ ኤሌክትሪክ፣ ቧንቧ እና የወለል/ግድግዳ ንጣፍ ሥራዎች በአዲስ አበባ እና በክልል ከተሞች።',
+      `${headline} — ${subtitle}`,
+      details ? `${headline} — ${subtitle}. ${details}.` : `${headline} — ${subtitle}.`,
     );
-  }, [lang]);
+  }, [
+    lang,
+    brand.name,
+    brand.heroHeadlineEn,
+    brand.heroHeadlineAm,
+    brand.heroSubtitleEn,
+    brand.heroSubtitleAm,
+    brand.licenseName,
+    brand.generalManagerEn,
+    brand.officeAddressEn,
+    brand.officeAddressAm,
+  ]);
 
   const scrollToContact = (serviceTitle?: string) => {
     requestQuote(serviceTitle ? {service: serviceTitle} : undefined);
     const el = document.getElementById('contact');
     el?.scrollIntoView({behavior: 'smooth'});
   };
+
+  const eyebrowParts = [
+    brand.licenseName,
+    brand.establishedEc
+      ? lang === 'en'
+        ? `Est. ${brand.establishedEc}`
+        : brand.establishedEc
+      : '',
+    lang === 'en' ? brand.officeAddressEn : brand.officeAddressAm,
+  ].filter((part) => part.trim().length > 0);
+
+  const addressHeadline = lang === 'en' ? brand.officeAddressEn : brand.officeAddressAm;
+  const gmName = lang === 'en' ? brand.generalManagerEn : brand.generalManagerAm;
+
+  const marqueeItems = [
+    ...publicData.services
+      .map((s) => (lang === 'en' ? s.title : s.titleAm))
+      .filter((t) => t.trim().length > 0),
+    brand.licenseName,
+    addressHeadline,
+  ].filter((item) => item.trim().length > 0);
+
+  const proofColsClass =
+    'mt-10 grid grid-cols-2 gap-4 border-t border-stone-900/15 bg-transparent pt-6 sm:grid-cols-4 sm:gap-6 dark:border-white/20';
+
+  const hasProofStrip = Boolean(
+    brand.establishedEc ||
+      brand.experienceYears ||
+      gmName ||
+      addressHeadline ||
+      brand.phoneDisplay ||
+      (publicData.companyProfile.projectsCompleted ?? 0) > 0,
+  );
 
   return (
     <>
@@ -81,23 +138,26 @@ function HomePage() {
               transition={{duration: 0.8, delay: 0.1, ease: [0.22, 1, 0.36, 1]}}
               className="mx-auto max-w-3xl bg-transparent text-center"
             >
-              <div className="flex flex-wrap items-center justify-center gap-2.5 text-xs font-semibold tracking-wide text-[#92400E] sm:text-sm dark:text-[#FACC15]">
-                <span>{brand.licenseName}</span>
-                <span aria-hidden="true">·</span>
-                <span>{lang === 'en' ? `Est. ${brand.establishedEc}` : brand.establishedEc}</span>
-                <span aria-hidden="true">·</span>
-                <span>
-                  {lang === 'en' ? brand.officeAddressEn : brand.officeAddressAm}
-                </span>
-              </div>
+              {eyebrowParts.length > 0 && (
+                <div className="flex flex-wrap items-center justify-center gap-2.5 text-xs font-semibold tracking-wide text-[#92400E] sm:text-sm dark:text-[#FACC15]">
+                  {eyebrowParts.map((part, idx) => (
+                    <span key={`${part}-${idx}`} className="inline-flex items-center gap-2.5">
+                      {idx > 0 && <span aria-hidden="true">·</span>}
+                      <span>{part}</span>
+                    </span>
+                  ))}
+                </div>
+              )}
 
               <h1 className="mt-4 font-display text-[clamp(2.5rem,5.4vw,4.5rem)] font-bold leading-[1.04] tracking-tight text-[#141413] [text-wrap:balance] dark:text-white">
                 {lang === 'en' ? brand.heroHeadlineEn : brand.heroHeadlineAm}
               </h1>
 
-              <p className="mx-auto mt-5 max-w-2xl text-lg font-medium leading-relaxed text-stone-900 sm:text-[21px] dark:text-stone-100">
-                {lang === 'en' ? brand.heroSubtitleEn : brand.heroSubtitleAm}
-              </p>
+              {(brand.heroSubtitleEn || brand.heroSubtitleAm) && (
+                <p className="mx-auto mt-5 max-w-2xl text-lg font-medium leading-relaxed text-stone-900 sm:text-[21px] dark:text-stone-100">
+                  {lang === 'en' ? brand.heroSubtitleEn : brand.heroSubtitleAm}
+                </p>
+              )}
 
               <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
                 <button
@@ -121,111 +181,116 @@ function HomePage() {
             </motion.div>
           </div>
 
-          {/* Transparent 4-column proof strip directly over the interior backdrop */}
-          <motion.div
-            initial={{opacity: 0, y: 14}}
-            animate={{opacity: 1, y: 0}}
-            transition={{duration: 0.75, delay: 0.4, ease: [0.22, 1, 0.36, 1]}}
-            className="mt-10 grid grid-cols-2 gap-4 border-t border-stone-900/15 bg-transparent pt-6 sm:grid-cols-4 sm:gap-6 dark:border-white/20"
-          >
-            <div>
-              <a
-                href="#about"
-                className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04]"
-              >
-                <p className="font-display text-2xl font-semibold tracking-tight text-[#141413] tabular-nums transition-colors group-hover:text-[#A16207] sm:text-3xl dark:text-white dark:group-hover:text-[#FACC15]">
-                  {brand.establishedEc}
-                </p>
-                <p className="mt-1 text-xs font-medium text-stone-800 dark:text-stone-200">
-                  {lang === 'en' ? 'Established · G+3–G+5 Track Record' : 'የተመሰረተበት · G+3–G+5 ህንፃዎች'}
-                </p>
-              </a>
-            </div>
-            <div>
-              <a
-                href="#about"
-                className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04]"
-              >
-                <p className="font-display text-2xl font-semibold tracking-tight text-[#141413] tabular-nums transition-colors group-hover:text-[#A16207] sm:text-3xl dark:text-white dark:group-hover:text-[#FACC15]">
-                  {brand.experienceYears} {lang === 'en' ? 'Years' : 'ዓመታት'}
-                </p>
-                <p className="mt-1 text-xs font-medium text-stone-800 dark:text-stone-200">
-                  {lang === 'en' ? `GM · ${brand.generalManagerEn}` : `ዋና ስራ አስኪያጅ · ${brand.generalManagerAm}`}
-                </p>
-              </a>
-            </div>
-            <div>
-              <a
-                href="#location"
-                className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04]"
-              >
-                <p className="font-display text-2xl font-semibold tracking-tight text-[#141413] transition-colors group-hover:text-[#A16207] sm:text-3xl dark:text-white dark:group-hover:text-[#FACC15]">
-                  {lang === 'en' ? 'Lebu, Addis' : 'ለቡ፣ አዲስ አበባ'}
-                </p>
-                <p className="mt-1 text-xs font-medium text-stone-800 dark:text-stone-200">
-                  {lang === 'en' ? 'Opposite Lebu Medhane Alem' : 'ለቡ መድኃኔዓለም ፊት ለፊት'}
-                </p>
-              </a>
-            </div>
-            <div>
-              <a
-                href={`tel:${brand.phoneRaw}`}
-                className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04]"
-              >
-                <p className="font-display text-2xl font-semibold tracking-tight text-[#141413] tabular-nums transition-colors group-hover:text-[#A16207] sm:text-3xl dark:text-white dark:group-hover:text-[#FACC15]">
-                  {brand.phoneDisplay}
-                </p>
-                <p className="mt-1 text-xs font-medium text-stone-800 dark:text-stone-200">
-                  {lang === 'en' ? 'Direct Consultation Line' : 'ቀጥታ የምክክር ስልክ'}
-                </p>
-              </a>
-            </div>
-          </motion.div>
+          {/* Transparent proof strip directly over the interior backdrop */}
+          {hasProofStrip && (
+            <motion.div
+              initial={{opacity: 0, y: 14}}
+              animate={{opacity: 1, y: 0}}
+              transition={{duration: 0.75, delay: 0.4, ease: [0.22, 1, 0.36, 1]}}
+              className={proofColsClass}
+            >
+              {(brand.establishedEc || (publicData.companyProfile.projectsCompleted ?? 0) > 0) && (
+                <div>
+                  <a
+                    href="#about"
+                    className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04]"
+                  >
+                    <p className="font-display text-2xl font-semibold tracking-tight text-[#141413] tabular-nums transition-colors group-hover:text-[#A16207] sm:text-3xl dark:text-white dark:group-hover:text-[#FACC15]">
+                      {brand.establishedEc || `${publicData.companyProfile.projectsCompleted}+`}
+                    </p>
+                    <p className="mt-1 text-xs font-medium text-stone-800 dark:text-stone-200">
+                      {brand.establishedEc
+                        ? lang === 'en'
+                          ? 'Established'
+                          : 'የተመሰረተበት ዓመት'
+                        : lang === 'en'
+                          ? 'Completed Projects'
+                          : 'የተጠናቀቁ ፕሮጀክቶች'}
+                    </p>
+                  </a>
+                </div>
+              )}
+
+              {(brand.experienceYears || gmName) && (
+                <div>
+                  <a
+                    href="#about"
+                    className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04]"
+                  >
+                    <p className="font-display text-2xl font-semibold tracking-tight text-[#141413] tabular-nums transition-colors group-hover:text-[#A16207] sm:text-3xl dark:text-white dark:group-hover:text-[#FACC15]">
+                      {brand.experienceYears
+                        ? `${brand.experienceYears} ${lang === 'en' ? 'Years' : 'ዓመታት'}`
+                        : gmName}
+                    </p>
+                    <p className="mt-1 text-xs font-medium text-stone-800 dark:text-stone-200">
+                      {gmName
+                        ? lang === 'en'
+                          ? `GM · ${gmName}`
+                          : `ዋና ስራ አስኪያጅ · ${gmName}`
+                        : lang === 'en'
+                          ? 'Finishing & Contracting'
+                          : 'የፊኒሺንግ እና ግንባታ ልምድ'}
+                    </p>
+                  </a>
+                </div>
+              )}
+
+              {addressHeadline && (
+                <div>
+                  <a
+                    href="#location"
+                    className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04]"
+                  >
+                    <p className="font-display text-xl font-semibold tracking-tight text-[#141413] transition-colors group-hover:text-[#A16207] sm:text-2xl dark:text-white dark:group-hover:text-[#FACC15]">
+                      {addressHeadline}
+                    </p>
+                    <p className="mt-1 text-xs font-medium text-stone-800 dark:text-stone-200">
+                      {lang === 'en' ? 'Main Office Location' : 'ዋና የቢሮ መገኛ'}
+                    </p>
+                  </a>
+                </div>
+              )}
+
+              {brand.phoneDisplay && (
+                <div>
+                  <a
+                    href={brand.phoneRaw ? `tel:${brand.phoneRaw}` : '#contact'}
+                    className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04]"
+                  >
+                    <p className="font-display text-2xl font-semibold tracking-tight text-[#141413] tabular-nums transition-colors group-hover:text-[#A16207] sm:text-3xl dark:text-white dark:group-hover:text-[#FACC15]">
+                      {brand.phoneDisplay}
+                    </p>
+                    <p className="mt-1 text-xs font-medium text-stone-800 dark:text-stone-200">
+                      {lang === 'en' ? 'Direct Consultation Line' : 'ቀጥታ የምክክር ስልክ'}
+                    </p>
+                  </a>
+                </div>
+              )}
+            </motion.div>
+          )}
         </section>
 
-        <HomeBannerCarousel lang={lang} />
+        {homeBannerAds.length > 0 && <HomeBannerCarousel lang={lang} />}
 
         {/* Subtle Marquee Section Divider */}
-        <div className="overflow-hidden border-y border-stone-900/10 bg-white/45 py-3.5 backdrop-blur-md transition-colors duration-200 dark:border-white/10 dark:bg-white/[0.03]">
-          <div className="animate-marquee flex w-max items-center gap-8 text-xs font-medium tracking-wide text-stone-500 dark:text-stone-400">
-            {[0, 1].map((dup) => (
-              <div key={dup} className="flex items-center gap-8 shrink-0">
-                <span>Aluminum & Metal Works</span>
-                <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
-                  ·
-                </span>
-                <span>Turkish & Italian Decorative Paints</span>
-                <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
-                  ·
-                </span>
-                <span>Cornice & Gypsum Works</span>
-                <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
-                  ·
-                </span>
-                <span>Electrical & Lighting Installation</span>
-                <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
-                  ·
-                </span>
-                <span>Plumbing & Water Line Works</span>
-                <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
-                  ·
-                </span>
-                <span>Ceramic, Granite & Parquet Tiling</span>
-                <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
-                  ·
-                </span>
-                <span>{brand.licenseName}</span>
-                <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
-                  ·
-                </span>
-                <span>{brand.officeAddressEn}</span>
-                <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
-                  ·
-                </span>
-              </div>
-            ))}
+        {marqueeItems.length > 0 && (
+          <div className="overflow-hidden border-y border-stone-900/10 bg-white/45 py-3.5 backdrop-blur-md transition-colors duration-200 dark:border-white/10 dark:bg-white/[0.03]">
+            <div className="animate-marquee flex w-max items-center gap-8 text-xs font-medium tracking-wide text-stone-500 dark:text-stone-400">
+              {[0, 1].map((dup) => (
+                <div key={dup} className="flex items-center gap-8 shrink-0">
+                  {marqueeItems.map((item, idx) => (
+                    <span key={`${dup}-${idx}`} className="inline-flex items-center gap-8 shrink-0">
+                      <span>{item}</span>
+                      <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
+                        ·
+                      </span>
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="bg-[#FAF9F6]/52 transition-colors duration-300 dark:bg-[#0B0B0A]/58">
           <ProjectGallery
@@ -370,9 +435,11 @@ function AppShell() {
               <p className="font-display text-sm font-semibold text-[#141413] dark:text-white">
                 {brand.name}
               </p>
-              <p className="text-xs text-stone-500 dark:text-stone-400">
-                {lang === 'en' ? brand.officeAddressEn : brand.officeAddressAm}
-              </p>
+              {(brand.officeAddressEn || brand.officeAddressAm) && (
+                <p className="text-xs text-stone-500 dark:text-stone-400">
+                  {lang === 'en' ? brand.officeAddressEn : brand.officeAddressAm}
+                </p>
+              )}
             </div>
           </Link>
 
@@ -436,13 +503,15 @@ function AppShell() {
               <MapPin className="h-3.5 w-3.5 text-[#CA8A04] dark:text-[#FACC15]" />
               <span>{lang === 'en' ? 'Office Location' : 'አድራሻ'}</span>
             </Link>
-            <a
-              href={`tel:${brand.phoneRaw}`}
-              className="inline-flex items-center gap-1.5 text-[#141413] tabular-nums transition-colors hover:text-[#A16207] dark:text-stone-200 dark:hover:text-[#FACC15]"
-            >
-              <Phone className="h-3.5 w-3.5 text-[#CA8A04] dark:text-[#FACC15]" />
-              <span>{brand.phoneDisplay}</span>
-            </a>
+            {brand.phoneDisplay && (
+              <a
+                href={brand.phoneRaw ? `tel:${brand.phoneRaw}` : '#contact'}
+                className="inline-flex items-center gap-1.5 text-[#141413] tabular-nums transition-colors hover:text-[#A16207] dark:text-stone-200 dark:hover:text-[#FACC15]"
+              >
+                <Phone className="h-3.5 w-3.5 text-[#CA8A04] dark:text-[#FACC15]" />
+                <span>{brand.phoneDisplay}</span>
+              </a>
+            )}
             <SocialLinks lang={lang} variant="default" />
           </div>
 

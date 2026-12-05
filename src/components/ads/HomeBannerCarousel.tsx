@@ -121,12 +121,19 @@ export function HomeBannerCarousel({lang}: HomeBannerCarouselProps) {
               transition={{duration: prefersReducedMotion ? 0 : 0.35, ease: [0.22, 1, 0.36, 1]}}
               className="absolute inset-0"
             >
-              <img
-                src={currentAd.image}
-                alt={currentAd.title[lang]}
-                loading={safeIndex === 0 ? 'eager' : 'lazy'}
-                className="h-full w-full object-cover"
-              />
+              {currentAd.image ? (
+                <img
+                  src={currentAd.image}
+                  alt={currentAd.title[lang]}
+                  loading={safeIndex === 0 ? 'eager' : 'lazy'}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div
+                  aria-hidden="true"
+                  className="h-full w-full bg-[radial-gradient(circle_at_75%_30%,rgba(234,179,8,0.28),rgba(20,20,19,0.98)_70%)]"
+                />
+              )}
 
               {/* Dark gradient scrim for consistent readable contrast */}
               <div

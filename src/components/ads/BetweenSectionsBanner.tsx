@@ -34,12 +34,19 @@ export function BetweenSectionsBanner({
         }`}
       >
         <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-stone-200 md:aspect-auto md:w-2/5 lg:w-[36%] dark:bg-stone-900">
-          <img
-            src={ad.image}
-            alt={ad.title[lang]}
-            loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
-          />
+          {ad.image ? (
+            <img
+              src={ad.image}
+              alt={ad.title[lang]}
+              loading="lazy"
+              className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
+            />
+          ) : (
+            <div
+              aria-hidden="true"
+              className="h-full w-full bg-[radial-gradient(circle_at_50%_40%,rgba(234,179,8,0.28),rgba(20,20,19,0.96)_72%)]"
+            />
+          )}
           <span className="absolute top-3 left-3 rounded border border-white/25 bg-black/60 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-stone-100 uppercase backdrop-blur-sm">
             {getAdLabel(lang)}
           </span>

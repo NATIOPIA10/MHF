@@ -81,15 +81,58 @@ export function createMockAdminOpsApi(): Omit<
           (i) => i.status === 'new' && nowMs - Date.parse(i.createdAt) > 24 * 3600 * 1000,
         ).length;
 
-        const activeListingsCount = db.properties.filter(
-          (p) => !p.deletedAt && p.status !== 'sold',
-        ).length;
+        const inquiriesByStatus = {
+          new: newInquiriesCount,
+          contacted: activeInquiries.filter((i) => i.status === 'contacted').length,
+          quoted: activeInquiries.filter((i) => i.status === 'quoted').length,
+          won: activeInquiries.filter((i) => i.status === 'won').length,
+          closed: activeInquiries.filter((i) => i.status === 'closed').length,
+        };
 
-        const stalePricesCount = db.prices.filter((p) => {
-          if (p.deletedAt) return false;
+        const inquiriesByType = {
+          quote: activeInquiries.filter((i) => i.type === 'quote').length,
+          property: activeInquiries.filter((i) => i.type === 'property').length,
+          material_price: activeInquiries.filter((i) => i.type === 'material_price').length,
+          general: activeInquiries.filter((i) => i.type === 'general').length,
+        };
+
+        const activeProps = db.properties.filter((p) => !p.deletedAt);
+        const availablePropertiesCount = activeProps.filter((p) => p.status === 'available').length;
+        const reservedPropertiesCount = activeProps.filter((p) => p.status === 'reserved').length;
+        const soldPropertiesCount = activeProps.filter((p) => p.status === 'sold').length;
+        const activeListingsCount = availablePropertiesCount + reservedPropertiesCount;
+        const activePropertyPortfolioETB = activeProps
+          .filter((p) => p.status === 'available' || p.status === 'reserved')
+          .reduce((sum, p) => sum + (Number.isFinite(p.priceETB) ? p.priceETB : 0), 0);
+
+        const activeProjects = db.projects.filter((p) => !p.deletedAt);
+        const publishedProjectsCount = activeProjects.filter((p) => p.status === 'published').length;
+        const draftProjectsCount = activeProjects.filter((p) => p.status === 'draft').length;
+
+        const activeMaterialIds = new Set(db.materials.filter((m) => !m.deletedAt).map((m) => m.id));
+        const activeSupplierIds = new Set(db.suppliers.filter((s) => !s.deletedAt).map((s) => s.id));
+
+        const publishedMaterialsCount = db.materials.filter(
+          (m) => !m.deletedAt && m.status === 'published',
+        ).length;
+        const activePrices = db.prices.filter(
+          (p) => !p.deletedAt && activeMaterialIds.has(p.materialId) && activeSupplierIds.has(p.supplierId),
+        );
+        const activePricesCount = activePrices.length;
+        const stalePricesCount = activePrices.filter((p) => {
           const ageDays = Math.floor((nowMs - Date.parse(p.updatedAt)) / 86400000);
           return ageDays >= staleDaysThreshold;
         }).length;
+
+        const publishedSuppliersCount = db.suppliers.filter(
+          (s) => !s.deletedAt && s.status === 'published',
+        ).length;
+        const publishedPartnersCount = db.partners.filter(
+          (p) => !p.deletedAt && p.status === 'published',
+        ).length;
+        const publishedSocialPostsCount = db.socialPosts.filter(
+          (s) => !s.deletedAt && s.status === 'published',
+        ).length;
 
         const activeAdsCount = db.ads.filter(
           (a) => !a.deletedAt && computeAdState(a) === 'Live',
@@ -112,6 +155,21 @@ export function createMockAdminOpsApi(): Omit<
           }).length,
         }));
 
+        const monthFmt = new Intl.DateTimeFormat('en-US', {month: 'short', day: 'numeric'});
+        const dailyInquiries = Array.from({length: 7}, (_, idx) => {
+          const offset = 6 - idx;
+          const dayStart = new Date(nowMs);
+          dayStart.setHours(0, 0, 0, 0);
+          dayStart.setDate(dayStart.getDate() - offset);
+          const dayEnd = new Date(dayStart);
+          dayEnd.setDate(dayEnd.getDate() + 1);
+          const count = activeInquiries.filter((inq) => {
+            const ts = Date.parse(inq.createdAt);
+            return ts >= dayStart.getTime() && ts < dayEnd.getTime();
+          }).length;
+          return {label: monthFmt.format(dayStart), count};
+        });
+
         const latestInquiries = cloneResult(
           [...activeInquiries]
             .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
@@ -124,12 +182,33 @@ export function createMockAdminOpsApi(): Omit<
           newInquiriesCount,
           unreadInquiriesCount,
           unansweredOver24hCount,
+          totalInquiriesCount: activeInquiries.length,
+          inquiriesByStatus,
+          inquiriesByType,
           activeListingsCount,
+          availablePropertiesCount,
+          reservedPropertiesCount,
+          soldPropertiesCount,
+          activePropertyPortfolioETB,
+          publishedProjectsCount,
+          draftProjectsCount,
+          publishedMaterialsCount,
+          activePricesCount,
           stalePricesCount,
+          publishedSuppliersCount,
+          publishedPartnersCount,
+          publishedSocialPostsCount,
           activeAdsCount,
+          companyStats: {
+            yearsExperience: db.settings.companyProfile.yearsExperience,
+            projectsCompleted: 120,
+            happyClients: 110,
+          },
           weeklyInquiries,
+          dailyInquiries,
           latestInquiries,
           recentActivity,
+          generatedAt: nowIso(),
         };
       },
     },

@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useState, type FormEvent} from 'react';
-import {Mail, RotateCcw, Save, Send} from 'lucide-react';
+import {Mail, Plus, RotateCcw, Save, Send} from 'lucide-react';
 import {useAppContext} from '../../context/AppContext';
 import {adminApi} from '../api/mockApi';
 import {useAdminAuth} from '../context/AdminAuthContext';
@@ -51,11 +51,15 @@ export default function AdminSettingsPage() {
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
     if (!user || !settings) return;
-    if (!isValidEthiopianPhone(settings.phone)) {
+    if (settings.phone.trim() && !isValidEthiopianPhone(settings.phone)) {
       showToast('Enter a valid office phone number.', 'error');
       return;
     }
-    if (!isValidEmail(settings.email) || !isValidEmail(settings.notifications.alertRecipientEmail)) {
+    if (
+      (settings.email.trim() && !isValidEmail(settings.email)) ||
+      (settings.notifications.alertRecipientEmail.trim() &&
+        !isValidEmail(settings.notifications.alertRecipientEmail))
+    ) {
       showToast('Enter valid email addresses.', 'error');
       return;
     }
@@ -67,10 +71,15 @@ export default function AdminSettingsPage() {
     }
     setSaving(true);
     try {
-      const updated = await adminApi.settings.update(user, settings);
+      const updated = await adminApi.settings.update(user, {
+        ...settings,
+        logo: settings.logo ?? '',
+      });
       setSettings(updated);
       await refreshPublicData();
       showToast('Site settings saved to database.');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to save site settings.', 'error');
     } finally {
       setSaving(false);
     }
@@ -220,53 +229,351 @@ export default function AdminSettingsPage() {
               setSettings({...settings, companyProfile: {...settings.companyProfile, vision}})
             }
           />
-          <div className="max-w-xs">
-            <label htmlFor="set-exp" className="mb-1 block text-xs font-semibold">
-              Years of Experience
-            </label>
-            <input
-              id="set-exp"
-              type="number"
-              min={1}
-              value={settings.companyProfile.yearsExperience}
-              onChange={(e) =>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label htmlFor="set-license" className="mb-1 block text-xs font-semibold">
+                Business License Name
+              </label>
+              <input
+                id="set-license"
+                type="text"
+                value={settings.licenseName ?? ''}
+                onChange={(e) => setSettings({...settings, licenseName: e.target.value})}
+                placeholder="TILAHUN BUILDING CONTRACTOR"
+                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+              />
+            </div>
+            <div>
+              <label htmlFor="set-est" className="mb-1 block text-xs font-semibold">
+                Established (E.C.)
+              </label>
+              <input
+                id="set-est"
+                type="text"
+                value={settings.establishedEc ?? ''}
+                onChange={(e) => setSettings({...settings, establishedEc: e.target.value})}
+                placeholder="2010 E.C."
+                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+              />
+            </div>
+            <div>
+              <label htmlFor="set-exp" className="mb-1 block text-xs font-semibold">
+                Years of Experience
+              </label>
+              <input
+                id="set-exp"
+                type="number"
+                min={1}
+                value={settings.companyProfile.yearsExperience}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    companyProfile: {
+                      ...settings.companyProfile,
+                      yearsExperience: Number(e.target.value) || 1,
+                    },
+                  })
+                }
+                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-3 border-t border-stone-200 pt-4 dark:border-stone-800">
+            <div>
+              <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">
+                Core Values (High Quality &amp; Punctuality)
+              </h3>
+              <p className="text-xs text-stone-500 dark:text-stone-400">
+                Displayed alongside Vision &amp; Mission in the Company Profile section.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              {(['quality', 'punctuality'] as const).map((valId) => {
+                const defaultTitle =
+                  valId === 'quality'
+                    ? {en: 'High Quality', am: 'ከፍተኛ ጥራት'}
+                    : {en: 'Punctuality', am: 'ሰዓት አክባሪነት'};
+                const defaultDesc =
+                  valId === 'quality'
+                    ? {
+                        en: 'We deliver all our work with great care, ensuring that high quality standards are maintained.',
+                        am: 'ሁሉንም ሥራዎቻችንን ከፍተኛ የጥራት ደረጃቸውን በጠበቀ መልኩ እና በጥንቃቄ እናከናውናለን።',
+                      }
+                    : {
+                        en: 'We deliver the work entrusted to us with high quality and within the agreed-upon timeframe.',
+                        am: 'የተረከብነውን ሥራ በጥራት እና በተስማማንበት የጊዜ ሰሌዳ ውስጥ አጠናቀን እናስረክባለን።',
+                      };
+                const existing = settings.companyProfile.values?.find((v) => v.id === valId) ?? {
+                  id: valId,
+                  title: defaultTitle,
+                  description: defaultDesc,
+                };
+                const updateVal = (patch: Partial<typeof existing>) => {
+                  const baseList = settings.companyProfile.values?.length
+                    ? settings.companyProfile.values
+                    : [
+                        {
+                          id: 'quality' as const,
+                          title: {en: 'High Quality', am: 'ከፍተኛ ጥራት'},
+                          description: {
+                            en: 'We deliver all our work with great care, ensuring that high quality standards are maintained.',
+                            am: 'ሁሉንም ሥራዎቻችንን ከፍተኛ የጥራት ደረጃቸውን በጠበቀ መልኩ እና በጥንቃቄ እናከናውናለን።',
+                          },
+                        },
+                        {
+                          id: 'punctuality' as const,
+                          title: {en: 'Punctuality', am: 'ሰዓት አክባሪነት'},
+                          description: {
+                            en: 'We deliver the work entrusted to us with high quality and within the agreed-upon timeframe.',
+                            am: 'የተረከብነውን ሥራ በጥራት እና በተስማማንበት የጊዜ ሰሌዳ ውስጥ አጠናቀን እናስረክባለን።',
+                          },
+                        },
+                      ];
+                  const nextValues = baseList.map((item) =>
+                    item.id === valId ? {...item, ...patch} : item,
+                  );
+                  setSettings({
+                    ...settings,
+                    companyProfile: {...settings.companyProfile, values: nextValues},
+                  });
+                };
+                return (
+                  <div
+                    key={valId}
+                    className="space-y-3 rounded-lg border border-stone-200 p-4 dark:border-stone-800"
+                  >
+                    <BilingualField
+                      label={valId === 'quality' ? 'Pillar 01 Title' : 'Pillar 02 Title'}
+                      value={existing.title}
+                      onChange={(title) => updateVal({title})}
+                    />
+                    <BilingualField
+                      label={valId === 'quality' ? 'Pillar 01 Description' : 'Pillar 02 Description'}
+                      value={existing.description}
+                      onChange={(description) => updateVal({description})}
+                      multiline
+                      rows={2}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-4 border-t border-stone-200 pt-4 dark:border-stone-800">
+            <div>
+              <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">
+                Track Record &amp; Project Execution Coverage
+              </h3>
+              <p className="text-xs text-stone-500 dark:text-stone-400">
+                Displayed in the Company Profile section below Vision &amp; Mission. Separate list items with commas.
+              </p>
+            </div>
+
+            <BilingualField
+              label="Track Record & Key Projects Summary"
+              value={
+                settings.companyProfile.trackRecord ?? {
+                  en: 'Successfully completed and handed over apartments, real estate developments, villas, condominiums, and large-scale G+3, G+4, and G+5 buildings—alongside numerous individual residential homes over the past 8 years.',
+                  am: 'አፓርትመንቶችን፣ የሪል እስቴት ልማቶችን፣ ቪላዎችን፣ ኮንዶሚኒየሞችን እና ትላልቅ G+3፣ G+4 እና G+5 ህንፃዎችን እንዲሁም ባለፉት 8 ዓመታት በርካታ የግል መኖሪያ ቤቶችን በከፍተኛ ጥራት አጠናቀን አስረክበናል።',
+                }
+              }
+              onChange={(trackRecord) =>
                 setSettings({
                   ...settings,
-                  companyProfile: {
-                    ...settings.companyProfile,
-                    yearsExperience: Number(e.target.value) || 1,
-                  },
+                  companyProfile: {...settings.companyProfile, trackRecord},
                 })
               }
-              className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+              multiline
+              rows={2}
             />
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {settings.companyProfile.team.map((member, idx) => (
-              <div
-                key={member.id}
-                className="rounded-lg border border-stone-200 p-3 dark:border-stone-800"
-              >
-                <p className="text-xs font-bold">{member.name.en}</p>
-                <p className="text-[11px] text-stone-500 dark:text-stone-400">
-                  {member.role.en} · {member.role.am}
-                </p>
-                <input
-                  type="text"
-                  aria-label={`Team member ${idx + 1} English role`}
-                  value={member.role.en}
-                  onChange={(e) => {
-                    const team = [...settings.companyProfile.team];
-                    team[idx] = {...member, role: {...member.role, en: e.target.value}};
+
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+              <div>
+                <label htmlFor="set-real-estate" className="mb-1 block text-xs font-semibold">
+                  Notable Real Estate Developments
+                </label>
+                <textarea
+                  id="set-real-estate"
+                  rows={3}
+                  value={
+                    settings.companyProfile.realEstateProjects ??
+                    'Trakon Real Estate, Noh Real Estate, Reality Real Estate, Palm Real Estate, Hosea Real Estate'
+                  }
+                  onChange={(e) =>
                     setSettings({
                       ...settings,
-                      companyProfile: {...settings.companyProfile, team},
-                    });
-                  }}
-                  className="mt-2 w-full rounded border border-stone-300 bg-white px-2.5 py-1 text-xs dark:border-stone-700 dark:bg-stone-900"
+                      companyProfile: {
+                        ...settings.companyProfile,
+                        realEstateProjects: e.target.value,
+                      },
+                    })
+                  }
+                  placeholder="Trakon Real Estate, Noh Real Estate..."
+                  className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs dark:border-stone-700 dark:bg-stone-900"
                 />
               </div>
-            ))}
+
+              <div>
+                <label htmlFor="set-addis-areas" className="mb-1 block text-xs font-semibold">
+                  Addis Ababa &amp; Surroundings
+                </label>
+                <textarea
+                  id="set-addis-areas"
+                  rows={3}
+                  value={
+                    settings.companyProfile.addisAreas ??
+                    'Lebu, Jemo, Likanda, Bulbula, Bole, Gerji, Ayat, Haile Garment, Enkulal Fabrika, Piazza, Arat Kilo, Alem Bank, Legetafo'
+                  }
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      companyProfile: {...settings.companyProfile, addisAreas: e.target.value},
+                    })
+                  }
+                  placeholder="Lebu, Jemo, Bole, Gerji..."
+                  className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs dark:border-stone-700 dark:bg-stone-900"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="set-regional-cities" className="mb-1 block text-xs font-semibold">
+                  Regional Cities
+                </label>
+                <textarea
+                  id="set-regional-cities"
+                  rows={3}
+                  value={
+                    settings.companyProfile.regionalCities ??
+                    'Adama, Ambo, Welenchiti, Harar, Dire Dawa'
+                  }
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      companyProfile: {...settings.companyProfile, regionalCities: e.target.value},
+                    })
+                  }
+                  placeholder="Adama, Ambo, Welenchiti..."
+                  className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs dark:border-stone-700 dark:bg-stone-900"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-3 border-t border-stone-200 pt-4 dark:border-stone-800">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">
+                  Leadership &amp; General Manager Portrait
+                </h3>
+                <p className="text-xs text-stone-500 dark:text-stone-400">
+                  The first published member is displayed as General Manager across the public website.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const isFirst = settings.companyProfile.team.length === 0;
+                  const newMember = {
+                    id: `new-${Date.now()}`,
+                    name: {
+                      en: isFirst ? 'Engineer Tilahun Geremew' : '',
+                      am: isFirst ? 'ኢንጂነር ጥላሁን ገረመው' : '',
+                    },
+                    role: {
+                      en: isFirst ? 'General Manager' : '',
+                      am: isFirst ? 'ዋና ስራ አስኪያጅ' : '',
+                    },
+                    photo: undefined,
+                  };
+                  setSettings({
+                    ...settings,
+                    companyProfile: {
+                      ...settings.companyProfile,
+                      team: [...settings.companyProfile.team, newMember],
+                    },
+                  });
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-800 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:hover:bg-stone-800"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>
+                  {settings.companyProfile.team.length === 0
+                    ? 'Add General Manager'
+                    : 'Add Team Member'}
+                </span>
+              </button>
+            </div>
+
+            {settings.companyProfile.team.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-stone-300 p-4 text-xs text-stone-500 dark:border-stone-700 dark:text-stone-400">
+                No leadership member added yet. Click &ldquo;Add General Manager&rdquo; to add Engineer Tilahun Geremew and upload his portrait.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                {settings.companyProfile.team.map((member, idx) => (
+                  <div
+                    key={member.id}
+                    className="space-y-3 rounded-lg border border-stone-200 p-4 dark:border-stone-800"
+                  >
+                    <div>
+                      <label
+                        htmlFor={`team-name-${member.id}`}
+                        className="mb-1 block text-xs font-semibold"
+                      >
+                        {idx === 0 ? 'General Manager Name' : `Team Member #${idx + 1} Name`}
+                      </label>
+                      <input
+                        id={`team-name-${member.id}`}
+                        type="text"
+                        value={member.name.en}
+                        onChange={(e) => {
+                          const team = [...settings.companyProfile.team];
+                          team[idx] = {
+                            ...member,
+                            name: {en: e.target.value, am: e.target.value},
+                          };
+                          setSettings({
+                            ...settings,
+                            companyProfile: {...settings.companyProfile, team},
+                          });
+                        }}
+                        placeholder="Engineer Tilahun Geremew"
+                        className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+                      />
+                    </div>
+
+                    <BilingualField
+                      label={idx === 0 ? 'Role Title' : `Team Member #${idx + 1} Role`}
+                      value={member.role}
+                      onChange={(role) => {
+                        const team = [...settings.companyProfile.team];
+                        team[idx] = {...member, role};
+                        setSettings({
+                          ...settings,
+                          companyProfile: {...settings.companyProfile, team},
+                        });
+                      }}
+                    />
+
+                    <ImageUploader
+                      label={idx === 0 ? 'General Manager Portrait Photo' : 'Portrait Photo'}
+                      images={member.photo ? [member.photo] : []}
+                      maxImages={1}
+                      onChange={(imgs) => {
+                        const team = [...settings.companyProfile.team];
+                        team[idx] = {...member, photo: imgs[0] ?? undefined};
+                        setSettings({
+                          ...settings,
+                          companyProfile: {...settings.companyProfile, team},
+                        });
+                      }}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </section>
 

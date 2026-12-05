@@ -33,14 +33,16 @@ export function MaterialsAdCard({lang, ad: explicitAd}: MaterialsAdCardProps) {
           )}
         </div>
 
-        <div className="mt-3 aspect-[16/9] w-full overflow-hidden rounded-xl border border-stone-900/10 bg-stone-200 dark:border-white/10 dark:bg-stone-900">
-          <img
-            src={ad.image}
-            alt={ad.title[lang]}
-            loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-          />
-        </div>
+        {ad.image && (
+          <div className="mt-3 aspect-[16/9] w-full overflow-hidden rounded-xl border border-stone-900/10 bg-stone-200 dark:border-white/10 dark:bg-stone-900">
+            <img
+              src={ad.image}
+              alt={ad.title[lang]}
+              loading="lazy"
+              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            />
+          </div>
+        )}
 
         <h2 className="mt-3.5 font-display text-base font-semibold leading-snug tracking-tight text-[#141413] dark:text-white">
           {ad.title[lang]}

@@ -46,7 +46,7 @@ function ProjectImage({
     setFailed(false);
   }, [src]);
 
-  if (failed) {
+  if (!src || failed) {
     return (
       <div
         className={`flex flex-col items-center justify-center bg-gradient-to-br from-stone-200 to-stone-300 p-6 text-center text-stone-700 dark:from-stone-800 dark:to-stone-900 dark:text-stone-300 ${className ?? ''}`}
@@ -78,7 +78,7 @@ function getVisibleOffsets(total: number): number[] {
 }
 
 export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
-  const {publicData} = useAppContext();
+  const {publicData, isLoadingPublicData} = useAppContext();
   const prefersReducedMotion = useReducedMotion();
   const [activeFilter, setActiveFilter] = useState<ServiceCategory>('all');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -240,11 +240,19 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
         <div className="mx-auto mt-10 flex max-w-xl flex-col items-center justify-center rounded-2xl border border-stone-900/10 bg-white/60 px-6 py-14 text-center backdrop-blur-md dark:border-white/10 dark:bg-white/[0.03]">
           <Layers className="h-8 w-8 text-[#CA8A04] dark:text-[#FACC15]" />
           <p className="mt-3 font-display text-lg font-semibold text-[#141413] dark:text-white">
-            {lang === 'en'
-              ? 'No published projects in this category yet'
-              : 'በዚህ ዘርፍ የተለቀቁ ስራዎች ገና አልተጨመሩም'}
+            {isLoadingPublicData && projects.length === 0
+              ? lang === 'en'
+                ? 'Loading published projects...'
+                : 'የተለቀቁ ስራዎችን በመጫን ላይ...'
+              : projects.length === 0
+                ? lang === 'en'
+                  ? 'No published projects yet'
+                  : 'የተለቀቁ ስራዎች ገና የሉም'
+                : lang === 'en'
+                  ? 'No published projects in this category yet'
+                  : 'በዚህ ዘርፍ የተለቀቁ ስራዎች ገና አልተጨመሩም'}
           </p>
-          {activeFilter !== 'all' && (
+          {activeFilter !== 'all' && projects.length > 0 && (
             <button
               type="button"
               onClick={() => handleSelectFilter('all')}
@@ -404,11 +412,11 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
                   <h3 className="font-display text-lg font-semibold leading-snug tracking-tight text-white sm:text-xl [text-wrap:balance]">
                     {lang === 'en' ? project.title : project.titleAm}
                   </h3>
-                  <p className="mt-1 text-xs font-medium text-stone-300 tabular-nums">
-                    <span>{project.year}</span>
-                    <span aria-hidden="true"> · </span>
-                    <span>{project.location}</span>
-                  </p>
+                  {(project.year || project.location) && (
+                    <p className="mt-1 text-xs font-medium text-stone-300 tabular-nums">
+                      {[project.year, project.location].filter(Boolean).join(' · ')}
+                    </p>
+                  )}
                 </div>
               </motion.article>
             );
@@ -562,12 +570,24 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
                             ? selectedProject.categoryLabel
                             : selectedProject.categoryLabelAm}
                         </span>
-                        <span aria-hidden="true">·</span>
-                        <span>{selectedProject.location}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{selectedProject.area}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{selectedProject.year}</span>
+                        {selectedProject.location && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span>{selectedProject.location}</span>
+                          </>
+                        )}
+                        {selectedProject.area && selectedProject.area !== '—' && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span>{selectedProject.area}</span>
+                          </>
+                        )}
+                        {selectedProject.year && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span>{selectedProject.year}</span>
+                          </>
+                        )}
                       </div>
 
                       <h3 className="mt-3 font-display text-2xl font-semibold tracking-tight text-white">
@@ -625,12 +645,18 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
                           active ? 'opacity-100' : 'opacity-50 hover:opacity-90'
                         }`}
                       >
-                        <img
-                          src={item.image}
-                          alt={item.title}
-                          referrerPolicy="no-referrer"
-                          className="h-full w-full object-cover"
-                        />
+                        {item.image ? (
+                          <img
+                            src={item.image}
+                            alt={item.title}
+                            referrerPolicy="no-referrer"
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <span className="flex h-full w-full items-center justify-center bg-stone-900 text-stone-400">
+                            <Layers className="h-4 w-4" />
+                          </span>
+                        )}
                         {active && (
                           <motion.span
                             layoutId="lightboxThumbFrame"

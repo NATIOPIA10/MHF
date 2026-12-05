@@ -129,8 +129,10 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
         {/* Clean Editorial Header */}
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-xs font-semibold tracking-widest text-[#FACC15]">
-            {brand.handle} · {brand.followers}{' '}
-            {lang === 'en' ? 'Followers' : 'ተከታዮች'}
+            {brand.handle || brand.name}
+            {brand.followers
+              ? ` · ${brand.followers} ${lang === 'en' ? 'Followers' : 'ተከታዮች'}`
+              : ''}
           </p>
           <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-white sm:text-4xl [text-wrap:balance]">
             {lang === 'en'
@@ -194,27 +196,31 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
               />
             </button>
 
-            <a
-              href={brand.tiktokProfileUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={lang === 'en' ? `Visit ${brand.handle} on TikTok` : 'የቲክቶክ ገጻችንን ይጎብኙ'}
-              title={`TikTok · ${brand.handle}`}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-stone-200 transition-colors hover:bg-white/15 hover:text-[#FACC15] focus-visible:outline-2 focus-visible:outline-[#FACC15]"
-            >
-              <TikTokIcon className="h-4 w-4" />
-            </a>
+            {brand.tiktokProfileUrl && (
+              <a
+                href={brand.tiktokProfileUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={lang === 'en' ? `Visit ${brand.handle || brand.name} on TikTok` : 'የቲክቶክ ገጻችንን ይጎብኙ'}
+                title={brand.handle ? `TikTok · ${brand.handle}` : 'TikTok'}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full text-stone-200 transition-colors hover:bg-white/15 hover:text-[#FACC15] focus-visible:outline-2 focus-visible:outline-[#FACC15]"
+              >
+                <TikTokIcon className="h-4 w-4" />
+              </a>
+            )}
 
-            <a
-              href={brand.telegramChannelUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={lang === 'en' ? `Join Telegram ${brand.telegramDisplay}` : 'የቴሌግራም ቻናላችንን ይቀላቀሉ'}
-              title={`Telegram · ${brand.telegramDisplay}`}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-stone-200 transition-colors hover:bg-white/15 hover:text-[#FACC15] focus-visible:outline-2 focus-visible:outline-[#FACC15]"
-            >
-              <TelegramIcon className="h-4 w-4" />
-            </a>
+            {brand.telegramChannelUrl && (
+              <a
+                href={brand.telegramChannelUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={lang === 'en' ? `Join Telegram ${brand.telegramDisplay}` : 'የቴሌግራም ቻናላችንን ይቀላቀሉ'}
+                title={brand.telegramDisplay ? `Telegram · ${brand.telegramDisplay}` : 'Telegram'}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full text-stone-200 transition-colors hover:bg-white/15 hover:text-[#FACC15] focus-visible:outline-2 focus-visible:outline-[#FACC15]"
+              >
+                <TelegramIcon className="h-4 w-4" />
+              </a>
+            )}
           </div>
 
           <AnimatePresence initial={false} custom={slideDirection}>
@@ -294,14 +300,20 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                           />
                         ) : (
                           <>
-                            <img
-                              src={reel.posterImage}
-                              alt={reel.title}
-                              referrerPolicy="no-referrer"
-                              loading="eager"
-                              decoding="async"
-                              className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
-                            />
+                            {reel.posterImage ? (
+                              <img
+                                src={reel.posterImage}
+                                alt={reel.title}
+                                referrerPolicy="no-referrer"
+                                loading="eager"
+                                decoding="async"
+                                className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                              />
+                            ) : (
+                              <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_50%_35%,rgba(234,179,8,0.22),rgba(20,20,19,0.96)_70%)]">
+                                <TikTokIcon className="h-14 w-14 text-white/15" />
+                              </div>
+                            )}
                             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-black/35" />
 
                             {/* Centered Play Trigger */}
@@ -406,14 +418,20 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                   ) : (
                     /* Wing Cards: Crisp Full-Height Portrait Photo + Subtle Bottom Title/Subtitle */
                     <div className="relative h-full w-full overflow-hidden">
-                      <img
-                        src={reel.posterImage}
-                        alt={reel.title}
-                        referrerPolicy="no-referrer"
-                        loading="eager"
-                        decoding="async"
-                        className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05]"
-                      />
+                      {reel.posterImage ? (
+                        <img
+                          src={reel.posterImage}
+                          alt={reel.title}
+                          referrerPolicy="no-referrer"
+                          loading="eager"
+                          decoding="async"
+                          className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05]"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_50%_35%,rgba(234,179,8,0.18),rgba(20,20,19,0.96)_72%)]">
+                          <TikTokIcon className="h-12 w-12 text-white/15" />
+                        </div>
+                      )}
                       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/88 via-black/25 to-black/15" />
 
                       <div className="pointer-events-none absolute right-0 bottom-0 left-0 p-4 text-white sm:p-5">
@@ -445,18 +463,25 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
             </button>
 
             <div className="flex min-w-0 flex-1 items-center gap-3">
-              <img
-                src={activeReel.posterImage}
-                alt={activeReel.title}
-                referrerPolicy="no-referrer"
-                className="h-11 w-11 shrink-0 rounded-full border border-white/25 object-cover"
-              />
+              {activeReel.posterImage ? (
+                <img
+                  src={activeReel.posterImage}
+                  alt={activeReel.title}
+                  referrerPolicy="no-referrer"
+                  className="h-11 w-11 shrink-0 rounded-full border border-white/25 object-cover"
+                />
+              ) : (
+                <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/10 text-[#FACC15]">
+                  <TikTokIcon className="h-4 w-4" />
+                </span>
+              )}
               <div className="min-w-0 flex-1 text-left">
                 <p className="truncate font-display text-sm font-semibold text-white">
                   {lang === 'en' ? activeReel.title : activeReel.titleAm}
                 </p>
                 <p className="truncate text-[11px] text-stone-300">
-                  {lang === 'en' ? activeReel.category : activeReel.categoryAm} · {brand.handle}
+                  {lang === 'en' ? activeReel.category : activeReel.categoryAm}
+                  {brand.handle ? ` · ${brand.handle}` : ''}
                 </p>
               </div>
             </div>
@@ -542,12 +567,27 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
 
               <div className="aspect-[9/16] max-h-[65vh] w-full bg-black md:col-span-6 md:max-h-[82vh]">
                 {expandedReel.isChannelCard ? (
-                  <img
-                    src={expandedReel.posterImage}
-                    alt={expandedReel.title}
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover"
-                  />
+                  expandedReel.posterImage ? (
+                    <img
+                      src={expandedReel.posterImage}
+                      alt={expandedReel.title}
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[radial-gradient(circle_at_50%_40%,rgba(234,179,8,0.22),rgba(15,15,14,0.98)_75%)] p-6 text-center">
+                      <TikTokIcon className="h-12 w-12 text-[#FACC15]" />
+                      <a
+                        href={expandedReel.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 rounded-full bg-[#FACC15] px-5 py-2.5 text-xs font-semibold text-[#141413]"
+                      >
+                        <span>{lang === 'en' ? 'Open on TikTok' : 'በቲክቶክ ክፈት'}</span>
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    </div>
+                  )
                 ) : (
                   <iframe
                     src={expandedReel.embedUrl}
@@ -570,10 +610,12 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                   <p className="mt-3 text-sm leading-relaxed text-stone-300">
                     {lang === 'en' ? expandedReel.description : expandedReel.descriptionAm}
                   </p>
-                  <p className="mt-4 flex items-center gap-1.5 text-xs text-stone-400">
-                    <MapPin className="h-3.5 w-3.5 text-[#FACC15]" />
-                    <span>{expandedReel.location}</span>
-                  </p>
+                  {expandedReel.location && (
+                    <p className="mt-4 flex items-center gap-1.5 text-xs text-stone-400">
+                      <MapPin className="h-3.5 w-3.5 text-[#FACC15]" />
+                      <span>{expandedReel.location}</span>
+                    </p>
+                  )}
                 </div>
 
                 <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-white/10 pt-5">
@@ -582,21 +624,23 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="Watch on TikTok"
-                    title={`TikTok · ${brand.handle}`}
+                    title={brand.handle ? `TikTok · ${brand.handle}` : 'TikTok'}
                     className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#FACC15] text-[#141413] transition-transform hover:scale-105"
                   >
                     <TikTokIcon className="h-4 w-4" />
                   </a>
-                  <a
-                    href={brand.telegramChannelUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Join Telegram channel"
-                    title={`Telegram · ${brand.telegramDisplay}`}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-white/5 text-white transition-colors hover:border-[#FACC15] hover:text-[#FACC15]"
-                  >
-                    <TelegramIcon className="h-4 w-4" />
-                  </a>
+                  {brand.telegramChannelUrl && (
+                    <a
+                      href={brand.telegramChannelUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Join Telegram channel"
+                      title={brand.telegramDisplay ? `Telegram · ${brand.telegramDisplay}` : 'Telegram'}
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-white/5 text-white transition-colors hover:border-[#FACC15] hover:text-[#FACC15]"
+                    >
+                      <TelegramIcon className="h-4 w-4" />
+                    </a>
+                  )}
                   <button
                     type="button"
                     onClick={() => void handleCopyReelLink(expandedReel)}
