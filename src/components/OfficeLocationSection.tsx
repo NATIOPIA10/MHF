@@ -38,26 +38,43 @@ function isQuotaError(err: unknown): boolean {
   );
 }
 
+function buildOfficialMapQuery(officeAddressEn?: string): string {
+  const raw = (officeAddressEn ?? '').trim();
+  if (!raw || /lebu\s+medhane\s*alem/i.test(raw)) {
+    return 'Lebu Medhane Alem, Addis Ababa, Ethiopia';
+  }
+  const cleaned = raw
+    .replace(/\b(opposite|in front of|near|beside)\b/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned) {
+    return 'Lebu Medhane Alem, Addis Ababa, Ethiopia';
+  }
+  return /ethiopia/i.test(cleaned) ? cleaned : `${cleaned}, Ethiopia`;
+}
+
 function EmbeddedOfficeMapFrame({
   lang,
   officeName,
   addressDisplay,
+  mapSearchQuery,
   phoneDisplay,
   directionsHref,
 }: {
   lang: 'en' | 'am';
   officeName: string;
   addressDisplay: string;
+  mapSearchQuery: string;
   phoneDisplay: string;
   directionsHref: string;
 }) {
-  const query = encodeURIComponent(`Modern Home Finishing, ${addressDisplay || 'Addis Ababa, Ethiopia'}`);
-  const embedSrc = `https://maps.google.com/maps?q=${query}&t=&z=15&ie=UTF8&iwloc=B&output=embed`;
+  const query = encodeURIComponent(mapSearchQuery);
+  const embedSrc = `https://maps.google.com/maps?q=${query}&t=k&z=17&ie=UTF8&iwloc=B&output=embed`;
 
   return (
     <div className="relative h-full w-full">
       <iframe
-        title={lang === 'en' ? `${officeName} Map Location` : `${officeName} የካርታ መገኛ`}
+        title={lang === 'en' ? `${officeName} Satellite Map` : `${officeName} የሳተላይት ካርታ`}
         src={embedSrc}
         loading="lazy"
         referrerPolicy="no-referrer-when-downgrade"
@@ -224,11 +241,13 @@ function OfficeMapInner({
   const loadingStatus = useApiLoadingStatus();
   const [markerRef, marker] = useAdvancedMarkerRef();
 
+  const mapSearchQuery = buildOfficialMapQuery(brand.officeAddressEn);
+
   const [officePlace, setOfficePlace] = useState<ResolvedLocation | null>(null);
   const [cameraProps, setCameraProps] = useState<MapCameraProps | null>(null);
   const [mapTypeId, setMapTypeId] = useState<string>('satellite');
   const [isResolving, setIsResolving] = useState(true);
-  const [lookupError, setLookupError] = useState<string | null>(null);
+  const [lookupError, setLookupError] = useState<boolean>(false);
   const [infoOpen, setInfoOpen] = useState(true);
 
   const [searchInput, setSearchInput] = useState('');
@@ -252,18 +271,14 @@ function OfficeMapInner({
       loadingStatus === APILoadingStatus.AUTH_FAILURE
     ) {
       setIsResolving(false);
-      setLookupError(
-        lang === 'en'
-          ? 'Unable to load interactive map right now.'
-          : 'ካርታውን አሁን መጫን አልተቻለም።',
-      );
+      setLookupError(true);
       if (loadingStatus === APILoadingStatus.AUTH_FAILURE) {
         onQuotaExceeded();
       }
     }
-  }, [loadingStatus, lang, onQuotaExceeded]);
+  }, [loadingStatus, onQuotaExceeded]);
 
-  // Resolve "MODERN HOME FINISHING, Addis Ababa" via Places API (New) Text Search
+  // Resolve official office landmark ("Lebu Medhane Alem, Addis Ababa, Ethiopia") via Places API (New) Text Search
   useEffect(() => {
     if (!placesLib) return;
     let cancelled = false;
@@ -271,20 +286,19 @@ function OfficeMapInner({
     async function resolveOfficeLocation() {
       try {
         setIsResolving(true);
-        setLookupError(null);
+        setLookupError(false);
 
         const {places} = await placesLib!.Place.searchByText({
-          textQuery: 'MODERN HOME FINISHING, Lebu Medhane Alem, Addis Ababa',
+          textQuery: mapSearchQuery,
           fields: ['displayName', 'formattedAddress', 'location'],
           maxResultCount: 1,
         });
 
         let matchedPlace = places?.[0];
-        const isDirectMatch = Boolean(matchedPlace?.location);
 
         if (!matchedPlace?.location) {
           const fallbackRes = await placesLib!.Place.searchByText({
-            textQuery: 'Lebu Medhane Alem, Addis Ababa, Ethiopia',
+            textQuery: 'Lebu Medhane Alem Church, Addis Ababa, Ethiopia',
             fields: ['displayName', 'formattedAddress', 'location'],
             maxResultCount: 1,
           });
@@ -297,30 +311,20 @@ function OfficeMapInner({
           setOfficePlace({
             lat,
             lng,
-            name: isDirectMatch
-              ? (matchedPlace.displayName ?? 'MODERN HOME FINISHING')
-              : 'MODERN HOME FINISHING',
+            name: 'MODERN HOME FINISHING',
             formattedAddress:
-              matchedPlace.formattedAddress ?? 'Addis Ababa, opposite Lebu Medhane Alem',
+              matchedPlace.formattedAddress ?? 'Lebu Medhane Alem, Addis Ababa, Ethiopia',
           });
-          setCameraProps({center: {lat, lng}, zoom: 15});
+          setCameraProps({center: {lat, lng}, zoom: 17});
         } else if (!cancelled) {
-          setLookupError(
-            lang === 'en'
-              ? 'Office coordinates could not be resolved.'
-              : 'የቢሮውን ቦታ ማግኘት አልተቻለም።',
-          );
+          setLookupError(true);
         }
       } catch (err) {
         if (isQuotaError(err)) {
           onQuotaExceeded();
         }
         if (!cancelled) {
-          setLookupError(
-            lang === 'en'
-              ? 'Unable to load location data. Please use the Google Maps link.'
-              : 'የቦታ መረጃውን መጫን አልተቻለም። እባክዎ የጎግል ካርታ ሊንኩን ይጠቀሙ።',
-          );
+          setLookupError(true);
         }
       } finally {
         if (!cancelled) {
@@ -333,7 +337,7 @@ function OfficeMapInner({
     return () => {
       cancelled = true;
     };
-  }, [placesLib, lang, onQuotaExceeded]);
+  }, [placesLib, mapSearchQuery, onQuotaExceeded]);
 
   // Autocomplete suggestions for locating Addis Ababa branches / nearby landmarks
   useEffect(() => {
@@ -369,7 +373,7 @@ function OfficeMapInner({
             setSuggestions([]);
           }
         });
-    }, 220);
+    }, 250);
 
     return () => {
       cancelled = true;
@@ -394,7 +398,7 @@ function OfficeMapInner({
             name: place.displayName ?? 'MODERN HOME FINISHING',
             formattedAddress: place.formattedAddress ?? suggestion.placePrediction.text.text,
           });
-          setCameraProps({center: {lat, lng}, zoom: 15});
+          setCameraProps({center: {lat, lng}, zoom: 17});
           setInfoOpen(true);
         }
         setSearchInput('');
@@ -411,7 +415,7 @@ function OfficeMapInner({
 
   const addressDisplay =
     (lang === 'en' ? brand.officeAddressEn : brand.officeAddressAm)?.trim() ||
-    (lang === 'en' ? 'Addis Ababa' : 'አዲስ አበባ');
+    (lang === 'en' ? 'Addis Ababa, opposite Lebu Medhane Alem' : 'አዲስ አበባ፣ ለቡ መድኃኔዓለም ፊት ለፊት');
   const hoursDisplay =
     (lang === 'en' ? brand.officeHoursEn : brand.officeHoursAm)?.trim() ||
     (lang === 'en' ? 'Mon – Sat · 8:30 AM – 6:00 PM' : 'ሰኞ – ቅዳሜ · ከጠዋቱ 2:30 – ምሽቱ 12:00');
@@ -422,9 +426,7 @@ function OfficeMapInner({
 
   const directionsHref = officePlace
     ? `https://www.google.com/maps/dir/?api=1&destination=${officePlace.lat},${officePlace.lng}`
-    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-        `Modern Home Finishing, ${brand.officeAddressEn || 'Addis Ababa, Ethiopia'}`,
-      )}`;
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapSearchQuery)}`;
 
   const searchSlot = (
     <div className="relative">
@@ -441,7 +443,7 @@ function OfficeMapInner({
           placeholder={
             lang === 'en'
               ? 'Search Addis Ababa landmark or project area...'
-              : 'አዲስ አበባ ውስጥ አካባቢ ይፈልጉ (ለምሳሌ ቦሌ፣ ሲኤምሲ)...'
+              : 'አዲስ አበባ ውስጥ አካባቢ ይፈልጉ (ለምሳሌ ለቡ፣ ቦሌ፣ ሲኤምሲ)...'
           }
           className="min-h-[44px] w-full rounded-xl border border-stone-900/15 bg-white/55 py-2.5 pr-4 pl-10 text-base text-[#141413] backdrop-blur-md outline-none transition-colors placeholder:text-stone-400 focus:border-[#141413] sm:text-sm dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-stone-500 dark:focus:border-[#FACC15]"
         />
@@ -472,7 +474,7 @@ function OfficeMapInner({
         <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-6 text-center text-sm text-stone-600 dark:text-stone-300">
           <MapPin className="h-6 w-6 animate-pulse text-[#CA8A04] dark:text-[#FACC15]" />
           <span>
-            {lang === 'en' ? 'Loading Addis Ababa office map...' : 'የቢሮው ካርታ በመጫን ላይ ነው...'}
+            {lang === 'en' ? 'Loading Lebu Medhane Alem office map...' : 'የለቡ መድኃኔዓለም ቢሮ ካርታ በመጫን ላይ ነው...'}
           </span>
         </div>
       )}
@@ -482,6 +484,7 @@ function OfficeMapInner({
           lang={lang}
           officeName={officeName}
           addressDisplay={addressDisplay}
+          mapSearchQuery={mapSearchQuery}
           phoneDisplay={phoneDisplay}
           directionsHref={directionsHref}
         />
@@ -511,12 +514,15 @@ function OfficeMapInner({
           {infoOpen && marker && (
             <InfoWindow
               anchor={marker}
-              maxWidth={240}
+              maxWidth={260}
               onCloseClick={() => setInfoOpen(false)}
             >
               <div className="p-1 text-[#141413]">
                 <p className="text-xs font-bold">{officePlace.name}</p>
-                <p className="mt-0.5 text-[11px] text-stone-600">
+                <p className="mt-0.5 text-[11px] font-medium text-stone-800">
+                  {addressDisplay}
+                </p>
+                <p className="mt-0.5 text-[10px] text-stone-500">
                   {officePlace.formattedAddress}
                 </p>
                 <p className="mt-1 text-[11px] font-medium text-[#A16207]">
@@ -552,7 +558,8 @@ function OfficeFallbackLocation({lang}: {lang: 'en' | 'am'}) {
 
   const addressDisplay =
     (lang === 'en' ? brand.officeAddressEn : brand.officeAddressAm)?.trim() ||
-    (lang === 'en' ? 'Addis Ababa' : 'አዲስ አበባ');
+    (lang === 'en' ? 'Addis Ababa, opposite Lebu Medhane Alem' : 'አዲስ አበባ፣ ለቡ መድኃኔዓለም ፊት ለፊት');
+  const mapSearchQuery = buildOfficialMapQuery(brand.officeAddressEn);
   const hoursDisplay =
     (lang === 'en' ? brand.officeHoursEn : brand.officeHoursAm)?.trim() ||
     (lang === 'en' ? 'Mon – Sat · 8:30 AM – 6:00 PM' : 'ሰኞ – ቅዳሜ · ከጠዋቱ 2:30 – ምሽቱ 12:00');
@@ -562,7 +569,7 @@ function OfficeFallbackLocation({lang}: {lang: 'en' | 'am'}) {
   const officeName = 'MODERN HOME FINISHING';
 
   const directionsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    `Modern Home Finishing, ${brand.officeAddressEn || 'Addis Ababa, Ethiopia'}`,
+    mapSearchQuery,
   )}`;
 
   return (
@@ -580,6 +587,7 @@ function OfficeFallbackLocation({lang}: {lang: 'en' | 'am'}) {
           lang={lang}
           officeName={officeName}
           addressDisplay={addressDisplay}
+          mapSearchQuery={mapSearchQuery}
           phoneDisplay={phoneDisplay}
           directionsHref={directionsHref}
         />

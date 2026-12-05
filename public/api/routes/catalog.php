@@ -349,17 +349,36 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
     // Suppliers
     // -------------------------------------------------------------------------
     if ($root === 'suppliers') {
+        $normalizeSinceYear = static function (mixed $raw): ?int {
+            if ($raw === null || $raw === '') {
+                return null;
+            }
+            $year = (int) $raw;
+            return ($year >= 1901 && $year <= 2155) ? $year : null;
+        };
+
+        $validateWebsite = static function (mixed $raw): ?string {
+            $web = trim((string) ($raw ?? ''));
+            if ($web === '') {
+                return null;
+            }
+            if (strlen($web) > 255 || !isSafeLinkUrl($web, true) || preg_match('#^https?://#i', $web) !== 1) {
+                apiError(400, 'Website URL must start with http:// or https:// and be 255 characters or fewer.');
+            }
+            return $web;
+        };
+
         $mapSupplier = fn (array $r): array => [
             'id'          => (string) $r['id'],
             'name'        => ['en' => (string) $r['name_en'], 'am' => (string) ($r['name_am'] ?? $r['name_en'])],
             'description' => ['en' => (string) ($r['description_en'] ?? ''), 'am' => (string) ($r['description_am'] ?? '')],
             'category'    => (string) $r['category'],
             'linkType'    => (string) $r['link_type'],
-            'phone'       => (string) $r['phone'],
-            'email'       => (string) ($r['email'] ?? ''),
+            'phone'       => trim((string) ($r['phone'] ?? '')),
+            'email'       => trim((string) ($r['email'] ?? '')),
             'website'     => $r['website'] !== null ? (string) $r['website'] : null,
             'address'     => ['en' => (string) ($r['address_en'] ?? ''), 'am' => (string) ($r['address_am'] ?? '')],
-            'since'       => (int) ($r['linked_since'] ?? 2024),
+            'since'       => ($r['linked_since'] !== null && (int) $r['linked_since'] >= 1901) ? (int) $r['linked_since'] : 0,
             'featured'    => ((int) $r['is_featured']) === 1,
             'logo'        => getMediaPathById($pdo, $r['logo_media_id'] !== null ? (int) $r['logo_media_id'] : null),
             'status'      => (string) $r['status'],
@@ -391,92 +410,177 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
 
         if ($method === 'POST' && $idStr === null) {
             $b = readJsonBody();
+            $nameEn = trim((string) ($b['name']['en'] ?? ''));
+            if ($nameEn === '') {
+                apiError(400, 'English supplier name is required.');
+            }
+            $website = $validateWebsite($b['website'] ?? null);
+            $since = $normalizeSinceYear($b['since'] ?? null);
             try {
                 $logoId = resolveMediaId($pdo, $b['logo'] ?? null, $uid);
             } catch (RuntimeException $e) {
                 apiError(400, $e->getMessage());
             }
             $linkType = in_array($b['linkType'] ?? '', ['supplier', 'subcontractor', 'partner'], true) ? $b['linkType'] : 'supplier';
-            $ins = $pdo->prepare(
-                'INSERT INTO suppliers (name_en, name_am, description_en, description_am, category, link_type, '
-                . 'phone, email, website, address_en, address_am, linked_since, is_featured, logo_media_id, status, created_by, updated_by) '
-                . 'VALUES (:nen, :nam, :den, :dam, :cat, :lt, :ph, :em, :web, :aen, :aam, :since, :feat, :logo, :st, :cby, :uby)'
-            );
-            $ins->execute([
-                ':nen'   => trim((string) ($b['name']['en'] ?? '')),
-                ':nam'   => trim((string) ($b['name']['am'] ?? '')),
-                ':den'   => trim((string) ($b['description']['en'] ?? '')),
-                ':dam'   => trim((string) ($b['description']['am'] ?? '')),
-                ':cat'   => trim((string) ($b['category'] ?? 'cement')),
-                ':lt'    => $linkType,
-                ':ph'    => trim((string) ($b['phone'] ?? '')),
-                ':em'    => trim((string) ($b['email'] ?? '')),
-                ':web'   => !empty($b['website']) ? trim((string) $b['website']) : null,
-                ':aen'   => trim((string) ($b['address']['en'] ?? '')),
-                ':aam'   => trim((string) ($b['address']['am'] ?? '')),
-                ':since' => (int) ($b['since'] ?? 2024),
-                ':feat'  => !empty($b['featured']) ? 1 : 0,
-                ':logo'  => $logoId,
-                ':st'    => ($b['status'] ?? 'published') === 'draft' ? 'draft' : 'published',
-                ':cby'   => $uid,
-                ':uby'   => $uid,
-            ]);
-            $newId = (int) $pdo->lastInsertId();
-            logActivity($pdo, $uid, 'create', 'suppliers', (string) $newId, 'Created supplier');
-            $rowStmt = $pdo->prepare('SELECT * FROM suppliers WHERE id = :id LIMIT 1');
-            $rowStmt->execute([':id' => $newId]);
-            apiJson($mapSupplier($rowStmt->fetch()), 201);
+            try {
+                $ins = $pdo->prepare(
+                    'INSERT INTO suppliers (name_en, name_am, description_en, description_am, category, link_type, '
+                    . 'phone, email, website, address_en, address_am, linked_since, is_featured, logo_media_id, status, created_by, updated_by) '
+                    . 'VALUES (:nen, :nam, :den, :dam, :cat, :lt, :ph, :em, :web, :aen, :aam, :since, :feat, :logo, :st, :cby, :uby)'
+                );
+                $ins->execute([
+                    ':nen'   => $nameEn,
+                    ':nam'   => trim((string) ($b['name']['am'] ?? '')),
+                    ':den'   => trim((string) ($b['description']['en'] ?? '')),
+                    ':dam'   => trim((string) ($b['description']['am'] ?? '')),
+                    ':cat'   => trim((string) ($b['category'] ?? 'cement')) ?: 'cement',
+                    ':lt'    => $linkType,
+                    ':ph'    => trim((string) ($b['phone'] ?? '')),
+                    ':em'    => trim((string) ($b['email'] ?? '')),
+                    ':web'   => $website,
+                    ':aen'   => trim((string) ($b['address']['en'] ?? '')),
+                    ':aam'   => trim((string) ($b['address']['am'] ?? '')),
+                    ':since' => $since,
+                    ':feat'  => !empty($b['featured']) ? 1 : 0,
+                    ':logo'  => $logoId,
+                    ':st'    => ($b['status'] ?? 'published') === 'draft' ? 'draft' : 'published',
+                    ':cby'   => $uid,
+                    ':uby'   => $uid,
+                ]);
+                $newId = (int) $pdo->lastInsertId();
+                logActivity($pdo, $uid, 'create', 'suppliers', (string) $newId, 'Created supplier');
+                $rowStmt = $pdo->prepare('SELECT * FROM suppliers WHERE id = :id LIMIT 1');
+                $rowStmt->execute([':id' => $newId]);
+                apiJson($mapSupplier($rowStmt->fetch()), 201);
+            } catch (Throwable $e) {
+                error_log('MHF API create supplier error: ' . $e->getMessage());
+                apiError(500, 'Unable to save supplier. Verify all fields and try again.');
+            }
         }
 
         $id = parseNumericId((string) $idStr);
 
         if ($method === 'PATCH') {
+            $existsStmt = $pdo->prepare('SELECT id FROM suppliers WHERE id = :id LIMIT 1');
+            $existsStmt->execute([':id' => $id]);
+            if (!$existsStmt->fetch()) {
+                apiError(404, 'Supplier not found.');
+            }
             $b = readJsonBody();
             $sets = ['updated_by = :uby'];
             $params = [':uby' => $uid, ':id' => $id];
-            if (isset($b['name']['en'])) { $sets[] = 'name_en = :nen'; $params[':nen'] = trim((string) $b['name']['en']); }
-            if (isset($b['name']['am'])) { $sets[] = 'name_am = :nam'; $params[':nam'] = trim((string) $b['name']['am']); }
-            if (isset($b['description']['en'])) { $sets[] = 'description_en = :den'; $params[':den'] = trim((string) $b['description']['en']); }
-            if (isset($b['description']['am'])) { $sets[] = 'description_am = :dam'; $params[':dam'] = trim((string) $b['description']['am']); }
-            if (isset($b['category'])) { $sets[] = 'category = :cat'; $params[':cat'] = trim((string) $b['category']); }
-            if (isset($b['linkType']) && in_array($b['linkType'], ['supplier', 'subcontractor', 'partner'], true)) { $sets[] = 'link_type = :lt'; $params[':lt'] = $b['linkType']; }
-            if (isset($b['phone'])) { $sets[] = 'phone = :ph'; $params[':ph'] = trim((string) $b['phone']); }
-            if (isset($b['email'])) { $sets[] = 'email = :em'; $params[':em'] = trim((string) $b['email']); }
-            if (array_key_exists('website', $b)) { $sets[] = 'website = :web'; $params[':web'] = $b['website'] ? trim((string) $b['website']) : null; }
-            if (isset($b['address']['en'])) { $sets[] = 'address_en = :aen'; $params[':aen'] = trim((string) $b['address']['en']); }
-            if (isset($b['address']['am'])) { $sets[] = 'address_am = :aam'; $params[':aam'] = trim((string) $b['address']['am']); }
-            if (isset($b['since'])) { $sets[] = 'linked_since = :since'; $params[':since'] = (int) $b['since']; }
-            if (array_key_exists('featured', $b)) { $sets[] = 'is_featured = :feat'; $params[':feat'] = !empty($b['featured']) ? 1 : 0; }
+            if (isset($b['name']) && is_array($b['name'])) {
+                if (array_key_exists('en', $b['name'])) {
+                    $nen = trim((string) $b['name']['en']);
+                    if ($nen === '') {
+                        apiError(400, 'English supplier name cannot be empty.');
+                    }
+                    $sets[] = 'name_en = :nen';
+                    $params[':nen'] = $nen;
+                }
+                if (array_key_exists('am', $b['name'])) {
+                    $sets[] = 'name_am = :nam';
+                    $params[':nam'] = trim((string) ($b['name']['am'] ?? ''));
+                }
+            }
+            if (isset($b['description']) && is_array($b['description'])) {
+                if (array_key_exists('en', $b['description'])) {
+                    $sets[] = 'description_en = :den';
+                    $params[':den'] = trim((string) ($b['description']['en'] ?? ''));
+                }
+                if (array_key_exists('am', $b['description'])) {
+                    $sets[] = 'description_am = :dam';
+                    $params[':dam'] = trim((string) ($b['description']['am'] ?? ''));
+                }
+            }
+            if (isset($b['category'])) {
+                $cat = trim((string) $b['category']);
+                if ($cat !== '') {
+                    $sets[] = 'category = :cat';
+                    $params[':cat'] = $cat;
+                }
+            }
+            if (isset($b['linkType']) && in_array($b['linkType'], ['supplier', 'subcontractor', 'partner'], true)) {
+                $sets[] = 'link_type = :lt';
+                $params[':lt'] = $b['linkType'];
+            }
+            if (array_key_exists('phone', $b)) {
+                $sets[] = 'phone = :ph';
+                $params[':ph'] = trim((string) ($b['phone'] ?? ''));
+            }
+            if (array_key_exists('email', $b)) {
+                $sets[] = 'email = :em';
+                $params[':em'] = trim((string) ($b['email'] ?? ''));
+            }
+            if (array_key_exists('website', $b)) {
+                $sets[] = 'website = :web';
+                $params[':web'] = $validateWebsite($b['website']);
+            }
+            if (isset($b['address']) && is_array($b['address'])) {
+                if (array_key_exists('en', $b['address'])) {
+                    $sets[] = 'address_en = :aen';
+                    $params[':aen'] = trim((string) ($b['address']['en'] ?? ''));
+                }
+                if (array_key_exists('am', $b['address'])) {
+                    $sets[] = 'address_am = :aam';
+                    $params[':aam'] = trim((string) ($b['address']['am'] ?? ''));
+                }
+            }
+            if (array_key_exists('since', $b)) {
+                $sets[] = 'linked_since = :since';
+                $params[':since'] = $normalizeSinceYear($b['since']);
+            }
+            if (array_key_exists('featured', $b)) {
+                $sets[] = 'is_featured = :feat';
+                $params[':feat'] = !empty($b['featured']) ? 1 : 0;
+            }
             if (array_key_exists('logo', $b)) {
                 try {
                     $sets[] = 'logo_media_id = :logo';
-                    $params[':logo'] = resolveMediaId($pdo, $b['logo'], $uid);
+                    $params[':logo'] = resolveMediaId($pdo, is_string($b['logo']) ? $b['logo'] : null, $uid);
                 } catch (RuntimeException $e) {
                     apiError(400, $e->getMessage());
                 }
             }
-            if (isset($b['status'])) { $sets[] = 'status = :st'; $params[':st'] = $b['status'] === 'draft' ? 'draft' : 'published'; }
+            if (isset($b['status'])) {
+                $sets[] = 'status = :st';
+                $params[':st'] = $b['status'] === 'draft' ? 'draft' : 'published';
+            }
 
-            $pdo->prepare('UPDATE suppliers SET ' . implode(', ', $sets) . ' WHERE id = :id')->execute($params);
-            logActivity($pdo, $uid, 'update', 'suppliers', (string) $id, 'Updated supplier');
-            $row = $pdo->prepare('SELECT * FROM suppliers WHERE id = :id LIMIT 1');
-            $row->execute([':id' => $id]);
-            apiJson($mapSupplier($row->fetch()));
+            try {
+                $pdo->prepare('UPDATE suppliers SET ' . implode(', ', $sets) . ' WHERE id = :id')->execute($params);
+                logActivity($pdo, $uid, 'update', 'suppliers', (string) $id, 'Updated supplier');
+                $row = $pdo->prepare('SELECT * FROM suppliers WHERE id = :id LIMIT 1');
+                $row->execute([':id' => $id]);
+                apiJson($mapSupplier($row->fetch()));
+            } catch (Throwable $e) {
+                error_log('MHF API update supplier error: ' . $e->getMessage());
+                apiError(500, 'Unable to update supplier.');
+            }
         }
 
         if ($method === 'DELETE' && $sub === null) {
             requireRole($actor, 'owner');
-            $pdo->prepare('UPDATE suppliers SET deleted_at = NOW(), updated_by = :uby WHERE id = :id')->execute([':uby' => $uid, ':id' => $id]);
+            $stmt = $pdo->prepare('UPDATE suppliers SET deleted_at = NOW(), updated_by = :uby WHERE id = :id');
+            $stmt->execute([':uby' => $uid, ':id' => $id]);
+            if ($stmt->rowCount() === 0) {
+                apiError(404, 'Supplier not found.');
+            }
             logActivity($pdo, $uid, 'delete', 'suppliers', (string) $id, 'Archived supplier');
             apiJson(['ok' => true]);
         }
 
         if ($method === 'POST' && $sub === 'restore') {
-            $pdo->prepare('UPDATE suppliers SET deleted_at = NULL, updated_by = :uby WHERE id = :id')->execute([':uby' => $uid, ':id' => $id]);
-            logActivity($pdo, $uid, 'restore', 'suppliers', (string) $id, 'Restored supplier');
+            $stmt = $pdo->prepare('UPDATE suppliers SET deleted_at = NULL, updated_by = :uby WHERE id = :id');
+            $stmt->execute([':uby' => $uid, ':id' => $id]);
             $row = $pdo->prepare('SELECT * FROM suppliers WHERE id = :id LIMIT 1');
             $row->execute([':id' => $id]);
-            apiJson($mapSupplier($row->fetch()));
+            $found = $row->fetch();
+            if (!$found) {
+                apiError(404, 'Supplier not found.');
+            }
+            logActivity($pdo, $uid, 'restore', 'suppliers', (string) $id, 'Restored supplier');
+            apiJson($mapSupplier($found));
         }
     }
 
@@ -484,17 +588,36 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
     // Partners
     // -------------------------------------------------------------------------
     if ($root === 'partners') {
+        $normalizeSinceYear = static function (mixed $raw): ?int {
+            if ($raw === null || $raw === '') {
+                return null;
+            }
+            $year = (int) $raw;
+            return ($year >= 1901 && $year <= 2155) ? $year : null;
+        };
+
+        $validateWebsite = static function (mixed $raw): ?string {
+            $web = trim((string) ($raw ?? ''));
+            if ($web === '') {
+                return null;
+            }
+            if (strlen($web) > 255 || !isSafeLinkUrl($web, true) || preg_match('#^https?://#i', $web) !== 1) {
+                apiError(400, 'Website URL must start with http:// or https:// and be 255 characters or fewer.');
+            }
+            return $web;
+        };
+
         $mapPartner = fn (array $r): array => [
             'id'          => (string) $r['id'],
             'name'        => ['en' => (string) $r['name_en'], 'am' => (string) ($r['name_am'] ?? $r['name_en'])],
             'description' => ['en' => (string) ($r['description_en'] ?? ''), 'am' => (string) ($r['description_am'] ?? '')],
             'specialty'   => (string) $r['category'],
             'linkType'    => (string) $r['link_type'],
-            'phone'       => (string) $r['phone'],
-            'email'       => (string) ($r['email'] ?? ''),
+            'phone'       => trim((string) ($r['phone'] ?? '')),
+            'email'       => trim((string) ($r['email'] ?? '')),
             'website'     => $r['website'] !== null ? (string) $r['website'] : null,
             'address'     => ['en' => (string) ($r['address_en'] ?? ''), 'am' => (string) ($r['address_am'] ?? '')],
-            'since'       => (int) ($r['linked_since'] ?? 2024),
+            'since'       => ($r['linked_since'] !== null && (int) $r['linked_since'] >= 1901) ? (int) $r['linked_since'] : 0,
             'featured'    => ((int) $r['is_featured']) === 1,
             'logo'        => getMediaPathById($pdo, $r['logo_media_id'] !== null ? (int) $r['logo_media_id'] : null),
             'status'      => (string) $r['status'],
@@ -519,91 +642,178 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
 
         if ($method === 'POST' && $idStr === null) {
             $b = readJsonBody();
+            $nameEn = trim((string) ($b['name']['en'] ?? ''));
+            $specialty = trim((string) ($b['specialty'] ?? ''));
+            if ($nameEn === '' || $specialty === '') {
+                apiError(400, 'Partner English name and specialty are required.');
+            }
+            $website = $validateWebsite($b['website'] ?? null);
+            $since = $normalizeSinceYear($b['since'] ?? null);
             try {
                 $logoId = resolveMediaId($pdo, $b['logo'] ?? null, $uid);
             } catch (RuntimeException $e) {
                 apiError(400, $e->getMessage());
             }
             $linkType = in_array($b['linkType'] ?? '', ['partner', 'subcontractor', 'consultant'], true) ? $b['linkType'] : 'partner';
-            $ins = $pdo->prepare(
-                'INSERT INTO partners (name_en, name_am, description_en, description_am, category, link_type, '
-                . 'phone, email, website, address_en, address_am, linked_since, is_featured, logo_media_id, status, created_by, updated_by) '
-                . 'VALUES (:nen, :nam, :den, :dam, :cat, :lt, :ph, :em, :web, :aen, :aam, :since, :feat, :logo, :st, :cby, :uby)'
-            );
-            $ins->execute([
-                ':nen'   => trim((string) ($b['name']['en'] ?? '')),
-                ':nam'   => trim((string) ($b['name']['am'] ?? '')),
-                ':den'   => trim((string) ($b['description']['en'] ?? '')),
-                ':dam'   => trim((string) ($b['description']['am'] ?? '')),
-                ':cat'   => trim((string) ($b['specialty'] ?? 'Engineering')),
-                ':lt'    => $linkType,
-                ':ph'    => trim((string) ($b['phone'] ?? '')),
-                ':em'    => trim((string) ($b['email'] ?? '')),
-                ':web'   => !empty($b['website']) ? trim((string) $b['website']) : null,
-                ':aen'   => trim((string) ($b['address']['en'] ?? '')),
-                ':aam'   => trim((string) ($b['address']['am'] ?? '')),
-                ':since' => (int) ($b['since'] ?? 2024),
-                ':feat'  => !empty($b['featured']) ? 1 : 0,
-                ':logo'  => $logoId,
-                ':st'    => ($b['status'] ?? 'published') === 'draft' ? 'draft' : 'published',
-                ':cby'   => $uid,
-                ':uby'   => $uid,
-            ]);
-            $newId = (int) $pdo->lastInsertId();
-            logActivity($pdo, $uid, 'create', 'partners', (string) $newId, 'Created partner');
-            $rowStmt = $pdo->prepare('SELECT * FROM partners WHERE id = :id LIMIT 1');
-            $rowStmt->execute([':id' => $newId]);
-            apiJson($mapPartner($rowStmt->fetch()), 201);
+            try {
+                $ins = $pdo->prepare(
+                    'INSERT INTO partners (name_en, name_am, description_en, description_am, category, link_type, '
+                    . 'phone, email, website, address_en, address_am, linked_since, is_featured, logo_media_id, status, created_by, updated_by) '
+                    . 'VALUES (:nen, :nam, :den, :dam, :cat, :lt, :ph, :em, :web, :aen, :aam, :since, :feat, :logo, :st, :cby, :uby)'
+                );
+                $ins->execute([
+                    ':nen'   => $nameEn,
+                    ':nam'   => trim((string) ($b['name']['am'] ?? '')),
+                    ':den'   => trim((string) ($b['description']['en'] ?? '')),
+                    ':dam'   => trim((string) ($b['description']['am'] ?? '')),
+                    ':cat'   => $specialty,
+                    ':lt'    => $linkType,
+                    ':ph'    => trim((string) ($b['phone'] ?? '')),
+                    ':em'    => trim((string) ($b['email'] ?? '')),
+                    ':web'   => $website,
+                    ':aen'   => trim((string) ($b['address']['en'] ?? '')),
+                    ':aam'   => trim((string) ($b['address']['am'] ?? '')),
+                    ':since' => $since,
+                    ':feat'  => !empty($b['featured']) ? 1 : 0,
+                    ':logo'  => $logoId,
+                    ':st'    => ($b['status'] ?? 'published') === 'draft' ? 'draft' : 'published',
+                    ':cby'   => $uid,
+                    ':uby'   => $uid,
+                ]);
+                $newId = (int) $pdo->lastInsertId();
+                logActivity($pdo, $uid, 'create', 'partners', (string) $newId, 'Created partner');
+                $rowStmt = $pdo->prepare('SELECT * FROM partners WHERE id = :id LIMIT 1');
+                $rowStmt->execute([':id' => $newId]);
+                apiJson($mapPartner($rowStmt->fetch()), 201);
+            } catch (Throwable $e) {
+                error_log('MHF API create partner error: ' . $e->getMessage());
+                apiError(500, 'Unable to save partner company. Verify all fields and try again.');
+            }
         }
 
         $id = parseNumericId((string) $idStr);
 
         if ($method === 'PATCH') {
+            $existsStmt = $pdo->prepare('SELECT id FROM partners WHERE id = :id LIMIT 1');
+            $existsStmt->execute([':id' => $id]);
+            if (!$existsStmt->fetch()) {
+                apiError(404, 'Partner company not found.');
+            }
             $b = readJsonBody();
             $sets = ['updated_by = :uby'];
             $params = [':uby' => $uid, ':id' => $id];
-            if (isset($b['name']['en'])) { $sets[] = 'name_en = :nen'; $params[':nen'] = trim((string) $b['name']['en']); }
-            if (isset($b['name']['am'])) { $sets[] = 'name_am = :nam'; $params[':nam'] = trim((string) $b['name']['am']); }
-            if (isset($b['description']['en'])) { $sets[] = 'description_en = :den'; $params[':den'] = trim((string) $b['description']['en']); }
-            if (isset($b['description']['am'])) { $sets[] = 'description_am = :dam'; $params[':dam'] = trim((string) $b['description']['am']); }
-            if (isset($b['specialty'])) { $sets[] = 'category = :cat'; $params[':cat'] = trim((string) $b['specialty']); }
-            if (isset($b['linkType']) && in_array($b['linkType'], ['partner', 'subcontractor', 'consultant'], true)) { $sets[] = 'link_type = :lt'; $params[':lt'] = $b['linkType']; }
-            if (isset($b['phone'])) { $sets[] = 'phone = :ph'; $params[':ph'] = trim((string) $b['phone']); }
-            if (isset($b['email'])) { $sets[] = 'email = :em'; $params[':em'] = trim((string) $b['email']); }
-            if (array_key_exists('website', $b)) { $sets[] = 'website = :web'; $params[':web'] = $b['website'] ? trim((string) $b['website']) : null; }
-            if (isset($b['address']['en'])) { $sets[] = 'address_en = :aen'; $params[':aen'] = trim((string) $b['address']['en']); }
-            if (isset($b['address']['am'])) { $sets[] = 'address_am = :aam'; $params[':aam'] = trim((string) $b['address']['am']); }
-            if (isset($b['since'])) { $sets[] = 'linked_since = :since'; $params[':since'] = (int) $b['since']; }
-            if (array_key_exists('featured', $b)) { $sets[] = 'is_featured = :feat'; $params[':feat'] = !empty($b['featured']) ? 1 : 0; }
+            if (isset($b['name']) && is_array($b['name'])) {
+                if (array_key_exists('en', $b['name'])) {
+                    $nen = trim((string) $b['name']['en']);
+                    if ($nen === '') {
+                        apiError(400, 'Partner English name cannot be empty.');
+                    }
+                    $sets[] = 'name_en = :nen';
+                    $params[':nen'] = $nen;
+                }
+                if (array_key_exists('am', $b['name'])) {
+                    $sets[] = 'name_am = :nam';
+                    $params[':nam'] = trim((string) ($b['name']['am'] ?? ''));
+                }
+            }
+            if (isset($b['description']) && is_array($b['description'])) {
+                if (array_key_exists('en', $b['description'])) {
+                    $sets[] = 'description_en = :den';
+                    $params[':den'] = trim((string) ($b['description']['en'] ?? ''));
+                }
+                if (array_key_exists('am', $b['description'])) {
+                    $sets[] = 'description_am = :dam';
+                    $params[':dam'] = trim((string) ($b['description']['am'] ?? ''));
+                }
+            }
+            if (array_key_exists('specialty', $b)) {
+                $cat = trim((string) ($b['specialty'] ?? ''));
+                if ($cat === '') {
+                    apiError(400, 'Partner specialty cannot be empty.');
+                }
+                $sets[] = 'category = :cat';
+                $params[':cat'] = $cat;
+            }
+            if (isset($b['linkType']) && in_array($b['linkType'], ['partner', 'subcontractor', 'consultant'], true)) {
+                $sets[] = 'link_type = :lt';
+                $params[':lt'] = $b['linkType'];
+            }
+            if (array_key_exists('phone', $b)) {
+                $sets[] = 'phone = :ph';
+                $params[':ph'] = trim((string) ($b['phone'] ?? ''));
+            }
+            if (array_key_exists('email', $b)) {
+                $sets[] = 'email = :em';
+                $params[':em'] = trim((string) ($b['email'] ?? ''));
+            }
+            if (array_key_exists('website', $b)) {
+                $sets[] = 'website = :web';
+                $params[':web'] = $validateWebsite($b['website']);
+            }
+            if (isset($b['address']) && is_array($b['address'])) {
+                if (array_key_exists('en', $b['address'])) {
+                    $sets[] = 'address_en = :aen';
+                    $params[':aen'] = trim((string) ($b['address']['en'] ?? ''));
+                }
+                if (array_key_exists('am', $b['address'])) {
+                    $sets[] = 'address_am = :aam';
+                    $params[':aam'] = trim((string) ($b['address']['am'] ?? ''));
+                }
+            }
+            if (array_key_exists('since', $b)) {
+                $sets[] = 'linked_since = :since';
+                $params[':since'] = $normalizeSinceYear($b['since']);
+            }
+            if (array_key_exists('featured', $b)) {
+                $sets[] = 'is_featured = :feat';
+                $params[':feat'] = !empty($b['featured']) ? 1 : 0;
+            }
             if (array_key_exists('logo', $b)) {
                 try {
                     $sets[] = 'logo_media_id = :logo';
-                    $params[':logo'] = resolveMediaId($pdo, $b['logo'], $uid);
+                    $params[':logo'] = resolveMediaId($pdo, is_string($b['logo']) ? $b['logo'] : null, $uid);
                 } catch (RuntimeException $e) {
                     apiError(400, $e->getMessage());
                 }
             }
-            if (isset($b['status'])) { $sets[] = 'status = :st'; $params[':st'] = $b['status'] === 'draft' ? 'draft' : 'published'; }
+            if (isset($b['status'])) {
+                $sets[] = 'status = :st';
+                $params[':st'] = $b['status'] === 'draft' ? 'draft' : 'published';
+            }
 
-            $pdo->prepare('UPDATE partners SET ' . implode(', ', $sets) . ' WHERE id = :id')->execute($params);
-            logActivity($pdo, $uid, 'update', 'partners', (string) $id, 'Updated partner');
-            $row = $pdo->prepare('SELECT * FROM partners WHERE id = :id LIMIT 1');
-            $row->execute([':id' => $id]);
-            apiJson($mapPartner($row->fetch()));
+            try {
+                $pdo->prepare('UPDATE partners SET ' . implode(', ', $sets) . ' WHERE id = :id')->execute($params);
+                logActivity($pdo, $uid, 'update', 'partners', (string) $id, 'Updated partner');
+                $row = $pdo->prepare('SELECT * FROM partners WHERE id = :id LIMIT 1');
+                $row->execute([':id' => $id]);
+                apiJson($mapPartner($row->fetch()));
+            } catch (Throwable $e) {
+                error_log('MHF API update partner error: ' . $e->getMessage());
+                apiError(500, 'Unable to update partner company.');
+            }
         }
 
         if ($method === 'DELETE' && $sub === null) {
-            $pdo->prepare('UPDATE partners SET deleted_at = NOW(), updated_by = :uby WHERE id = :id')->execute([':uby' => $uid, ':id' => $id]);
+            $stmt = $pdo->prepare('UPDATE partners SET deleted_at = NOW(), updated_by = :uby WHERE id = :id');
+            $stmt->execute([':uby' => $uid, ':id' => $id]);
+            if ($stmt->rowCount() === 0) {
+                apiError(404, 'Partner company not found.');
+            }
             logActivity($pdo, $uid, 'delete', 'partners', (string) $id, 'Archived partner');
             apiJson(['ok' => true]);
         }
 
         if ($method === 'POST' && $sub === 'restore') {
-            $pdo->prepare('UPDATE partners SET deleted_at = NULL, updated_by = :uby WHERE id = :id')->execute([':uby' => $uid, ':id' => $id]);
-            logActivity($pdo, $uid, 'restore', 'partners', (string) $id, 'Restored partner');
+            $stmt = $pdo->prepare('UPDATE partners SET deleted_at = NULL, updated_by = :uby WHERE id = :id');
+            $stmt->execute([':uby' => $uid, ':id' => $id]);
             $row = $pdo->prepare('SELECT * FROM partners WHERE id = :id LIMIT 1');
             $row->execute([':id' => $id]);
-            apiJson($mapPartner($row->fetch()));
+            $found = $row->fetch();
+            if (!$found) {
+                apiError(404, 'Partner company not found.');
+            }
+            logActivity($pdo, $uid, 'restore', 'partners', (string) $id, 'Restored partner');
+            apiJson($mapPartner($found));
         }
     }
 
@@ -1275,15 +1485,26 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
     // Ads
     // -------------------------------------------------------------------------
     if ($root === 'ads') {
-        $mapAd = fn (array $r): array => [
+        $normalizeAdDateSql = static function (mixed $value, bool $endOfDay, string $label): string {
+            $raw = trim((string) ($value ?? ''));
+            if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})(?:[T\s].*)?$/', $raw, $m)) {
+                throw new RuntimeException("{$label} must be a valid YYYY-MM-DD date.");
+            }
+            if (!checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+                throw new RuntimeException("{$label} is not a valid calendar date.");
+            }
+            return sprintf('%s-%s-%s %s', $m[1], $m[2], $m[3], $endOfDay ? '23:59:59' : '00:00:00');
+        };
+
+        $mapAd = static fn (array $r): array => [
             'id'        => (string) $r['id'],
             'title'     => ['en' => (string) $r['title_en'], 'am' => (string) ($r['title_am'] ?? $r['title_en'])],
             'body'      => ['en' => (string) $r['text_en'], 'am' => (string) ($r['text_am'] ?? $r['text_en'])],
             'image'     => getMediaPathById($pdo, $r['image_media_id'] !== null ? (int) $r['image_media_id'] : null),
             'linkUrl'   => (string) $r['link_url'],
             'placement' => (string) $r['placement'],
-            'startDate' => $r['starts_at'] ? substr((string) $r['starts_at'], 0, 10) : gmdate('Y-m-d'),
-            'endDate'   => $r['ends_at'] ? substr((string) $r['ends_at'], 0, 10) : gmdate('Y-m-d', strtotime('+30 days')),
+            'startDate' => $r['starts_at'] ? substr((string) $r['starts_at'], 0, 10) : date('Y-m-d'),
+            'endDate'   => $r['ends_at'] ? substr((string) $r['ends_at'], 0, 10) : date('Y-m-d', strtotime('+14 days')),
             'active'    => ((int) $r['is_active']) === 1,
             'createdAt' => toIsoDate((string) $r['created_at']) ?? gmdate('c'),
             'updatedAt' => toIsoDate((string) $r['updated_at']) ?? gmdate('c'),
@@ -1298,78 +1519,162 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
 
         if ($method === 'POST' && $idStr === null) {
             $b = readJsonBody();
-            $linkUrl = trim((string) ($b['linkUrl'] ?? '/materials'));
-            if (!isSafeLinkUrl($linkUrl)) {
-                apiError(400, 'Ad link URL must be a safe #anchor, /route, or https:// URL.');
-            }
-            $placement = in_array($b['placement'] ?? '', ['home_banner', 'materials_page', 'between_sections'], true)
-                ? $b['placement']
-                : 'home_banner';
             try {
-                $imgId = resolveMediaId($pdo, $b['image'] ?? null, $uid);
+                $titleEn = mb_substr(trim((string) ($b['title']['en'] ?? '')), 0, 180, 'UTF-8');
+                if ($titleEn === '') {
+                    throw new RuntimeException('English headline is required.');
+                }
+                $titleAm = mb_substr(trim((string) ($b['title']['am'] ?? '')), 0, 180, 'UTF-8');
+                $bodyEn = trim((string) ($b['body']['en'] ?? ''));
+                $bodyAm = trim((string) ($b['body']['am'] ?? ''));
+
+                $linkUrl = trim((string) ($b['linkUrl'] ?? '/materials'));
+                if ($linkUrl === '') {
+                    $linkUrl = '/materials';
+                }
+                if (strlen($linkUrl) > 500) {
+                    throw new RuntimeException('Ad link URL exceeds maximum length (500 characters).');
+                }
+                if (!isSafeLinkUrl($linkUrl, false)) {
+                    throw new RuntimeException('Ad link URL must be a safe #anchor, /route, or https:// URL.');
+                }
+
+                $placement = in_array($b['placement'] ?? '', ['home_banner', 'materials_page', 'between_sections'], true)
+                    ? $b['placement']
+                    : 'home_banner';
+
+                $rawStart = (array_key_exists('startDate', $b) && trim((string) $b['startDate']) !== '')
+                    ? $b['startDate']
+                    : date('Y-m-d');
+                $rawEnd = (array_key_exists('endDate', $b) && trim((string) $b['endDate']) !== '')
+                    ? $b['endDate']
+                    : date('Y-m-d', strtotime('+14 days'));
+                $startSql = $normalizeAdDateSql($rawStart, false, 'Start date');
+                $endSql = $normalizeAdDateSql($rawEnd, true, 'End date');
+                if (substr($startSql, 0, 10) > substr($endSql, 0, 10)) {
+                    throw new RuntimeException('End date must be on or after start date.');
+                }
+
+                $imgId = resolveMediaId($pdo, isset($b['image']) ? (string) $b['image'] : null, $uid);
+
+                $ins = $pdo->prepare(
+                    'INSERT INTO ads (title_en, title_am, text_en, text_am, image_media_id, link_url, placement, starts_at, ends_at, is_active, created_by, updated_by) '
+                    . 'VALUES (:ten, :tam, :ben, :bam, :img, :url, :pl, :sa, :ea, :act, :cby, :uby)'
+                );
+                $ins->execute([
+                    ':ten' => $titleEn,
+                    ':tam' => $titleAm,
+                    ':ben' => $bodyEn,
+                    ':bam' => $bodyAm,
+                    ':img' => $imgId,
+                    ':url' => $linkUrl,
+                    ':pl'  => $placement,
+                    ':sa'  => $startSql,
+                    ':ea'  => $endSql,
+                    ':act' => !empty($b['active']) ? 1 : 0,
+                    ':cby' => $uid,
+                    ':uby' => $uid,
+                ]);
+                $newId = (int) $pdo->lastInsertId();
+                logActivity($pdo, $uid, 'create', 'ads', (string) $newId, 'Created ad');
+                $rowStmt = $pdo->prepare('SELECT * FROM ads WHERE id = :id LIMIT 1');
+                $rowStmt->execute([':id' => $newId]);
+                apiJson($mapAd($rowStmt->fetch()), 201);
             } catch (RuntimeException $e) {
                 apiError(400, $e->getMessage());
+            } catch (Throwable $e) {
+                error_log('Create ad error: ' . $e->getMessage());
+                apiError(500, 'Unable to create promotion.');
             }
-            $ins = $pdo->prepare(
-                'INSERT INTO ads (title_en, title_am, text_en, text_am, image_media_id, link_url, placement, starts_at, ends_at, is_active, created_by, updated_by) '
-                . 'VALUES (:ten, :tam, :ben, :bam, :img, :url, :pl, :sa, :ea, :act, :cby, :uby)'
-            );
-            $ins->execute([
-                ':ten' => trim((string) ($b['title']['en'] ?? '')),
-                ':tam' => trim((string) ($b['title']['am'] ?? '')),
-                ':ben' => trim((string) ($b['body']['en'] ?? '')),
-                ':bam' => trim((string) ($b['body']['am'] ?? '')),
-                ':img' => $imgId,
-                ':url' => $linkUrl,
-                ':pl'  => $placement,
-                ':sa'  => toMysqlDateTime($b['startDate'] ?? null),
-                ':ea'  => toMysqlDateTime($b['endDate'] ?? null, null, true),
-                ':act' => !empty($b['active']) ? 1 : 0,
-                ':cby' => $uid,
-                ':uby' => $uid,
-            ]);
-            $newId = (int) $pdo->lastInsertId();
-            logActivity($pdo, $uid, 'create', 'ads', (string) $newId, 'Created ad');
-            $rowStmt = $pdo->prepare('SELECT * FROM ads WHERE id = :id LIMIT 1');
-            $rowStmt->execute([':id' => $newId]);
-            apiJson($mapAd($rowStmt->fetch()), 201);
         }
 
         $id = parseNumericId((string) $idStr);
 
         if ($method === 'PATCH') {
-            $b = readJsonBody();
-            $sets = ['updated_by = :uby'];
-            $params = [':uby' => $uid, ':id' => $id];
-            if (isset($b['title']['en'])) { $sets[] = 'title_en = :ten'; $params[':ten'] = trim((string) $b['title']['en']); }
-            if (isset($b['title']['am'])) { $sets[] = 'title_am = :tam'; $params[':tam'] = trim((string) $b['title']['am']); }
-            if (isset($b['body']['en'])) { $sets[] = 'text_en = :ben'; $params[':ben'] = trim((string) $b['body']['en']); }
-            if (isset($b['body']['am'])) { $sets[] = 'text_am = :bam'; $params[':bam'] = trim((string) $b['body']['am']); }
-            if (array_key_exists('image', $b)) {
-                try {
-                    $sets[] = 'image_media_id = :img';
-                    $params[':img'] = resolveMediaId($pdo, $b['image'], $uid);
-                } catch (RuntimeException $e) {
-                    apiError(400, $e->getMessage());
-                }
+            $existingStmt = $pdo->prepare('SELECT * FROM ads WHERE id = :id LIMIT 1');
+            $existingStmt->execute([':id' => $id]);
+            $existing = $existingStmt->fetch();
+            if (!$existing) {
+                apiError(404, 'Promotion not found.');
             }
-            if (isset($b['linkUrl'])) {
-                if (!isSafeLinkUrl((string) $b['linkUrl'])) {
-                    apiError(400, 'Ad link URL must be a safe #anchor, /route, or https:// URL.');
-                }
-                $sets[] = 'link_url = :url';
-                $params[':url'] = trim((string) $b['linkUrl']);
-            }
-            if (isset($b['placement']) && in_array($b['placement'], ['home_banner', 'materials_page', 'between_sections'], true)) { $sets[] = 'placement = :pl'; $params[':pl'] = $b['placement']; }
-            if (isset($b['startDate'])) { $sets[] = 'starts_at = :sa'; $params[':sa'] = toMysqlDateTime((string) $b['startDate']); }
-            if (isset($b['endDate'])) { $sets[] = 'ends_at = :ea'; $params[':ea'] = toMysqlDateTime((string) $b['endDate'], null, true); }
-            if (array_key_exists('active', $b)) { $sets[] = 'is_active = :act'; $params[':act'] = !empty($b['active']) ? 1 : 0; }
 
-            $pdo->prepare('UPDATE ads SET ' . implode(', ', $sets) . ' WHERE id = :id')->execute($params);
-            logActivity($pdo, $uid, 'update', 'ads', (string) $id, 'Updated ad');
-            $row = $pdo->prepare('SELECT * FROM ads WHERE id = :id LIMIT 1');
-            $row->execute([':id' => $id]);
-            apiJson($mapAd($row->fetch()));
+            $b = readJsonBody();
+            try {
+                $sets = ['updated_by = :uby'];
+                $params = [':uby' => $uid, ':id' => $id];
+
+                if (isset($b['title']['en'])) {
+                    $titleEn = mb_substr(trim((string) $b['title']['en']), 0, 180, 'UTF-8');
+                    if ($titleEn === '') {
+                        throw new RuntimeException('English headline is required.');
+                    }
+                    $sets[] = 'title_en = :ten';
+                    $params[':ten'] = $titleEn;
+                }
+                if (isset($b['title']['am'])) {
+                    $sets[] = 'title_am = :tam';
+                    $params[':tam'] = mb_substr(trim((string) $b['title']['am']), 0, 180, 'UTF-8');
+                }
+                if (isset($b['body']['en'])) {
+                    $sets[] = 'text_en = :ben';
+                    $params[':ben'] = trim((string) $b['body']['en']);
+                }
+                if (isset($b['body']['am'])) {
+                    $sets[] = 'text_am = :bam';
+                    $params[':bam'] = trim((string) $b['body']['am']);
+                }
+                if (array_key_exists('image', $b)) {
+                    $sets[] = 'image_media_id = :img';
+                    $params[':img'] = resolveMediaId($pdo, $b['image'] !== null ? (string) $b['image'] : null, $uid);
+                }
+                if (isset($b['linkUrl'])) {
+                    $linkUrl = trim((string) $b['linkUrl']);
+                    if (strlen($linkUrl) > 500) {
+                        throw new RuntimeException('Ad link URL exceeds maximum length (500 characters).');
+                    }
+                    if (!isSafeLinkUrl($linkUrl, false)) {
+                        throw new RuntimeException('Ad link URL must be a safe #anchor, /route, or https:// URL.');
+                    }
+                    $sets[] = 'link_url = :url';
+                    $params[':url'] = $linkUrl;
+                }
+                if (isset($b['placement']) && in_array($b['placement'], ['home_banner', 'materials_page', 'between_sections'], true)) {
+                    $sets[] = 'placement = :pl';
+                    $params[':pl'] = $b['placement'];
+                }
+
+                $effectiveStartSql = $existing['starts_at'] ? (string) $existing['starts_at'] : (date('Y-m-d') . ' 00:00:00');
+                $effectiveEndSql = $existing['ends_at'] ? (string) $existing['ends_at'] : (date('Y-m-d', strtotime('+14 days')) . ' 23:59:59');
+                if (array_key_exists('startDate', $b)) {
+                    $effectiveStartSql = $normalizeAdDateSql($b['startDate'], false, 'Start date');
+                    $sets[] = 'starts_at = :sa';
+                    $params[':sa'] = $effectiveStartSql;
+                }
+                if (array_key_exists('endDate', $b)) {
+                    $effectiveEndSql = $normalizeAdDateSql($b['endDate'], true, 'End date');
+                    $sets[] = 'ends_at = :ea';
+                    $params[':ea'] = $effectiveEndSql;
+                }
+                if ((array_key_exists('startDate', $b) || array_key_exists('endDate', $b)) && substr($effectiveStartSql, 0, 10) > substr($effectiveEndSql, 0, 10)) {
+                    throw new RuntimeException('End date must be on or after start date.');
+                }
+
+                if (array_key_exists('active', $b)) {
+                    $sets[] = 'is_active = :act';
+                    $params[':act'] = !empty($b['active']) ? 1 : 0;
+                }
+
+                $pdo->prepare('UPDATE ads SET ' . implode(', ', $sets) . ' WHERE id = :id')->execute($params);
+                logActivity($pdo, $uid, 'update', 'ads', (string) $id, 'Updated ad');
+                $row = $pdo->prepare('SELECT * FROM ads WHERE id = :id LIMIT 1');
+                $row->execute([':id' => $id]);
+                apiJson($mapAd($row->fetch()));
+            } catch (RuntimeException $e) {
+                apiError(400, $e->getMessage());
+            } catch (Throwable $e) {
+                error_log('Update ad error: ' . $e->getMessage());
+                apiError(500, 'Unable to update promotion.');
+            }
         }
 
         if ($method === 'DELETE' && $sub === null) {
@@ -1380,10 +1685,14 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
 
         if ($method === 'POST' && $sub === 'restore') {
             $pdo->prepare('UPDATE ads SET deleted_at = NULL, updated_by = :uby WHERE id = :id')->execute([':uby' => $uid, ':id' => $id]);
-            logActivity($pdo, $uid, 'restore', 'ads', (string) $id, 'Restored ad');
             $row = $pdo->prepare('SELECT * FROM ads WHERE id = :id LIMIT 1');
             $row->execute([':id' => $id]);
-            apiJson($mapAd($row->fetch()));
+            $restored = $row->fetch();
+            if (!$restored) {
+                apiError(404, 'Promotion not found.');
+            }
+            logActivity($pdo, $uid, 'restore', 'ads', (string) $id, 'Restored ad');
+            apiJson($mapAd($restored));
         }
     }
 

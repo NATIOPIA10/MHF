@@ -129,7 +129,12 @@ export function createMockCatalogApi(): Pick<
         const db = loadDb();
         const idx = db.suppliers.findIndex((s) => s.id === id);
         if (idx === -1) throw new Error('Supplier not found.');
-        db.suppliers[idx] = {...db.suppliers[idx], ...cloneResult(patch), updatedAt: nowIso()};
+        const merged = {...db.suppliers[idx], ...cloneResult(patch), updatedAt: nowIso()};
+        db.suppliers[idx] = {
+          ...merged,
+          website: merged.website || undefined,
+          logo: merged.logo || undefined,
+        };
         pushActivity(db, actor, 'update', 'suppliers', id, `Updated supplier "${db.suppliers[idx].name.en}"`);
         persistDb(db);
         return cloneResult(db.suppliers[idx]);
@@ -193,7 +198,12 @@ export function createMockCatalogApi(): Pick<
         const db = loadDb();
         const idx = db.partners.findIndex((p) => p.id === id);
         if (idx === -1) throw new Error('Partner not found.');
-        db.partners[idx] = {...db.partners[idx], ...cloneResult(patch), updatedAt: nowIso()};
+        const merged = {...db.partners[idx], ...cloneResult(patch), updatedAt: nowIso()};
+        db.partners[idx] = {
+          ...merged,
+          website: merged.website || undefined,
+          logo: merged.logo || undefined,
+        };
         pushActivity(db, actor, 'update', 'partners', id, `Updated partner "${db.partners[idx].name.en}"`);
         persistDb(db);
         return cloneResult(db.partners[idx]);

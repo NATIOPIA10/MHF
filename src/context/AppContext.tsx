@@ -57,6 +57,66 @@ function getPreviewPublicDataWithLiveMockAds(): PublicSiteData {
 
     const firstTeam = db.settings.companyProfile.team[0];
 
+    const materialMap = new Map(
+      db.materials
+        .filter((m) => !m.deletedAt && m.status === 'published')
+        .map((m) => [m.id, m] as const),
+    );
+    const mappedSuppliers = db.suppliers
+      .filter((s) => !s.deletedAt && s.status === 'published')
+      .map((s) => {
+        const linkedMats = db.prices
+          .filter((pr) => !pr.deletedAt && pr.supplierId === s.id)
+          .map((pr) => materialMap.get(pr.materialId))
+          .filter((m): m is NonNullable<typeof m> => Boolean(m));
+        const matEn = Array.from(new Set(linkedMats.map((m) => m.name.en)));
+        const matAm = Array.from(new Set(linkedMats.map((m) => m.name.am || m.name.en)));
+        return {
+          id: s.id,
+          name: {en: s.name.en, am: s.name.am || s.name.en},
+          category: s.category,
+          description: {
+            en: s.description.en,
+            am: s.description.am || s.description.en,
+          },
+          materials: {en: matEn, am: matAm},
+          linkType: s.linkType,
+          phone: s.phone,
+          email: s.email,
+          website: s.website,
+          logo: s.logo,
+          address: {
+            en: s.address.en,
+            am: s.address.am || s.address.en,
+          },
+          since: s.since >= 1901 ? s.since : 0,
+          featured: s.featured,
+        };
+      });
+
+    const mappedPartners = db.partners
+      .filter((p) => !p.deletedAt && p.status === 'published')
+      .map((p) => ({
+        id: p.id,
+        name: {en: p.name.en, am: p.name.am || p.name.en},
+        description: {
+          en: p.description.en,
+          am: p.description.am || p.description.en,
+        },
+        specialty: p.specialty,
+        linkType: p.linkType,
+        phone: p.phone,
+        email: p.email || undefined,
+        website: p.website,
+        logo: p.logo,
+        address: {
+          en: p.address.en,
+          am: p.address.am || p.address.en,
+        },
+        since: p.since >= 1901 ? p.since : 0,
+        featured: p.featured,
+      }));
+
     return {
       ...DEFAULT_PUBLIC_SITE_DATA,
       brand: {
@@ -123,6 +183,8 @@ function getPreviewPublicDataWithLiveMockAds(): PublicSiteData {
           : DEFAULT_PUBLIC_SITE_DATA.companyProfile.regionalCities,
         values: mockValues,
       },
+      suppliers: mappedSuppliers,
+      partners: mappedPartners,
       ads: mappedAds,
     };
   } catch {

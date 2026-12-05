@@ -14,12 +14,19 @@ import {
   toPublicUser,
 } from './mockDb';
 
+function formatLocalIsoDate(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 export function computeAdState(
   ad: {active: boolean; startDate: string; endDate: string},
   now = new Date(),
 ): 'Scheduled' | 'Live' | 'Expired' | 'Paused' {
-  if (!ad.active) return 'Paused';
-  const today = now.toISOString().slice(0, 10);
+  if (!ad.active || !ad.startDate || !ad.endDate) return 'Paused';
+  const today = formatLocalIsoDate(now);
   if (today < ad.startDate) return 'Scheduled';
   if (today > ad.endDate) return 'Expired';
   return 'Live';
@@ -442,7 +449,15 @@ export function createMockAdminOpsApi(): Omit<
         await simulateDelay();
         const db = loadDb();
         const ts = nowIso();
-        const created = {...cloneResult(input), id: makeId('ad'), createdAt: ts, updatedAt: ts, deletedAt: null};
+        const cloned = cloneResult(input);
+        const created = {
+          ...cloned,
+          image: cloned.image ? cloned.image : undefined,
+          id: makeId('ad'),
+          createdAt: ts,
+          updatedAt: ts,
+          deletedAt: null,
+        };
         db.ads.unshift(created);
         pushActivity(db, actor, 'create', 'ads', created.id, `Created ad "${created.title.en}"`);
         persistDb(db);
@@ -454,7 +469,17 @@ export function createMockAdminOpsApi(): Omit<
         const db = loadDb();
         const idx = db.ads.findIndex((a) => a.id === id);
         if (idx === -1) throw new Error('Ad not found.');
-        db.ads[idx] = {...db.ads[idx], ...cloneResult(patch), updatedAt: nowIso()};
+        const clonedPatch = cloneResult(patch);
+        const nextImage =
+          'image' in clonedPatch
+            ? clonedPatch.image || undefined
+            : db.ads[idx].image;
+        db.ads[idx] = {
+          ...db.ads[idx],
+          ...clonedPatch,
+          image: nextImage,
+          updatedAt: nowIso(),
+        };
         pushActivity(db, actor, 'update', 'ads', id, `Updated ad "${db.ads[idx].title.en}"`);
         persistDb(db);
         return cloneResult(db.ads[idx]);

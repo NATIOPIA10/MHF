@@ -24,6 +24,27 @@ export function isSafeHttpOrRelativeUrl(value: string): boolean {
   }
 }
 
+/** Validates ad CTA links: #section anchors, internal /routes, or https:// URLs. */
+export function isSafeAdLinkUrl(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed || /[\s<>"'`]/.test(trimmed)) return false;
+  if (trimmed.startsWith('#')) {
+    return trimmed.length > 1;
+  }
+  if (trimmed.startsWith('/')) {
+    return !trimmed.startsWith('//');
+  }
+  if (trimmed.toLowerCase().startsWith('https://')) {
+    try {
+      const parsed = new URL(trimmed);
+      return parsed.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 export function isSafeHttpUrl(value: string): boolean {
   const trimmed = value.trim();
   if (!trimmed) return false;

@@ -44,7 +44,7 @@ const EMPTY_FORM: PartnerFormState = {
   email: '',
   website: '',
   address: {en: '', am: ''},
-  since: 2021,
+  since: 0,
   featured: true,
   logo: '',
   status: 'published',
@@ -70,10 +70,12 @@ export default function AdminPartnersPage() {
     setLoading(true);
     try {
       setPartners(await adminApi.partners.list(user, showDeleted));
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to load partners.', 'error');
     } finally {
       setLoading(false);
     }
-  }, [showDeleted, user]);
+  }, [showDeleted, showToast, user]);
 
   useEffect(() => {
     void load();
@@ -96,7 +98,7 @@ export default function AdminPartnersPage() {
       email: row.email,
       website: row.website ?? '',
       address: {...row.address},
-      since: row.since,
+      since: row.since >= 1901 ? row.since : 0,
       featured: row.featured,
       logo: row.logo ?? '',
       status: row.status,
@@ -111,8 +113,8 @@ export default function AdminPartnersPage() {
       showToast('Partner English name and specialty are required.', 'error');
       return;
     }
-    if (!isValidEthiopianPhone(form.phone)) {
-      showToast('Enter a valid phone number.', 'error');
+    if (form.phone.trim() && !isValidEthiopianPhone(form.phone)) {
+      showToast('Enter a valid Ethiopian phone number.', 'error');
       return;
     }
     if (form.email.trim() && !isValidEmail(form.email)) {
@@ -123,18 +125,25 @@ export default function AdminPartnersPage() {
       showToast('Website URL must start with http:// or https://.', 'error');
       return;
     }
+    if (form.since !== 0 && (form.since < 1901 || form.since > 2155)) {
+      showToast('Partner Since Year must be between 1901 and 2155 (or leave blank).', 'error');
+      return;
+    }
     setSaving(true);
     try {
-      const payload = {
-        ...form,
-        website: form.website.trim() || undefined,
-        logo: form.logo || undefined,
-      };
       if (editingId) {
-        await adminApi.partners.update(user, editingId, payload);
+        await adminApi.partners.update(user, editingId, {
+          ...form,
+          website: form.website.trim() || null,
+          logo: form.logo || null,
+        });
         showToast('Partner updated.');
       } else {
-        await adminApi.partners.create(user, payload);
+        await adminApi.partners.create(user, {
+          ...form,
+          website: form.website.trim() || undefined,
+          logo: form.logo || undefined,
+        });
         showToast('Partner added.');
       }
       setDrawerOpen(false);
@@ -164,7 +173,8 @@ export default function AdminPartnersPage() {
           <div>
             <p className="font-semibold">{r.name.en}</p>
             <p className="text-xs text-stone-500 dark:text-stone-400">
-              {r.specialty} · Since {r.since}
+              {r.specialty}
+              {r.since >= 1901 ? ` · Since ${r.since}` : ''}
             </p>
           </div>
         </div>
@@ -296,7 +306,7 @@ export default function AdminPartnersPage() {
           </>
         }
       >
-        <form id="partner-form" onSubmit={(e) => void handleSave(e)} className="space-y-4">
+        <form id="partner-form" onSubmit={(e) => void handleSave(e)} noValidate className="space-y-4">
           <BilingualField
             label="Partner Name"
             value={form.name}
@@ -318,12 +328,11 @@ export default function AdminPartnersPage() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label htmlFor="ptr-spec" className="mb-1 block text-xs font-semibold">
-                Specialty
+                Specialty <span className="text-red-500">*</span>
               </label>
               <input
                 id="ptr-spec"
                 type="text"
-                required
                 value={form.specialty}
                 onChange={(e) => setForm({...form, specialty: e.target.value})}
                 className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
@@ -348,12 +357,12 @@ export default function AdminPartnersPage() {
             </div>
             <div>
               <label htmlFor="ptr-phone" className="mb-1 block text-xs font-semibold">
-                Phone
+                Phone (optional)
               </label>
               <input
                 id="ptr-phone"
                 type="tel"
-                required
+                placeholder="+251 9..."
                 value={form.phone}
                 onChange={(e) => setForm({...form, phone: e.target.value})}
                 className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
@@ -361,7 +370,7 @@ export default function AdminPartnersPage() {
             </div>
             <div>
               <label htmlFor="ptr-email" className="mb-1 block text-xs font-semibold">
-                Email
+                Email (optional)
               </label>
               <input
                 id="ptr-email"
@@ -371,6 +380,60 @@ export default function AdminPartnersPage() {
                 className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
               />
             </div>
+            <div>
+              <label htmlFor="ptr-web" className="mb-1 block text-xs font-semibold">
+                Website URL (optional)
+              </label>
+              <input
+                id="ptr-web"
+                type="url"
+                placeholder="https://example.com"
+                value={form.website}
+                onChange={(e) => setForm({...form, website: e.target.value})}
+                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+              />
+            </div>
+            <div>
+              <label htmlFor="ptr-since" className="mb-1 block text-xs font-semibold">
+                Partner Since Year (optional)
+              </label>
+              <input
+                id="ptr-since"
+                type="number"
+                placeholder="e.g. 2020"
+                value={form.since > 0 ? form.since : ''}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    since: e.target.value ? Number.parseInt(e.target.value, 10) || 0 : 0,
+                  })
+                }
+                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+              />
+            </div>
+            <div>
+              <label htmlFor="ptr-status" className="mb-1 block text-xs font-semibold">
+                Status
+              </label>
+              <select
+                id="ptr-status"
+                value={form.status}
+                onChange={(e) => setForm({...form, status: e.target.value as PublishStatus})}
+                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+              >
+                <option value="published">Published</option>
+                <option value="draft">Draft</option>
+              </select>
+            </div>
+            <label className="flex items-center gap-2 self-end rounded-lg border border-stone-200 px-3 py-2 text-xs font-medium dark:border-stone-700">
+              <input
+                type="checkbox"
+                checked={form.featured}
+                onChange={(e) => setForm({...form, featured: e.target.checked})}
+                className="h-4 w-4 accent-[#CA8A04]"
+              />
+              <span>Featured in Linked Companies</span>
+            </label>
           </div>
 
           <ImageUploader

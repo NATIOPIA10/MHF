@@ -96,7 +96,10 @@ export interface AdminApi {
     update(
       actor: PublicAdminUser,
       id: string,
-      patch: Partial<Omit<AdminSupplier, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>>,
+      patch: Partial<Omit<AdminSupplier, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt' | 'website' | 'logo'>> & {
+        website?: string | null;
+        logo?: string | null;
+      },
     ): Promise<AdminSupplier>;
     remove(actor: PublicAdminUser, id: string): Promise<void>;
     restore(actor: PublicAdminUser, id: string): Promise<AdminSupplier>;
@@ -112,7 +115,10 @@ export interface AdminApi {
     update(
       actor: PublicAdminUser,
       id: string,
-      patch: Partial<Omit<AdminPartner, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>>,
+      patch: Partial<Omit<AdminPartner, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt' | 'website' | 'logo'>> & {
+        website?: string | null;
+        logo?: string | null;
+      },
     ): Promise<AdminPartner>;
     remove(actor: PublicAdminUser, id: string): Promise<void>;
     restore(actor: PublicAdminUser, id: string): Promise<AdminPartner>;
@@ -198,7 +204,9 @@ export interface AdminApi {
     update(
       actor: PublicAdminUser,
       id: string,
-      patch: Partial<Omit<AdminAd, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>>,
+      patch: Partial<Omit<AdminAd, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt' | 'image'>> & {
+        image?: string | null;
+      },
     ): Promise<AdminAd>;
     remove(actor: PublicAdminUser, id: string): Promise<void>;
     restore(actor: PublicAdminUser, id: string): Promise<AdminAd>;

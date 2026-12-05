@@ -9,12 +9,29 @@ interface HomeBannerCarouselProps {
   lang: Lang;
 }
 
+const SLIDE_VARIANTS = {
+  enter: (dir: number) => ({
+    x: dir >= 0 ? '100%' : '-100%',
+  }),
+  center: {
+    x: '0%',
+  },
+  exit: (dir: number) => ({
+    x: dir >= 0 ? '-100%' : '100%',
+  }),
+};
+
+const REDUCED_VARIANTS = {
+  enter: {opacity: 0},
+  center: {opacity: 1},
+  exit: {opacity: 0},
+};
+
 export function HomeBannerCarousel({lang}: HomeBannerCarouselProps) {
   const ads = useLiveAds('home_banner');
   const prefersReducedMotion = useReducedMotion();
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [isHovered, setIsHovered] = useState(false);
-  const [isFocused, setIsFocused] = useState(false);
+  const [[activeIndex, direction], setSlide] = useState<[number, number]>([0, 1]);
+  const [manualTick, setManualTick] = useState(0);
   const touchStartX = useRef<number | null>(null);
 
   const count = ads.length;
@@ -22,31 +39,51 @@ export function HomeBannerCarousel({lang}: HomeBannerCarouselProps) {
 
   useEffect(() => {
     if (count > 0 && activeIndex >= count) {
-      setActiveIndex(0);
+      setSlide([0, 1]);
     }
   }, [activeIndex, count]);
 
+  // Preload banner images so 2-second transitions stay smooth with no pop-in
+  useEffect(() => {
+    ads.forEach((ad) => {
+      if (!ad.image) return;
+      const img = new Image();
+      img.src = ad.image;
+    });
+  }, [ads]);
+
   const goToNext = useCallback(() => {
     if (count <= 1) return;
-    setActiveIndex((prev) => (prev + 1) % count);
+    setSlide(([prev]) => [(prev + 1) % count, 1]);
+    setManualTick((t) => t + 1);
   }, [count]);
 
   const goToPrev = useCallback(() => {
     if (count <= 1) return;
-    setActiveIndex((prev) => (prev - 1 + count) % count);
+    setSlide(([prev]) => [(prev - 1 + count) % count, -1]);
+    setManualTick((t) => t + 1);
   }, [count]);
 
+  const goToIndex = useCallback(
+    (idx: number) => {
+      if (count <= 1 || idx === safeIndex) return;
+      setSlide([idx, idx > safeIndex ? 1 : -1]);
+      setManualTick((t) => t + 1);
+    },
+    [count, safeIndex],
+  );
+
   useEffect(() => {
-    if (count <= 1 || isHovered || isFocused) {
+    if (count <= 1) {
       return undefined;
     }
 
     const intervalId = window.setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % count);
-    }, 7000);
+      setSlide(([prev]) => [(prev + 1) % count, 1]);
+    }, 2000);
 
     return () => window.clearInterval(intervalId);
-  }, [count, isFocused, isHovered]);
+  }, [count, manualTick]);
 
   if (count === 0) {
     return null;
@@ -93,14 +130,6 @@ export function HomeBannerCarousel({lang}: HomeBannerCarouselProps) {
       onKeyDown={handleKeyDown}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      onFocusCapture={() => setIsFocused(true)}
-      onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) {
-          setIsFocused(false);
-        }
-      }}
       className="w-full px-4 py-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] sm:px-8 sm:py-8 lg:px-12 xl:px-16 2xl:px-20 dark:focus-visible:outline-[#FACC15]"
     >
       <div className="relative overflow-hidden rounded-2xl border border-stone-900/15 bg-[#141413] shadow-lg dark:border-white/15">
@@ -111,21 +140,26 @@ export function HomeBannerCarousel({lang}: HomeBannerCarouselProps) {
         </div>
 
         {/* Fixed aspect ratio container (16:10 on mobile, ~21:9 on desktop) prevents layout shift */}
-        <div className="relative aspect-[16/10] min-h-[250px] w-full sm:min-h-0 md:aspect-[21/9]">
-          <AnimatePresence mode="wait" initial={false}>
+        <div className="relative aspect-[16/10] min-h-[250px] w-full overflow-hidden sm:min-h-0 md:aspect-[21/9]">
+          <AnimatePresence initial={false} custom={direction}>
             <motion.div
               key={currentAd.id}
-              initial={prefersReducedMotion ? false : {opacity: 0}}
-              animate={{opacity: 1}}
-              exit={prefersReducedMotion ? undefined : {opacity: 0}}
-              transition={{duration: prefersReducedMotion ? 0 : 0.35, ease: [0.22, 1, 0.36, 1]}}
-              className="absolute inset-0"
+              custom={direction}
+              variants={prefersReducedMotion ? REDUCED_VARIANTS : SLIDE_VARIANTS}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{
+                duration: prefersReducedMotion ? 0.2 : 0.65,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              className="absolute inset-0 bg-[#141413] will-change-transform"
             >
               {currentAd.image ? (
                 <img
                   src={currentAd.image}
                   alt={currentAd.title[lang]}
-                  loading={safeIndex === 0 ? 'eager' : 'lazy'}
+                  loading="eager"
                   className="h-full w-full object-cover"
                 />
               ) : (
@@ -239,7 +273,7 @@ export function HomeBannerCarousel({lang}: HomeBannerCarouselProps) {
                           ? `Show promotion ${idx + 1}: ${ad.title.en}`
                           : `ማስታወቂያ ${idx + 1} አሳይ፡ ${ad.title.am}`
                       }
-                      onClick={() => setActiveIndex(idx)}
+                      onClick={() => goToIndex(idx)}
                       className={`h-2 rounded-full transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15] ${
                         active ? 'w-6 bg-[#FACC15]' : 'w-2 bg-white/50 hover:bg-white/80'
                       }`}

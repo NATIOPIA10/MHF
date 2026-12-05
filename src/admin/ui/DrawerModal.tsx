@@ -28,6 +28,11 @@ function getFocusableElements(container: HTMLElement): HTMLElement[] {
 function useFocusTrap(open: boolean, onClose: () => void) {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -35,6 +40,7 @@ function useFocusTrap(open: boolean, onClose: () => void) {
 
     const timer = window.setTimeout(() => {
       if (!panelRef.current) return;
+      if (panelRef.current.contains(document.activeElement)) return;
       const focusable = getFocusableElements(panelRef.current);
       if (focusable[0]) {
         focusable[0].focus();
@@ -46,7 +52,7 @@ function useFocusTrap(open: boolean, onClose: () => void) {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key === 'Tab' && panelRef.current) {
@@ -70,7 +76,7 @@ function useFocusTrap(open: boolean, onClose: () => void) {
       window.removeEventListener('keydown', onKeyDown);
       previousFocusRef.current?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   return panelRef;
 }

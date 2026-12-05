@@ -3,7 +3,6 @@ import {createPortal} from 'react-dom';
 import {Link} from 'react-router-dom';
 import {
   ArrowRight,
-  Calendar,
   ExternalLink,
   Globe,
   Mail,
@@ -129,9 +128,11 @@ function getCompanyInitials(name: string): string {
 function SupplierLogoMark({
   supplier,
   size = 'md',
+  lang = 'en',
 }: {
   supplier: DirectoryEntry;
   size?: 'sm' | 'md' | 'lg' | 'circle';
+  lang?: 'en' | 'am';
 }) {
   const [logoFailed, setLogoFailed] = useState(false);
 
@@ -139,14 +140,18 @@ function SupplierLogoMark({
     setLogoFailed(false);
   }, [supplier.logo]);
 
+  const displayName =
+    lang === 'am' ? supplier.name.am || supplier.name.en : supplier.name.en;
+
   if (supplier.logo && !logoFailed) {
     if (size === 'circle') {
       return (
         <img
           src={supplier.logo}
-          alt={supplier.name.en}
+          alt={displayName}
+          referrerPolicy="no-referrer"
           onError={() => setLogoFailed(true)}
-          className="h-10 w-10 rounded-full object-contain sm:h-12 sm:w-12"
+          className="h-full w-full rounded-full object-contain transition-transform duration-200 group-hover:scale-105"
         />
       );
     }
@@ -154,30 +159,38 @@ function SupplierLogoMark({
       return (
         <img
           src={supplier.logo}
-          alt={supplier.name.en}
+          alt={displayName}
+          referrerPolicy="no-referrer"
           onError={() => setLogoFailed(true)}
-          className="h-14 w-14 shrink-0 rounded-2xl border border-stone-900/10 bg-white object-contain p-1.5 dark:border-white/10 dark:bg-stone-900"
+          className="h-14 w-14 shrink-0 rounded-2xl border border-stone-900/10 bg-white object-contain p-1.5 dark:border-white/10 dark:bg-white"
         />
       );
     }
     return (
-      <div className="flex flex-col items-center justify-center gap-2.5">
-        <img
-          src={supplier.logo}
-          alt={supplier.name.en}
-          onError={() => setLogoFailed(true)}
-          className="h-14 w-28 object-contain transition-transform duration-200 group-hover:scale-105"
-        />
-        <span className="line-clamp-1 font-display text-xs font-semibold text-[#141413] dark:text-stone-200">
-          {supplier.name.en}
-        </span>
-      </div>
+      <img
+        src={supplier.logo}
+        alt={displayName}
+        referrerPolicy="no-referrer"
+        onError={() => setLogoFailed(true)}
+        className="max-h-20 max-w-[168px] w-auto h-auto object-contain transition-transform duration-200 group-hover:scale-105"
+      />
     );
   }
 
   const initials = getCompanyInitials(supplier.name.en);
 
   const renderGlyph = () => {
+    if (supplier.isPartnerTable) {
+      return (
+        <path
+          d="M6 25h20M8 25V11l6-4v18M14 14h6v11M20 9l4 2v14"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      );
+    }
     switch (supplier.category) {
       case 'cement':
         return (
@@ -336,7 +349,7 @@ function SupplierLogoMark({
         {initials}
       </span>
       <span className="line-clamp-1 text-xs font-medium text-stone-600 dark:text-stone-300">
-        {supplier.name.en}
+        {displayName}
       </span>
     </div>
   );
@@ -459,29 +472,32 @@ function SupplierDetailModal({
 
             {/* Modal Header */}
             <div className="flex flex-wrap items-start gap-4 pr-10">
-              <SupplierLogoMark supplier={supplier} size="lg" />
+              <SupplierLogoMark supplier={supplier} size="lg" lang={lang} />
               <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-md bg-[#CA8A04]/15 px-2.5 py-0.5 text-xs font-semibold text-[#A16207] dark:bg-[#FACC15]/15 dark:text-[#FACC15]">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-stone-500 dark:text-stone-400">
+                  <span className="font-semibold text-[#A16207] dark:text-[#FACC15]">
                     {supplier.isPartnerTable && supplier.specialty
                       ? supplier.specialty
                       : lang === 'en'
                         ? CATEGORY_LABELS[supplier.category].en
                         : CATEGORY_LABELS[supplier.category].am}
                   </span>
-                  <span className="rounded-full border border-stone-900/15 px-2.5 py-0.5 text-xs font-medium text-stone-600 dark:border-white/15 dark:text-stone-300">
+                  <span aria-hidden="true">·</span>
+                  <span>
                     {lang === 'en'
                       ? LINK_TYPE_LABELS[supplier.rawLinkType ?? supplier.linkType].en
                       : LINK_TYPE_LABELS[supplier.rawLinkType ?? supplier.linkType].am}
                   </span>
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-stone-500 tabular-nums dark:text-stone-400">
-                    <Calendar className="h-3.5 w-3.5 text-[#CA8A04] dark:text-[#FACC15]" />
-                    <span>
-                      {lang === 'en'
-                        ? `Linked since ${supplier.since}`
-                        : `ከ${supplier.since} ጀምሮ አጋር`}
-                    </span>
-                  </span>
+                  {supplier.since > 0 && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="tabular-nums">
+                        {lang === 'en'
+                          ? `Linked since ${supplier.since}`
+                          : `ከ${supplier.since} ጀምሮ አጋር`}
+                      </span>
+                    </>
+                  )}
                 </div>
                 <h3
                   id="supplier-modal-title"
@@ -789,9 +805,13 @@ export function SuppliersSection({lang, onRequestPrice}: SuppliersSectionProps) 
                 }}
                 title={name}
                 aria-label={`${name} — ${lang === 'en' ? 'Open company description' : 'የድርጅቱን መግለጫ ክፈት'}`}
-                className="group flex min-h-[156px] items-center justify-center rounded-2xl border border-stone-900/10 bg-white/60 p-6 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CA8A04]/60 hover:bg-white/90 hover:shadow-md cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-[#FACC15]/55 dark:hover:bg-white/[0.08]"
+                className={`group flex min-h-[144px] items-center justify-center rounded-2xl border p-6 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CA8A04]/60 hover:shadow-md cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CA8A04] dark:hover:border-[#FACC15]/55 dark:focus-visible:ring-[#FACC15] ${
+                  supplier.logo
+                    ? 'border-stone-900/10 bg-white/95 hover:bg-white dark:border-white/15 dark:bg-white/95 dark:hover:bg-white'
+                    : 'border-stone-900/10 bg-white/60 hover:bg-white/90 dark:border-white/10 dark:bg-white/[0.04] dark:hover:bg-white/[0.08]'
+                }`}
               >
-                <SupplierLogoMark supplier={supplier} size="md" />
+                <SupplierLogoMark supplier={supplier} size="md" lang={lang} />
               </motion.button>
             );
           })}
@@ -835,25 +855,27 @@ export function FeaturedSuppliersStrip({lang, onRequestPrice}: FeaturedSuppliers
   return (
     <section
       aria-label={lang === 'en' ? 'Our linked companies' : 'አጋር ድርጅቶቻችን'}
-      className="w-full border-t border-stone-900/10 bg-white/40 px-4 py-8 backdrop-blur-md sm:px-8 lg:px-12 xl:px-16 2xl:px-20 dark:border-white/10 dark:bg-white/[0.02]"
+      className="w-full border-t border-stone-900/10 bg-white/45 px-4 py-10 backdrop-blur-md sm:px-8 lg:px-12 xl:px-16 2xl:px-20 dark:border-white/10 dark:bg-white/[0.02]"
     >
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs font-semibold tracking-widest text-[#A16207] uppercase dark:text-[#FACC15]">
-            {lang === 'en' ? 'Our linked companies' : 'አጋር ድርጅቶቻችን'}
+          <p className="font-display text-base font-semibold tracking-tight text-[#141413] dark:text-stone-100">
+            {lang === 'en' ? 'Our Linked Companies' : 'አጋር ድርጅቶቻችን'}
           </p>
           <Link
             to="/partners"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#141413] transition-colors hover:text-[#A16207] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04] dark:text-stone-200 dark:hover:text-[#FACC15]"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#A16207] transition-colors hover:text-[#141413] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CA8A04] focus-visible:ring-offset-4 dark:text-[#FACC15] dark:hover:text-white"
           >
             <span>{lang === 'en' ? 'View all' : 'ሁሉንም ይመልከቱ'}</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-4 sm:justify-between sm:gap-5">
+        <div className="flex flex-wrap items-center justify-center gap-5 sm:gap-7 lg:gap-9">
           {suppliers.map((supplier) => {
-            const name = lang === 'en' ? supplier.name.en : supplier.name.am;
+            const name = lang === 'en' ? supplier.name.en : supplier.name.am || supplier.name.en;
+            const hasLogo = Boolean(supplier.logo);
+
             return (
               <button
                 key={supplier.id}
@@ -864,9 +886,13 @@ export function FeaturedSuppliersStrip({lang, onRequestPrice}: FeaturedSuppliers
                 }}
                 title={name}
                 aria-label={`${name} — ${lang === 'en' ? 'Open company description' : 'የድርጅቱን መግለጫ ክፈት'}`}
-                className="group inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-[#CA8A04]/30 bg-white/75 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CA8A04] hover:bg-white hover:shadow-md sm:h-20 sm:w-20 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-[#FACC15]/30 dark:bg-white/[0.06] dark:hover:border-[#FACC15] dark:hover:bg-white/[0.12]"
+                className={`group inline-flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border p-3 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CA8A04] hover:shadow-md sm:h-24 sm:w-24 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CA8A04] focus-visible:ring-offset-2 dark:hover:border-[#FACC15] dark:focus-visible:ring-[#FACC15] dark:focus-visible:ring-offset-[#141413] ${
+                  hasLogo
+                    ? 'border-stone-900/15 bg-white/95 hover:bg-white dark:border-white/20 dark:bg-white/95 dark:hover:bg-white'
+                    : 'border-[#CA8A04]/30 bg-white/80 hover:bg-white dark:border-[#FACC15]/30 dark:bg-white/[0.05] dark:hover:bg-white/[0.1]'
+                }`}
               >
-                <SupplierLogoMark supplier={supplier} size="circle" />
+                <SupplierLogoMark supplier={supplier} size="circle" lang={lang} />
               </button>
             );
           })}

@@ -13,7 +13,7 @@ import {
   type DataTableColumn,
   Drawer,
   ImageUploader,
-  isSafeHttpOrRelativeUrl,
+  isSafeAdLinkUrl,
   mapStatusVariant,
   PageHeader,
   StatusBadge,
@@ -30,22 +30,38 @@ type AdFormState = {
   active: boolean;
 };
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
+const QUICK_LINK_PRESETS = [
+  {label: 'Materials Page', url: '/materials'},
+  {label: 'Properties Page', url: '/properties'},
+  {label: 'Quote Form (#contact)', url: '#contact'},
+  {label: 'Services (#services)', url: '#services'},
+] as const;
 
-const EMPTY_FORM: AdFormState = {
-  title: {en: '', am: ''},
-  body: {en: '', am: ''},
-  image: '',
-  linkUrl: '/materials',
-  placement: 'home_banner',
-  startDate: todayIso(),
-  endDate: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10),
-  active: true,
-};
+function localDateIso(offsetDays = 0): string {
+  const date = new Date();
+  date.setDate(date.getDate() + offsetDays);
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function createEmptyForm(): AdFormState {
+  return {
+    title: {en: '', am: ''},
+    body: {en: '', am: ''},
+    image: '',
+    linkUrl: '/materials',
+    placement: 'home_banner',
+    startDate: localDateIso(0),
+    endDate: localDateIso(14),
+    active: true,
+  };
+}
 
 export default function AdminAdsPage() {
   const {refreshPublicData} = useAppContext();
-  const {user} = useAdminAuth();
+  const {user, refreshBadges} = useAdminAuth();
   const {showToast} = useToast();
   const [ads, setAds] = useState<AdminAd[]>([]);
   const [loading, setLoading] = useState(true);
@@ -53,7 +69,8 @@ export default function AdminAdsPage() {
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState<AdFormState>(EMPTY_FORM);
+  const [form, setForm] = useState<AdFormState>(createEmptyForm);
+  const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<AdminAd | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -63,45 +80,104 @@ export default function AdminAdsPage() {
     setLoading(true);
     try {
       setAds(await adminApi.ads.list(user, showDeleted));
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to load promotions.', 'error');
     } finally {
       setLoading(false);
     }
-  }, [showDeleted, user]);
+  }, [showDeleted, showToast, user]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
+  const openCreate = () => {
+    setEditingId(null);
+    setFormError(null);
+    setForm(createEmptyForm());
+    setDrawerOpen(true);
+  };
+
+  const openEdit = (row: AdminAd) => {
+    setEditingId(row.id);
+    setFormError(null);
+    setForm({
+      title: {en: row.title?.en ?? '', am: row.title?.am ?? ''},
+      body: {en: row.body?.en ?? '', am: row.body?.am ?? ''},
+      image: row.image ?? '',
+      linkUrl: row.linkUrl || '/materials',
+      placement: row.placement,
+      startDate: row.startDate,
+      endDate: row.endDate,
+      active: row.active,
+    });
+    setDrawerOpen(true);
+  };
+
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
     if (!user) return;
-    if (!form.title.en.trim()) {
-      showToast('English headline is required.', 'error');
+    setFormError(null);
+
+    const titleEn = form.title.en.trim();
+    const linkUrl = form.linkUrl.trim();
+    const imageClean = form.image.trim();
+
+    if (!titleEn) {
+      const msg = 'English headline is required.';
+      setFormError(msg);
+      showToast(msg, 'error');
       return;
     }
-    if (!isSafeHttpOrRelativeUrl(form.linkUrl)) {
-      showToast('Link URL must be a relative path (/...) or http(s):// URL.', 'error');
+    if (!isSafeAdLinkUrl(linkUrl)) {
+      const msg = 'Target link URL must be a /route (e.g. /materials), #anchor (e.g. #contact), or https:// URL.';
+      setFormError(msg);
+      showToast(msg, 'error');
+      return;
+    }
+    if (!form.startDate || !form.endDate) {
+      const msg = 'Both start date and end date are required.';
+      setFormError(msg);
+      showToast(msg, 'error');
       return;
     }
     if (form.endDate < form.startDate) {
-      showToast('End date must be on or after start date.', 'error');
+      const msg = 'End date must be on or after start date.';
+      setFormError(msg);
+      showToast(msg, 'error');
       return;
     }
+
     setSaving(true);
     try {
-      const payload = {...form, image: form.image || undefined};
+      const basePayload = {
+        title: {en: titleEn, am: form.title.am.trim()},
+        body: {en: form.body.en.trim(), am: form.body.am.trim()},
+        linkUrl,
+        placement: form.placement,
+        startDate: form.startDate,
+        endDate: form.endDate,
+        active: form.active,
+      };
       if (editingId) {
-        await adminApi.ads.update(user, editingId, payload);
+        await adminApi.ads.update(user, editingId, {
+          ...basePayload,
+          image: imageClean || null,
+        });
         showToast('Promotion updated.');
       } else {
-        await adminApi.ads.create(user, payload);
+        await adminApi.ads.create(user, {
+          ...basePayload,
+          image: imageClean || undefined,
+        });
         showToast('Promotion created.');
       }
       setDrawerOpen(false);
-      await load();
-      await refreshPublicData();
+      await Promise.all([load(), refreshBadges(), refreshPublicData()]);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to save promotion.', 'error');
+      const msg = err instanceof Error ? err.message : 'Failed to save promotion.';
+      setFormError(msg);
+      showToast(msg, 'error');
     } finally {
       setSaving(false);
     }
@@ -115,11 +191,24 @@ export default function AdminAdsPage() {
       header: 'Campaign',
       sortValue: (r) => r.title.en,
       render: (r) => (
-        <div>
-          <p className="font-semibold">{r.title.en}</p>
-          <p className="max-w-xs truncate text-xs text-stone-500 dark:text-stone-400">
-            {r.body.en}
-          </p>
+        <div className="flex items-center gap-3">
+          {r.image ? (
+            <img
+              src={r.image}
+              alt={r.title.en}
+              className="h-10 w-14 shrink-0 rounded-md object-cover"
+            />
+          ) : (
+            <div className="flex h-10 w-14 shrink-0 items-center justify-center rounded-md bg-stone-200 text-[10px] font-bold text-stone-600 dark:bg-stone-800 dark:text-stone-300">
+              No img
+            </div>
+          )}
+          <div className="min-w-0">
+            <p className="truncate font-semibold">{r.title.en}</p>
+            <p className="max-w-xs truncate text-xs text-stone-500 dark:text-stone-400">
+              {r.body.en || r.linkUrl}
+            </p>
+          </div>
         </div>
       ),
     },
@@ -127,7 +216,7 @@ export default function AdminAdsPage() {
       key: 'placement',
       header: 'Placement',
       sortValue: (r) => r.placement,
-      render: (r) => <StatusBadge label={r.placement.replace('_', ' ')} variant="neutral" />,
+      render: (r) => <StatusBadge label={r.placement.replace(/_/g, ' ')} variant="neutral" />,
     },
     {
       key: 'dates',
@@ -158,20 +247,7 @@ export default function AdminAdsPage() {
         <div className="flex items-center gap-1">
           <button
             type="button"
-            onClick={() => {
-              setEditingId(r.id);
-              setForm({
-                title: {...r.title},
-                body: {...r.body},
-                image: r.image ?? '',
-                linkUrl: r.linkUrl,
-                placement: r.placement,
-                startDate: r.startDate,
-                endDate: r.endDate,
-                active: r.active,
-              });
-              setDrawerOpen(true);
-            }}
+            onClick={() => openEdit(r)}
             aria-label={`Edit ${r.title.en}`}
             className="rounded-lg p-1.5 text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800"
           >
@@ -184,8 +260,7 @@ export default function AdminAdsPage() {
                 if (!user) return;
                 try {
                   await adminApi.ads.restore(user, r.id);
-                  await load();
-                  await refreshPublicData();
+                  await Promise.all([load(), refreshBadges(), refreshPublicData()]);
                   showToast('Promotion restored.');
                 } catch (err) {
                   showToast(err instanceof Error ? err.message : 'Restore failed.', 'error');
@@ -219,11 +294,7 @@ export default function AdminAdsPage() {
         actions={
           <button
             type="button"
-            onClick={() => {
-              setEditingId(null);
-              setForm(EMPTY_FORM);
-              setDrawerOpen(true);
-            }}
+            onClick={openCreate}
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#CA8A04] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#A16207] dark:bg-[#FACC15] dark:text-stone-950"
           >
             <Plus className="h-4 w-4" />
@@ -238,7 +309,10 @@ export default function AdminAdsPage() {
         loading={loading}
         searchPlaceholder="Search promos..."
         searchFilter={(r, q) =>
-          [r.title.en, r.body.en, r.placement].join(' ').toLowerCase().includes(q)
+          [r.title.en, r.title.am, r.body.en, r.body.am, r.placement, r.linkUrl]
+            .join(' ')
+            .toLowerCase()
+            .includes(q)
         }
         toolbarExtra={
           <label className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-700 dark:text-stone-300">
@@ -270,24 +344,37 @@ export default function AdminAdsPage() {
               type="submit"
               form="ad-form"
               disabled={saving}
-              className="rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white dark:bg-[#FACC15] dark:text-stone-950"
+              className="rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white hover:bg-[#A16207] disabled:opacity-60 dark:bg-[#FACC15] dark:text-stone-950"
             >
               {saving ? 'Saving...' : 'Save Promo'}
             </button>
           </>
         }
       >
-        <form id="ad-form" onSubmit={(e) => void handleSave(e)} className="space-y-4">
+        <form id="ad-form" noValidate onSubmit={(e) => void handleSave(e)} className="space-y-4">
+          {formError && (
+            <div
+              role="alert"
+              className="rounded-lg border border-red-300 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-200"
+            >
+              {formError}
+            </div>
+          )}
+
           <BilingualField
             label="Headline"
             value={form.title}
             onChange={(title) => setForm({...form, title})}
+            placeholderEn="e.g. Seasonal Gypsum & Ceiling Offer"
+            placeholderAm="ለምሳሌ፡ የጂፕሰም እና ጣሪያ ልዩ ቅናሽ"
             requiredEn
           />
           <BilingualField
             label="Body Copy"
             value={form.body}
             onChange={(body) => setForm({...form, body})}
+            placeholderEn="Short promotional message displayed on the banner..."
+            placeholderAm="በማስታወቂያው ላይ የሚታይ አጭር መልዕክት..."
             multiline
             rows={2}
           />
@@ -315,11 +402,27 @@ export default function AdminAdsPage() {
               <input
                 id="ad-link"
                 type="text"
-                required
                 value={form.linkUrl}
+                placeholder="/materials, #contact, or https://..."
                 onChange={(e) => setForm({...form, linkUrl: e.target.value})}
                 className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
               />
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {QUICK_LINK_PRESETS.map((preset) => (
+                  <button
+                    key={preset.url}
+                    type="button"
+                    onClick={() => setForm({...form, linkUrl: preset.url})}
+                    className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold transition ${
+                      form.linkUrl.trim() === preset.url
+                        ? 'border-[#CA8A04] bg-amber-50 text-[#92400E] dark:border-[#FACC15] dark:bg-yellow-500/15 dark:text-[#FACC15]'
+                        : 'border-stone-300 text-stone-600 hover:border-stone-400 dark:border-stone-700 dark:text-stone-400'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
             </div>
             <div>
               <label htmlFor="ad-start" className="mb-1 block text-xs font-semibold">
@@ -328,7 +431,6 @@ export default function AdminAdsPage() {
               <input
                 id="ad-start"
                 type="date"
-                required
                 value={form.startDate}
                 onChange={(e) => setForm({...form, startDate: e.target.value})}
                 className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
@@ -341,7 +443,6 @@ export default function AdminAdsPage() {
               <input
                 id="ad-end"
                 type="date"
-                required
                 value={form.endDate}
                 onChange={(e) => setForm({...form, endDate: e.target.value})}
                 className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
@@ -367,22 +468,33 @@ export default function AdminAdsPage() {
           />
 
           {/* Live Preview Card */}
-          <div className="rounded-xl border border-amber-400/40 bg-gradient-to-r from-amber-50 to-white p-4 dark:border-yellow-500/30 dark:from-yellow-500/10 dark:to-stone-900">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[10px] font-bold tracking-wider text-[#92400E] uppercase dark:text-[#FACC15]">
-                Banner Preview · {form.placement.replace('_', ' ')}
-              </span>
-              <StatusBadge label={previewState} variant={mapStatusVariant(previewState)} />
-            </div>
-            <p className="mt-2 font-display text-base font-bold text-stone-900 dark:text-white">
-              {form.title.en || 'Promo Headline'}
-            </p>
-            <p className="mt-1 text-xs text-stone-600 dark:text-stone-300">
-              {form.body.en || 'Promotional copy will appear here.'}
-            </p>
-            <div className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#CA8A04] dark:text-[#FACC15]">
-              <span>{form.linkUrl || '/'}</span>
-              <ExternalLink className="h-3 w-3" />
+          <div className="overflow-hidden rounded-xl border border-amber-400/40 bg-gradient-to-r from-amber-50 to-white dark:border-yellow-500/30 dark:from-yellow-500/10 dark:to-stone-900">
+            {form.image && (
+              <div className="h-32 w-full overflow-hidden border-b border-amber-400/30 bg-stone-900">
+                <img
+                  src={form.image}
+                  alt={form.title.en || 'Banner preview'}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            )}
+            <div className="p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold tracking-wider text-[#92400E] uppercase dark:text-[#FACC15]">
+                  Banner Preview · {form.placement.replace(/_/g, ' ')}
+                </span>
+                <StatusBadge label={previewState} variant={mapStatusVariant(previewState)} />
+              </div>
+              <p className="mt-2 font-display text-base font-bold text-stone-900 dark:text-white">
+                {form.title.en || 'Promo Headline'}
+              </p>
+              <p className="mt-1 text-xs text-stone-600 dark:text-stone-300">
+                {form.body.en || 'Promotional copy will appear here.'}
+              </p>
+              <div className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#CA8A04] dark:text-[#FACC15]">
+                <span>{form.linkUrl || '/'}</span>
+                <ExternalLink className="h-3 w-3" />
+              </div>
             </div>
           </div>
         </form>
@@ -397,8 +509,7 @@ export default function AdminAdsPage() {
           try {
             await adminApi.ads.remove(user, deleteTarget.id);
             setDeleteTarget(null);
-            await load();
-            await refreshPublicData();
+            await Promise.all([load(), refreshBadges(), refreshPublicData()]);
             showToast('Promotion archived.');
           } catch (err) {
             showToast(err instanceof Error ? err.message : 'Delete failed.', 'error');

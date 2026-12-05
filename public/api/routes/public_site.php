@@ -562,10 +562,11 @@ function loadPublicSuppliers(PDO $pdo): array
         }
 
         $rawWebsite = trim((string) ($r['website'] ?? ''));
-        $website = ($rawWebsite !== '' && isSafeLinkUrl($rawWebsite, false) && str_starts_with(strtolower($rawWebsite), 'https://'))
+        $website = ($rawWebsite !== '' && isSafeLinkUrl($rawWebsite, true) && preg_match('#^https?://#i', $rawWebsite) === 1)
             ? $rawWebsite
             : null;
         $logo = formatPublicMediaUrl((string) ($r['logo_path'] ?? ''));
+        $sinceRaw = $r['linked_since'] !== null ? (int) $r['linked_since'] : 0;
 
         $suppliers[] = [
             'id'          => (string) $r['id'],
@@ -583,7 +584,7 @@ function loadPublicSuppliers(PDO $pdo): array
                 'am' => $matAm,
             ],
             'linkType'    => $linkType,
-            'phone'       => (string) $r['phone'],
+            'phone'       => trim((string) ($r['phone'] ?? '')),
             'email'       => trim((string) ($r['email'] ?? '')),
             'website'     => $website,
             'logo'        => $logo,
@@ -591,7 +592,7 @@ function loadPublicSuppliers(PDO $pdo): array
                 'en' => (string) ($r['address_en'] ?? ''),
                 'am' => (string) (($r['address_am'] ?? '') !== '' ? $r['address_am'] : ($r['address_en'] ?? '')),
             ],
-            'since'       => $r['linked_since'] !== null ? (int) $r['linked_since'] : (int) gmdate('Y'),
+            'since'       => ($sinceRaw >= 1901 && $sinceRaw <= 2155) ? $sinceRaw : 0,
             'featured'    => ((int) $r['is_featured']) === 1,
         ];
     }
@@ -612,13 +613,14 @@ function loadPublicPartners(PDO $pdo): array
     $partners = [];
     foreach ($rows as $r) {
         $rawWebsite = trim((string) ($r['website'] ?? ''));
-        $website = ($rawWebsite !== '' && isSafeLinkUrl($rawWebsite, false) && str_starts_with(strtolower($rawWebsite), 'https://'))
+        $website = ($rawWebsite !== '' && isSafeLinkUrl($rawWebsite, true) && preg_match('#^https?://#i', $rawWebsite) === 1)
             ? $rawWebsite
             : null;
         $linkType = in_array((string) ($r['link_type'] ?? ''), ['partner', 'subcontractor', 'consultant'], true)
             ? (string) $r['link_type']
             : 'partner';
         $logo = formatPublicMediaUrl((string) ($r['logo_path'] ?? ''));
+        $sinceRaw = $r['linked_since'] !== null ? (int) $r['linked_since'] : 0;
 
         $partners[] = [
             'id'          => (string) $r['id'],
@@ -632,7 +634,7 @@ function loadPublicPartners(PDO $pdo): array
             ],
             'specialty'   => (string) ($r['category'] ?? ''),
             'linkType'    => $linkType,
-            'phone'       => (string) ($r['phone'] ?? ''),
+            'phone'       => trim((string) ($r['phone'] ?? '')),
             'email'       => trim((string) ($r['email'] ?? '')),
             'website'     => $website,
             'logo'        => $logo,
@@ -640,7 +642,7 @@ function loadPublicPartners(PDO $pdo): array
                 'en' => (string) ($r['address_en'] ?? ''),
                 'am' => (string) (($r['address_am'] ?? '') !== '' ? $r['address_am'] : ($r['address_en'] ?? '')),
             ],
-            'since'       => $r['linked_since'] !== null ? (int) $r['linked_since'] : (int) gmdate('Y'),
+            'since'       => ($sinceRaw >= 1901 && $sinceRaw <= 2155) ? $sinceRaw : 0,
             'featured'    => ((int) $r['is_featured']) === 1,
         ];
     }
@@ -757,8 +759,14 @@ function loadPublicAds(PDO $pdo): array
         $linkUrl = isSafeLinkUrl($rawUrl, false) ? $rawUrl : '#contact';
         $imgPath = formatPublicMediaUrl((string) ($r['image_path'] ?? '')) ?? '';
 
-        $startsAt = toIsoDate($r['starts_at'] ?? null) ?? gmdate('c', strtotime('-1 day'));
-        $endsAt = toIsoDate($r['ends_at'] ?? null) ?? gmdate('c', strtotime('+365 days'));
+        $rawStart = trim((string) ($r['starts_at'] ?? ''));
+        $rawEnd = trim((string) ($r['ends_at'] ?? ''));
+        $startsAt = preg_match('/^\d{4}-\d{2}-\d{2}/', $rawStart, $sm)
+            ? ($sm[0] . 'T00:00:00')
+            : (date('Y-m-d', strtotime('-1 day')) . 'T00:00:00');
+        $endsAt = preg_match('/^\d{4}-\d{2}-\d{2}/', $rawEnd, $em)
+            ? ($em[0] . 'T23:59:59')
+            : (date('Y-m-d', strtotime('+365 days')) . 'T23:59:59');
 
         $ads[] = [
             'id'        => 'ad-' . (string) $r['id'],

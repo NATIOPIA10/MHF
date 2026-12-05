@@ -738,8 +738,11 @@ export async function fetchPublicSiteBootstrap({
           ...s,
           id: String(s.id),
           category: normalizeSupplierCategory(s.category),
+          phone: s.phone ?? '',
+          email: s.email ?? '',
           website: s.website && isSafePublicUrl(s.website, true) ? s.website : undefined,
           logo: isSafePublicImageSrc(s.logo) ? s.logo ?? undefined : undefined,
+          since: typeof s.since === 'number' && s.since >= 1901 ? s.since : 0,
           materials: {
             en: Array.isArray(s.materials?.en) ? s.materials.en : [],
             am: Array.isArray(s.materials?.am) ? s.materials.am : [],
@@ -773,7 +776,7 @@ export async function fetchPublicSiteBootstrap({
             en: p.address?.en ?? '',
             am: p.address?.am ?? p.address?.en ?? '',
           },
-          since: typeof p.since === 'number' && p.since > 0 ? p.since : new Date().getFullYear(),
+          since: typeof p.since === 'number' && p.since >= 1901 ? p.since : 0,
           featured: Boolean(p.featured),
         }))
       : [];

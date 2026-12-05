@@ -45,7 +45,7 @@ const EMPTY_FORM: SupplierFormState = {
   email: '',
   website: '',
   address: {en: '', am: ''},
-  since: 2020,
+  since: 0,
   featured: false,
   logo: '',
   status: 'published',
@@ -85,10 +85,12 @@ export default function AdminSuppliersPage() {
     setLoading(true);
     try {
       setSuppliers(await adminApi.suppliers.list(user, showDeleted));
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to load suppliers.', 'error');
     } finally {
       setLoading(false);
     }
-  }, [showDeleted, user]);
+  }, [showDeleted, showToast, user]);
 
   useEffect(() => {
     void load();
@@ -111,7 +113,7 @@ export default function AdminSuppliersPage() {
       email: row.email,
       website: row.website ?? '',
       address: {...row.address},
-      since: row.since,
+      since: row.since >= 1901 ? row.since : 0,
       featured: row.featured,
       logo: row.logo ?? '',
       status: row.status,
@@ -126,7 +128,7 @@ export default function AdminSuppliersPage() {
       showToast('English supplier name is required.', 'error');
       return;
     }
-    if (!isValidEthiopianPhone(form.phone)) {
+    if (form.phone.trim() && !isValidEthiopianPhone(form.phone)) {
       showToast('Enter a valid Ethiopian phone number.', 'error');
       return;
     }
@@ -138,19 +140,26 @@ export default function AdminSuppliersPage() {
       showToast('Website URL must start with http:// or https://.', 'error');
       return;
     }
+    if (form.since !== 0 && (form.since < 1901 || form.since > 2155)) {
+      showToast('Partner Since Year must be between 1901 and 2155 (or leave blank).', 'error');
+      return;
+    }
 
     setSaving(true);
     try {
-      const payload = {
-        ...form,
-        website: form.website.trim() || undefined,
-        logo: form.logo || undefined,
-      };
       if (editingId) {
-        await adminApi.suppliers.update(user, editingId, payload);
+        await adminApi.suppliers.update(user, editingId, {
+          ...form,
+          website: form.website.trim() || null,
+          logo: form.logo || null,
+        });
         showToast('Supplier updated.');
       } else {
-        await adminApi.suppliers.create(user, payload);
+        await adminApi.suppliers.create(user, {
+          ...form,
+          website: form.website.trim() || undefined,
+          logo: form.logo || undefined,
+        });
         showToast('Supplier created.');
       }
       setDrawerOpen(false);
@@ -202,7 +211,8 @@ export default function AdminSuppliersPage() {
           <div>
             <p className="font-semibold">{r.name.en}</p>
             <p className="text-xs text-stone-500 tabular-nums dark:text-stone-400">
-              {r.phone} · Since {r.since}
+              {[r.phone, r.since >= 1901 ? `Since ${r.since}` : ''].filter(Boolean).join(' · ') ||
+                r.category}
             </p>
           </div>
         </div>
@@ -337,7 +347,7 @@ export default function AdminSuppliersPage() {
           </>
         }
       >
-        <form id="supplier-form" onSubmit={(e) => void handleSave(e)} className="space-y-4">
+        <form id="supplier-form" onSubmit={(e) => void handleSave(e)} noValidate className="space-y-4">
           <BilingualField
             label="Supplier Name"
             value={form.name}
@@ -396,12 +406,12 @@ export default function AdminSuppliersPage() {
             </div>
             <div>
               <label htmlFor="sup-phone" className="mb-1 block text-xs font-semibold">
-                Phone
+                Phone (optional)
               </label>
               <input
                 id="sup-phone"
                 type="tel"
-                required
+                placeholder="+251 9..."
                 value={form.phone}
                 onChange={(e) => setForm({...form, phone: e.target.value})}
                 className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
@@ -409,7 +419,7 @@ export default function AdminSuppliersPage() {
             </div>
             <div>
               <label htmlFor="sup-email" className="mb-1 block text-xs font-semibold">
-                Email
+                Email (optional)
               </label>
               <input
                 id="sup-email"
@@ -434,16 +444,31 @@ export default function AdminSuppliersPage() {
             </div>
             <div>
               <label htmlFor="sup-since" className="mb-1 block text-xs font-semibold">
-                Partner Since Year
+                Partner Since Year (optional)
               </label>
               <input
                 id="sup-since"
                 type="number"
-                value={form.since}
-                onChange={(e) => setForm({...form, since: Number(e.target.value) || 2020})}
+                placeholder="e.g. 2020"
+                value={form.since > 0 ? form.since : ''}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    since: e.target.value ? Number.parseInt(e.target.value, 10) || 0 : 0,
+                  })
+                }
                 className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
               />
             </div>
+            <label className="flex items-center gap-2 rounded-lg border border-stone-200 px-3 py-2 text-xs font-medium sm:col-span-2 dark:border-stone-700">
+              <input
+                type="checkbox"
+                checked={form.featured}
+                onChange={(e) => setForm({...form, featured: e.target.checked})}
+                className="h-4 w-4 accent-[#CA8A04]"
+              />
+              <span>Featured in Linked Companies</span>
+            </label>
           </div>
 
           <ImageUploader
