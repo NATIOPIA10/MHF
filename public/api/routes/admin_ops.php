@@ -20,6 +20,9 @@
  *   POST   /users                    (owner only)
  *   PATCH  /users/:id                (owner only)
  *   DELETE /users/:id                (owner only)
+ *   GET    /system/backup            (owner only)
+ *   POST   /system/restore           (owner only)
+ *   POST   /system/reset             (owner only)
  */
 
 declare(strict_types=1);
@@ -1066,5 +1069,1392 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
         }
     }
 
+    // -------------------------------------------------------------------------
+    // System Backup, Restore & Reset (Owner only)
+    // -------------------------------------------------------------------------
+    if ($root === 'system') {
+        $actor = requireAuth($pdo);
+        requireRole($actor, 'owner');
+        $action = $segments[1] ?? '';
+
+        $hasTable = static function (string $table) use ($pdo): bool {
+            $allowed = ['faqs', 'estimator_trades', 'estimator_trade_materials'];
+            if (!in_array($table, $allowed, true)) {
+                return true;
+            }
+            try {
+                $stmt = $pdo->prepare('SHOW TABLES LIKE :t');
+                $stmt->execute([':t' => $table]);
+                return $stmt->fetchColumn() !== false;
+            } catch (Throwable) {
+                return false;
+            }
+        };
+
+        $toMysqlTs = static function (mixed $value, ?string $fallback = null): ?string {
+            if ($value === null) {
+                return $fallback;
+            }
+            $s = trim((string) $value);
+            if ($s === '') {
+                return $fallback;
+            }
+            if (preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $s)) {
+                return $s;
+            }
+            $ts = strtotime($s);
+            return $ts !== false ? gmdate('Y-m-d H:i:s', $ts) : $fallback;
+        };
+
+        $deleteContentTablesInOrder = static function (bool $hasFaqs, bool $hasEstTrades, bool $hasEstMats) use ($pdo): void {
+            $tables = [
+                'notification_log',
+                'inquiry_notes',
+                'inquiry_trades',
+                'inquiries',
+            ];
+            if ($hasEstMats) {
+                $tables[] = 'estimator_trade_materials';
+            }
+            if ($hasEstTrades) {
+                $tables[] = 'estimator_trades';
+            }
+            array_push(
+                $tables,
+                'price_history',
+                'price_imports',
+                'material_prices',
+                'materials',
+                'material_categories',
+                'project_images',
+                'projects',
+                'property_features',
+                'property_images',
+                'properties',
+                'suppliers',
+                'partners',
+                'ads',
+                'social_posts'
+            );
+            if ($hasFaqs) {
+                $tables[] = 'faqs';
+            }
+            array_push(
+                $tables,
+                'services',
+                'team_members',
+                'company_profile',
+                'settings',
+                'media',
+                'activity_log'
+            );
+
+            foreach ($tables as $tbl) {
+                $pdo->exec("DELETE FROM `{$tbl}`");
+            }
+        };
+
+        if ($method === 'GET' && $action === 'backup' && !isset($segments[2])) {
+            $hasFaqs = $hasTable('faqs');
+            $hasEstTrades = $hasTable('estimator_trades');
+            $hasEstMats = $hasTable('estimator_trade_materials');
+
+            $queries = [
+                'media' => 'SELECT id, original_name, stored_name, mime_type, size_bytes, width, height, alt_en, alt_am, uploaded_by, created_at, updated_at, deleted_at FROM media ORDER BY id ASC',
+                'settings' => 'SELECT id, setting_key, setting_value, setting_group, created_at, updated_at, created_by, updated_by, deleted_at FROM settings ORDER BY id ASC',
+                'company_profile' => 'SELECT id, story_en, story_am, mission_en, mission_am, vision_en, vision_am, years_experience, projects_completed, happy_clients, logo_media_id, created_at, updated_at, created_by, updated_by, deleted_at FROM company_profile ORDER BY id ASC',
+                'team_members' => 'SELECT id, name, role_en, role_am, bio_en, bio_am, photo_id, sort_order, is_published, created_at, updated_at, created_by, updated_by, deleted_at FROM team_members ORDER BY id ASC',
+                'services' => 'SELECT id, slug, title_en, title_am, description_en, description_am, price_from, price_to, unit, is_published, sort_order, created_at, updated_at, created_by, updated_by, deleted_at FROM services ORDER BY id ASC',
+                'material_categories' => 'SELECT id, slug, name_en, name_am, icon, sort_order, created_at, updated_at, created_by, updated_by, deleted_at FROM material_categories ORDER BY id ASC',
+                'suppliers' => 'SELECT id, name_en, name_am, description_en, description_am, category, link_type, phone, email, website, address_en, address_am, linked_since, is_featured, logo_media_id, status, created_at, updated_at, created_by, updated_by, deleted_at FROM suppliers ORDER BY id ASC',
+                'partners' => 'SELECT id, name_en, name_am, description_en, description_am, category, link_type, phone, email, website, address_en, address_am, linked_since, is_featured, logo_media_id, status, created_at, updated_at, created_by, updated_by, deleted_at FROM partners ORDER BY id ASC',
+                'materials' => 'SELECT id, category_id, sku, name_en, name_am, brand, spec_en, spec_am, unit_en, unit_am, description_en, description_am, image_initials, image_media_id, status, created_at, updated_at, created_by, updated_by, deleted_at FROM materials ORDER BY id ASC',
+                'material_prices' => 'SELECT id, material_id, supplier_id, price_etb, in_stock, min_order, price_updated_at, created_at, updated_at, created_by, updated_by, deleted_at FROM material_prices ORDER BY id ASC',
+                'price_history' => 'SELECT id, material_id, supplier_id, old_price, new_price, changed_by, changed_at, source FROM price_history ORDER BY id ASC',
+                'price_imports' => 'SELECT id, supplier_id, filename, rows_total, rows_applied, rows_rejected, imported_by, imported_at FROM price_imports ORDER BY id ASC',
+                'projects' => 'SELECT id, title_en, title_am, description_en, description_am, trade, location, area_sqm, year, status, is_featured, sort_order, cover_media_id, created_at, updated_at, created_by, updated_by, deleted_at FROM projects ORDER BY id ASC',
+                'project_images' => 'SELECT id, project_id, media_id, sort_order, created_at FROM project_images ORDER BY id ASC',
+                'properties' => 'SELECT id, title_en, title_am, type, status, price_etb, price_negotiable, area, city, address_en, address_am, bedrooms, bathrooms, area_sqm, plot_sqm, floors, parking, year_built, finish_level, finished_by_mhf, description_en, description_am, is_featured, listed_at, created_at, updated_at, created_by, updated_by, deleted_at FROM properties ORDER BY id ASC',
+                'property_features' => 'SELECT id, property_id, feature_en, feature_am, sort_order, created_at, updated_at FROM property_features ORDER BY id ASC',
+                'property_images' => 'SELECT id, property_id, media_id, sort_order, created_at FROM property_images ORDER BY id ASC',
+                'ads' => 'SELECT id, title_en, title_am, text_en, text_am, image_media_id, link_url, placement, starts_at, ends_at, is_active, created_at, updated_at, created_by, updated_by, deleted_at FROM ads ORDER BY id ASC',
+                'social_posts' => 'SELECT id, platform, url, external_id, caption_en, caption_am, is_featured, sort_order, status, created_at, updated_at, created_by, updated_by, deleted_at FROM social_posts ORDER BY id ASC',
+            ];
+            if ($hasFaqs) {
+                $queries['faqs'] = 'SELECT id, category, question_en, question_am, answer_en, answer_am, highlight_en, highlight_am, action_type, sort_order, is_published, created_at, updated_at, deleted_at, created_by, updated_by FROM faqs ORDER BY id ASC';
+            }
+            if ($hasEstTrades) {
+                $queries['estimator_trades'] = 'SELECT id, trade_key, label_en, label_am, labor_min_per_day, labor_max_per_day, base_days, crew_size, labor_min_per_sqm, labor_max_per_sqm, labor_billing_mode, sort_order, is_active, created_at, updated_at, deleted_at, created_by, updated_by FROM estimator_trades ORDER BY id ASC';
+            }
+            if ($hasEstMats) {
+                $queries['estimator_trade_materials'] = 'SELECT id, estimator_trade_id, material_id, category_fallback, units_per_sqm, sort_order, created_at, updated_at FROM estimator_trade_materials ORDER BY id ASC';
+            }
+            // Omit IP/user-agent hashes from inquiries & activity_log; never export users or credentials.
+            $queries['inquiries'] = 'SELECT id, reference_code, type, status, is_read, customer_name, phone, email, property_type, area_sqm, message, material_id, supplier_id, quoted_price, property_id, source_page, assigned_to, created_at, updated_at, created_by, updated_by, deleted_at FROM inquiries ORDER BY id ASC';
+            $queries['inquiry_trades'] = 'SELECT id, inquiry_id, trade, created_at FROM inquiry_trades ORDER BY id ASC';
+            $queries['inquiry_notes'] = 'SELECT id, inquiry_id, user_id, note, created_at FROM inquiry_notes ORDER BY id ASC';
+            $queries['notification_log'] = 'SELECT id, inquiry_id, to_email, subject, status, error, created_at FROM notification_log ORDER BY id ASC';
+            $queries['activity_log'] = 'SELECT id, user_id, action, module, record_id, summary, created_at FROM activity_log ORDER BY id ASC';
+
+            $tablesData = [];
+            $counts = [];
+            foreach ($queries as $name => $sql) {
+                $rows = $pdo->query($sql)->fetchAll();
+                $tablesData[$name] = $rows;
+                $counts[$name] = count($rows);
+            }
+            if (!$hasFaqs) {
+                $tablesData['faqs'] = [];
+                $counts['faqs'] = 0;
+            }
+            if (!$hasEstTrades) {
+                $tablesData['estimator_trades'] = [];
+                $counts['estimator_trades'] = 0;
+            }
+            if (!$hasEstMats) {
+                $tablesData['estimator_trade_materials'] = [];
+                $counts['estimator_trade_materials'] = 0;
+            }
+
+            logActivity($pdo, (int) $actor['id'], 'setting', 'system', 'backup', 'Exported full MySQL backup');
+
+            apiJson([
+                'format'     => 'mhf-backup-v1',
+                'source'     => 'mysql',
+                'exportedAt' => gmdate('c'),
+                'exportedBy' => [
+                    'id'    => (string) $actor['id'],
+                    'name'  => (string) $actor['name'],
+                    'email' => (string) $actor['email'],
+                    'role'  => (string) $actor['role'],
+                ],
+                'counts'     => $counts,
+                'tables'     => $tablesData,
+            ]);
+        }
+
+        if ($method === 'POST' && $action === 'restore' && !isset($segments[2])) {
+            $maxBytes = 10 * 1024 * 1024;
+            $raw = file_get_contents('php://input', false, null, 0, $maxBytes + 1);
+            if ($raw === false || strlen($raw) > $maxBytes) {
+                apiError(413, 'Backup payload exceeds the 10 MB safety limit.');
+            }
+            $body = json_decode($raw, true);
+            if (!is_array($body)) {
+                apiError(400, 'Invalid JSON backup payload.');
+            }
+            if (($body['format'] ?? '') !== 'mhf-backup-v1') {
+                apiError(400, 'Unsupported backup format. Please upload an mhf-backup-v1 JSON file.');
+            }
+            if (($body['source'] ?? '') !== 'mysql') {
+                apiError(400, 'This backup file was exported from browser preview mode and cannot be restored into live MySQL.');
+            }
+            $tables = $body['tables'] ?? null;
+            if (!is_array($tables)) {
+                apiError(400, 'Backup file is missing the tables payload.');
+            }
+
+            $hasFaqs = $hasTable('faqs');
+            $hasEstTrades = $hasTable('estimator_trades');
+            $hasEstMats = $hasTable('estimator_trade_materials');
+
+            $validUserIds = [];
+            foreach ($pdo->query('SELECT id FROM users')->fetchAll() as $uRow) {
+                $validUserIds[(int) $uRow['id']] = true;
+            }
+            $actorId = (int) $actor['id'];
+            $resolveUser = static function (mixed $rawUid, bool $fallbackToActor = false) use ($validUserIds, $actorId): ?int {
+                if ($rawUid === null || $rawUid === '') {
+                    return $fallbackToActor ? $actorId : null;
+                }
+                $uid = (int) $rawUid;
+                if ($uid > 0 && isset($validUserIds[$uid])) {
+                    return $uid;
+                }
+                return $fallbackToActor ? $actorId : null;
+            };
+            $getRows = static function (string $name) use ($tables): array {
+                $v = $tables[$name] ?? [];
+                if (!is_array($v)) {
+                    throw new RuntimeException("Invalid row array for table {$name}.");
+                }
+                return $v;
+            };
+
+            $nowSql = gmdate('Y-m-d H:i:s');
+            $restoredCounts = [];
+            $mediaIds = [];
+            $catIds = [];
+            $supplierIds = [];
+            $partnerIds = [];
+            $materialIds = [];
+            $projectIds = [];
+            $propertyIds = [];
+            $estTradeIds = [];
+            $inquiryIds = [];
+
+            $pdo->beginTransaction();
+            try {
+                $deleteContentTablesInOrder($hasFaqs, $hasEstTrades, $hasEstMats);
+
+                // 1. media
+                $mediaRows = $getRows('media');
+                $stmtMedia = $pdo->prepare(
+                    'INSERT INTO media (id, original_name, stored_name, mime_type, size_bytes, width, height, alt_en, alt_am, uploaded_by, created_at, updated_at, deleted_at) '
+                    . 'VALUES (:id, :orig, :stored, :mime, :sz, :w, :h, :aen, :aam, :uby, :ca, :ua, :da)'
+                );
+                foreach ($mediaRows as $r) {
+                    if (!is_array($r)) {
+                        throw new RuntimeException('Invalid media row in backup.');
+                    }
+                    $id = (int) ($r['id'] ?? 0);
+                    $stored = trim((string) ($r['stored_name'] ?? ''));
+                    if ($id <= 0 || $stored === '' || strlen($stored) > 191 || !isSafeLinkUrl($stored, false)) {
+                        throw new RuntimeException('Backup contains an invalid or unsafe media reference.');
+                    }
+                    $stmtMedia->execute([
+                        ':id'     => $id,
+                        ':orig'   => mhfTruncate((string) ($r['original_name'] ?? 'media.jpg'), 255),
+                        ':stored' => $stored,
+                        ':mime'   => mhfTruncate((string) ($r['mime_type'] ?? 'image/jpeg'), 80),
+                        ':sz'     => max(0, (int) ($r['size_bytes'] ?? 0)),
+                        ':w'      => isset($r['width']) && $r['width'] !== null ? max(0, (int) $r['width']) : null,
+                        ':h'      => isset($r['height']) && $r['height'] !== null ? max(0, (int) $r['height']) : null,
+                        ':aen'    => isset($r['alt_en']) && $r['alt_en'] !== null ? mhfTruncate((string) $r['alt_en'], 255) : null,
+                        ':aam'    => isset($r['alt_am']) && $r['alt_am'] !== null ? mhfTruncate((string) $r['alt_am'], 255) : null,
+                        ':uby'    => $resolveUser($r['uploaded_by'] ?? null),
+                        ':ca'     => $toMysqlTs($r['created_at'] ?? null, $nowSql),
+                        ':ua'     => $toMysqlTs($r['updated_at'] ?? null, $nowSql),
+                        ':da'     => $toMysqlTs($r['deleted_at'] ?? null, null),
+                    ]);
+                    $mediaIds[$id] = true;
+                }
+                $restoredCounts['media'] = count($mediaRows);
+
+                // 2. settings
+                $settingRows = $getRows('settings');
+                $stmtSet = $pdo->prepare(
+                    'INSERT INTO settings (id, setting_key, setting_value, setting_group, created_at, updated_at, created_by, updated_by, deleted_at) '
+                    . 'VALUES (:id, :k, :v, :g, :ca, :ua, :cby, :uby, :da)'
+                );
+                foreach ($settingRows as $r) {
+                    if (!is_array($r)) {
+                        throw new RuntimeException('Invalid settings row in backup.');
+                    }
+                    $id = (int) ($r['id'] ?? 0);
+                    $key = trim((string) ($r['setting_key'] ?? ''));
+                    if ($id <= 0 || $key === '') {
+                        throw new RuntimeException('Backup contains an invalid setting key.');
+                    }
+                    $val = $r['setting_value'] !== null ? (string) $r['setting_value'] : null;
+                    if ($key === 'brand_logo' && $val !== null && trim($val) !== '' && !isValidStoredMediaRef($val)) {
+                        throw new RuntimeException('Backup contains an unsafe brand logo path.');
+                    }
+                    if (preg_match('/^social_[a-z]+_url$/', $key) && $val !== null && trim($val) !== '' && !isSafeLinkUrl($val, true)) {
+                        throw new RuntimeException("Backup contains an unsafe social URL for {$key}.");
+                    }
+                    $stmtSet->execute([
+                        ':id'  => $id,
+                        ':k'   => mhfTruncate($key, 120),
+                        ':v'   => $val,
+                        ':g'   => mhfTruncate((string) ($r['setting_group'] ?? 'general'), 60),
+                        ':ca'  => $toMysqlTs($r['created_at'] ?? null, $nowSql),
+                        ':ua'  => $toMysqlTs($r['updated_at'] ?? null, $nowSql),
+                        ':cby' => $resolveUser($r['created_by'] ?? null),
+                        ':uby' => $resolveUser($r['updated_by'] ?? null),
+                        ':da'  => $toMysqlTs($r['deleted_at'] ?? null, null),
+                    ]);
+                }
+                $restoredCounts['settings'] = count($settingRows);
+
+                // 3. company_profile
+                $cpRows = $getRows('company_profile');
+                $stmtCp = $pdo->prepare(
+                    'INSERT INTO company_profile (id, story_en, story_am, mission_en, mission_am, vision_en, vision_am, years_experience, projects_completed, happy_clients, logo_media_id, created_at, updated_at, created_by, updated_by, deleted_at) '
+                    . 'VALUES (:id, :sen, :sam, :men, :mam, :ven, :vam, :yrs, :prj, :cli, :lmid, :ca, :ua, :cby, :uby, :da)'
+                );
+                foreach ($cpRows as $r) {
+                    $id = (int) ($r['id'] ?? 0);
+                    if ($id <= 0) {
+                        throw new RuntimeException('Invalid company_profile ID in backup.');
+                    }
+                    $lmid = isset($r['logo_media_id']) && $r['logo_media_id'] !== null ? (int) $r['logo_media_id'] : null;
+                    if ($lmid !== null && !isset($mediaIds[$lmid])) {
+                        $lmid = null;
+                    }
+                    $stmtCp->execute([
+                        ':id'   => $id,
+                        ':sen'  => (string) ($r['story_en'] ?? ''),
+                        ':sam'  => $r['story_am'] !== null ? (string) $r['story_am'] : null,
+                        ':men'  => (string) ($r['mission_en'] ?? ''),
+                        ':mam'  => $r['mission_am'] !== null ? (string) $r['mission_am'] : null,
+                        ':ven'  => (string) ($r['vision_en'] ?? ''),
+                        ':vam'  => $r['vision_am'] !== null ? (string) $r['vision_am'] : null,
+                        ':yrs'  => max(0, (int) ($r['years_experience'] ?? 0)),
+                        ':prj'  => max(0, (int) ($r['projects_completed'] ?? 0)),
+                        ':cli'  => max(0, (int) ($r['happy_clients'] ?? 0)),
+                        ':lmid' => $lmid,
+                        ':ca'   => $toMysqlTs($r['created_at'] ?? null, $nowSql),
+                        ':ua'   => $toMysqlTs($r['updated_at'] ?? null, $nowSql),
+                        ':cby'  => $resolveUser($r['created_by'] ?? null),
+                        ':uby'  => $resolveUser($r['updated_by'] ?? null),
+                        ':da'   => $toMysqlTs($r['deleted_at'] ?? null, null),
+                    ]);
+                }
+                $restoredCounts['company_profile'] = count($cpRows);
+
+                // 4. team_members
+                $tmRows = $getRows('team_members');
+                $stmtTm = $pdo->prepare(
+                    'INSERT INTO team_members (id, name, role_en, role_am, bio_en, bio_am, photo_id, sort_order, is_published, created_at, updated_at, created_by, updated_by, deleted_at) '
+                    . 'VALUES (:id, :name, :ren, :ram, :ben, :bam, :pid, :ord, :pub, :ca, :ua, :cby, :uby, :da)'
+                );
+                foreach ($tmRows as $r) {
+                    $id = (int) ($r['id'] ?? 0);
+                    if ($id <= 0) {
+                        throw new RuntimeException('Invalid team_members ID in backup.');
+                    }
+                    $pid = isset($r['photo_id']) && $r['photo_id'] !== null ? (int) $r['photo_id'] : null;
+                    if ($pid !== null && !isset($mediaIds[$pid])) {
+                        $pid = null;
+                    }
+                    $stmtTm->execute([
+                        ':id'   => $id,
+                        ':name' => mhfTruncate((string) ($r['name'] ?? ''), 120),
+                        ':ren'  => mhfTruncate((string) ($r['role_en'] ?? ''), 120),
+                        ':ram'  => $r['role_am'] !== null ? mhfTruncate((string) $r['role_am'], 120) : null,
+                        ':ben'  => $r['bio_en'] !== null ? (string) $r['bio_en'] : null,
+                        ':bam'  => $r['bio_am'] !== null ? (string) $r['bio_am'] : null,
+                        ':pid'  => $pid,
+                        ':ord'  => max(0, (int) ($r['sort_order'] ?? 0)),
+                        ':pub'  => !empty($r['is_published']) ? 1 : 0,
+                        ':ca'   => $toMysqlTs($r['created_at'] ?? null, $nowSql),
+                        ':ua'   => $toMysqlTs($r['updated_at'] ?? null, $nowSql),
+                        ':cby'  => $resolveUser($r['created_by'] ?? null),
+                        ':uby'  => $resolveUser($r['updated_by'] ?? null),
+                        ':da'   => $toMysqlTs($r['deleted_at'] ?? null, null),
+                    ]);
+                }
+                $restoredCounts['team_members'] = count($tmRows);
+
+                // 5. services
+                $svcRows = $getRows('services');
+                $stmtSvc = $pdo->prepare(
+                    'INSERT INTO services (id, slug, title_en, title_am, description_en, description_am, price_from, price_to, unit, is_published, sort_order, created_at, updated_at, created_by, updated_by, deleted_at) '
+                    . 'VALUES (:id, :slug, :ten, :tam, :den, :dam, :pf, :pt, :unit, :pub, :ord, :ca, :ua, :cby, :uby, :da)'
+                );
+                foreach ($svcRows as $r) {
+                    $id = (int) ($r['id'] ?? 0);
+                    if ($id <= 0) {
+                        throw new RuntimeException('Invalid services ID in backup.');
+                    }
+                    $stmtSvc->execute([
+                        ':id'   => $id,
+                        ':slug' => mhfTruncate((string) ($r['slug'] ?? ('service-' . $id)), 80),
+                        ':ten'  => mhfTruncate((string) ($r['title_en'] ?? ''), 160),
+                        ':tam'  => $r['title_am'] !== null ? mhfTruncate((string) $r['title_am'], 160) : null,
+                        ':den'  => (string) ($r['description_en'] ?? ''),
+                        ':dam'  => $r['description_am'] !== null ? (string) $r['description_am'] : null,
+                        ':pf'   => $r['price_from'] !== null && $r['price_from'] !== '' ? max(0.0, (float) $r['price_from']) : null,
+                        ':pt'   => $r['price_to'] !== null && $r['price_to'] !== '' ? max(0.0, (float) $r['price_to']) : null,
+                        ':unit' => $r['unit'] !== null ? mhfTruncate((string) $r['unit'], 40) : null,
+                        ':pub'  => !empty($r['is_published']) ? 1 : 0,
+                        ':ord'  => max(0, (int) ($r['sort_order'] ?? 0)),
+                        ':ca'   => $toMysqlTs($r['created_at'] ?? null, $nowSql),
+                        ':ua'   => $toMysqlTs($r['updated_at'] ?? null, $nowSql),
+                        ':cby'  => $resolveUser($r['created_by'] ?? null),
+                        ':uby'  => $resolveUser($r['updated_by'] ?? null),
+                        ':da'   => $toMysqlTs($r['deleted_at'] ?? null, null),
+                    ]);
+                }
+                $restoredCounts['services'] = count($svcRows);
+
+                // 6. material_categories
+                $catRows = $getRows('material_categories');
+                $stmtCat = $pdo->prepare(
+                    'INSERT INTO material_categories (id, slug, name_en, name_am, icon, sort_order, created_at, updated_at, created_by, updated_by, deleted_at) '
+                    . 'VALUES (:id, :slug, :nen, :nam, :icon, :ord, :ca, :ua, :cby, :uby, :da)'
+                );
+                foreach ($catRows as $r) {
+                    $id = (int) ($r['id'] ?? 0);
+                    if ($id <= 0) {
+                        throw new RuntimeException('Invalid material_categories ID in backup.');
+                    }
+                    $stmtCat->execute([
+                        ':id'   => $id,
+                        ':slug' => mhfTruncate((string) ($r['slug'] ?? ('cat-' . $id)), 60),
+                        ':nen'  => mhfTruncate((string) ($r['name_en'] ?? ''), 120),
+                        ':nam'  => $r['name_am'] !== null ? mhfTruncate((string) $r['name_am'], 120) : null,
+                        ':icon' => mhfTruncate((string) ($r['icon'] ?? 'Boxes'), 60),
+                        ':ord'  => max(0, (int) ($r['sort_order'] ?? 0)),
+                        ':ca'   => $toMysqlTs($r['created_at'] ?? null, $nowSql),
+                        ':ua'   => $toMysqlTs($r['updated_at'] ?? null, $nowSql),
+                        ':cby'  => $resolveUser($r['created_by'] ?? null),
+                        ':uby'  => $resolveUser($r['updated_by'] ?? null),
+                        ':da'   => $toMysqlTs($r['deleted_at'] ?? null, null),
+                    ]);
+                    $catIds[$id] = true;
+                }
+                $restoredCounts['material_categories'] = count($catRows);
+
+                // 7. suppliers
+                $supRows = $getRows('suppliers');
+                $stmtSup = $pdo->prepare(
+                    'INSERT INTO suppliers (id, name_en, name_am, description_en, description_am, category, link_type, phone, email, website, address_en, address_am, linked_since, is_featured, logo_media_id, status, created_at, updated_at, created_by, updated_by, deleted_at) '
+                    . 'VALUES (:id, :nen, :nam, :den, :dam, :cat, :lt, :ph, :em, :web, :aen, :aam, :ls, :feat, :lmid, :st, :ca, :ua, :cby, :uby, :da)'
+                );
+                foreach ($supRows as $r) {
+                    $id = (int) ($r['id'] ?? 0);
+                    if ($id <= 0) {
+                        throw new RuntimeException('Invalid suppliers ID in backup.');
+                    }
+                    $web = trim((string) ($r['website'] ?? ''));
+                    if ($web !== '' && !isSafeLinkUrl($web, true)) {
+                        throw new RuntimeException('Backup contains an unsafe supplier website URL.');
+                    }
+                    $lmid = isset($r['logo_media_id']) && $r['logo_media_id'] !== null ? (int) $r['logo_media_id'] : null;
+                    if ($lmid !== null && !isset($mediaIds[$lmid])) {
+                        $lmid = null;
+                    }
+                    $since = isset($r['linked_since']) && $r['linked_since'] !== null && (int) $r['linked_since'] >= 1901 && (int) $r['linked_since'] <= 2155
+                        ? (int) $r['linked_since']
+                        : null;
+                    $lt = in_array($r['link_type'] ?? '', ['supplier', 'subcontractor', 'partner'], true) ? (string) $r['link_type'] : 'supplier';
+                    $st = ($r['status'] ?? 'published') === 'draft' ? 'draft' : 'published';
+
+                    $stmtSup->execute([
+                        ':id'   => $id,
+                        ':nen'  => mhfTruncate((string) ($r['name_en'] ?? ''), 180),
+                        ':nam'  => $r['name_am'] !== null ? mhfTruncate((string) $r['name_am'], 180) : null,
+                        ':den'  => $r['description_en'] !== null ? (string) $r['description_en'] : null,
+                        ':dam'  => $r['description_am'] !== null ? (string) $r['description_am'] : null,
+                        ':cat'  => mhfTruncate((string) ($r['category'] ?? 'cement'), 60),
+                        ':lt'   => $lt,
+                        ':ph'   => mhfTruncate((string) ($r['phone'] ?? ''), 40),
+                        ':em'   => $r['email'] !== null ? mhfTruncate((string) $r['email'], 191) : null,
+                        ':web'  => $web !== '' ? mhfTruncate($web, 255) : null,
+                        ':aen'  => $r['address_en'] !== null ? mhfTruncate((string) $r['address_en'], 255) : null,
+                        ':aam'  => $r['address_am'] !== null ? mhfTruncate((string) $r['address_am'], 255) : null,
+                        ':ls'   => $since,
+                        ':feat' => !empty($r['is_featured']) ? 1 : 0,
+                        ':lmid' => $lmid,
+                        ':st'   => $st,
+                        ':ca'   => $toMysqlTs($r['created_at'] ?? null, $nowSql),
+                        ':ua'   => $toMysqlTs($r['updated_at'] ?? null, $nowSql),
+                        ':cby'  => $resolveUser($r['created_by'] ?? null),
+                        ':uby'  => $resolveUser($r['updated_by'] ?? null),
+                        ':da'   => $toMysqlTs($r['deleted_at'] ?? null, null),
+                    ]);
+                    $supplierIds[$id] = true;
+                }
+                $restoredCounts['suppliers'] = count($supRows);
+
+                // 8. partners
+                $prtRows = $getRows('partners');
+                $stmtPrt = $pdo->prepare(
+                    'INSERT INTO partners (id, name_en, name_am, description_en, description_am, category, link_type, phone, email, website, address_en, address_am, linked_since, is_featured, logo_media_id, status, created_at, updated_at, created_by, updated_by, deleted_at) '
+                    . 'VALUES (:id, :nen, :nam, :den, :dam, :cat, :lt, :ph, :em, :web, :aen, :aam, :ls, :feat, :lmid, :st, :ca, :ua, :cby, :uby, :da)'
+                );
+                foreach ($prtRows as $r) {
+                    $id = (int) ($r['id'] ?? 0);
+                    if ($id <= 0) {
+                        throw new RuntimeException('Invalid partners ID in backup.');
+                    }
+                    $web = trim((string) ($r['website'] ?? ''));
+                    if ($web !== '' && !isSafeLinkUrl($web, true)) {
+                        throw new RuntimeException('Backup contains an unsafe partner website URL.');
+                    }
+                    $lmid = isset($r['logo_media_id']) && $r['logo_media_id'] !== null ? (int) $r['logo_media_id'] : null;
+                    if ($lmid !== null && !isset($mediaIds[$lmid])) {
+                        $lmid = null;
+                    }
+                    $since = isset($r['linked_since']) && $r['linked_since'] !== null && (int) $r['linked_since'] >= 1901 && (int) $r['linked_since'] <= 2155
+                        ? (int) $r['linked_since']
+                        : null;
+                    $lt = in_array($r['link_type'] ?? '', ['partner', 'subcontractor', 'consultant'], true) ? (string) $r['link_type'] : 'partner';
+                    $st = ($r['status'] ?? 'published') === 'draft' ? 'draft' : 'published';
+
+                    $stmtPrt->execute([
+                        ':id'   => $id,
+                        ':nen'  => mhfTruncate((string) ($r['name_en'] ?? ''), 180),
+                        ':nam'  => $r['name_am'] !== null ? mhfTruncate((string) $r['name_am'], 180) : null,
+                        ':den'  => $r['description_en'] !== null ? (string) $r['description_en'] : null,
+                        ':dam'  => $r['description_am'] !== null ? (string) $r['description_am'] : null,
+                        ':cat'  => mhfTruncate((string) ($r['category'] ?? 'Real Estate Development'), 80),
+                        ':lt'   => $lt,
+                        ':ph'   => mhfTruncate((string) ($r['phone'] ?? ''), 40),
+                        ':em'   => $r['email'] !== null ? mhfTruncate((string) $r['email'], 191) : null,
+                        ':web'  => $web !== '' ? mhfTruncate($web, 255) : null,
+                        ':aen'  => $r['address_en'] !== null ? mhfTruncate((string) $r['address_en'], 255) : null,
+                        ':aam'  => $r['address_am'] !== null ? mhfTruncate((string) $r['address_am'], 255) : null,
+                        ':ls'   => $since,
+                        ':feat' => !empty($r['is_featured']) ? 1 : 0,
+                        ':lmid' => $lmid,
+                        ':st'   => $st,
+                        ':ca'   => $toMysqlTs($r['created_at'] ?? null, $nowSql),
+                        ':ua'   => $toMysqlTs($r['updated_at'] ?? null, $nowSql),
+                        ':cby'  => $resolveUser($r['created_by'] ?? null),
+                        ':uby'  => $resolveUser($r['updated_by'] ?? null),
+                        ':da'   => $toMysqlTs($r['deleted_at'] ?? null, null),
+                    ]);
+                    $partnerIds[$id] = true;
+                }
+                $restoredCounts['partners'] = count($prtRows);
+
+                // 9. materials
+                $matRows = $getRows('materials');
+                $stmtMat = $pdo->prepare(
+                    'INSERT INTO materials (id, category_id, sku, name_en, name_am, brand, spec_en, spec_am, unit_en, unit_am, description_en, description_am, image_initials, image_media_id, status, created_at, updated_at, created_by, updated_by, deleted_at) '
+                    . 'VALUES (:id, :cid, :sku, :nen, :nam, :br, :sen, :sam, :uen, :uam, :den, :dam, :init, :imid, :st, :ca, :ua, :cby, :uby, :da)'
+                );
+                foreach ($matRows as $r) {
+                    $id = (int) ($r['id'] ?? 0);
+                    $cid = (int) ($r['category_id'] ?? 0);
+                    if ($id <= 0 || !isset($catIds[$cid])) {
+                        throw new RuntimeException('Backup contains a material referencing a missing category.');
+                    }
+                    $imid = isset($r['image_media_id']) && $r['image_media_id'] !== null ? (int) $r['image_media_id'] : null;
+                    if ($imid !== null && !isset($mediaIds[$imid])) {
+                        $imid = null;
+                    }
+                    $st = ($r['status'] ?? 'published') === 'draft' ? 'draft' : 'published';
+                    $stmtMat->execute([
+                        ':id'   => $id,
+                        ':cid'  => $cid,
+                        ':sku'  => $r['sku'] !== null && $r['sku'] !== '' ? mhfTruncate((string) $r['sku'], 64) : null,
+                        ':nen'  => mhfTruncate((string) ($r['name_en'] ?? ''), 180),
+                        ':nam'  => $r['name_am'] !== null ? mhfTruncate((string) $r['name_am'], 180) : null,
+                        ':br'   => mhfTruncate((string) ($r['brand'] ?? ''), 120),
+                        ':sen'  => mhfTruncate((string) ($r['spec_en'] ?? ''), 180),
+                        ':sam'  => $r['spec_am'] !== null ? mhfTruncate((string) $r['spec_am'], 180) : null,
+                        ':uen'  => mhfTruncate((string) ($r['unit_en'] ?? ''), 40),
+                        ':uam'  => $r['unit_am'] !== null ? mhfTruncate((string) $r['unit_am'], 40) : null,
+                        ':den'  => $r['description_en'] !== null ? (string) $r['description_en'] : null,
+                        ':dam'  => $r['description_am'] !== null ? (string) $r['description_am'] : null,
+                        ':init' => mhfTruncate((string) ($r['image_initials'] ?? 'MT'), 4),
+                        ':imid' => $imid,
+                        ':st'   => $st,
+                        ':ca'   => $toMysqlTs($r['created_at'] ?? null, $nowSql),
+                        ':ua'   => $toMysqlTs($r['updated_at'] ?? null, $nowSql),
+                        ':cby'  => $resolveUser($r['created_by'] ?? null),
+                        ':uby'  => $resolveUser($r['updated_by'] ?? null),
+                        ':da'   => $toMysqlTs($r['deleted_at'] ?? null, null),
+                    ]);
+                    $materialIds[$id] = true;
+                }
+                $restoredCounts['materials'] = count($matRows);
+
+                // 10. material_prices
+                $mpRows = $getRows('material_prices');
+                $stmtMp = $pdo->prepare(
+                    'INSERT INTO material_prices (id, material_id, supplier_id, price_etb, in_stock, min_order, price_updated_at, created_at, updated_at, created_by, updated_by, deleted_at) '
+                    . 'VALUES (:id, :mid, :sid, :pr, :ins, :mo, :pua, :ca, :ua, :cby, :uby, :da)'
+                );
+                foreach ($mpRows as $r) {
+                    $id = (int) ($r['id'] ?? 0);
+                    $mid = (int) ($r['material_id'] ?? 0);
+                    $sid = (int) ($r['supplier_id'] ?? 0);
+                    if ($id <= 0 || !isset($materialIds[$mid]) || !isset($supplierIds[$sid])) {
+                        throw new RuntimeException('Backup contains a price quote referencing a missing material or supplier.');
+                    }
+                    $stmtMp->execute([
+                        ':id'  => $id,
+                        ':mid' => $mid,
+                        ':sid' => $sid,
+                        ':pr'  => max(0.0, (float) ($r['price_etb'] ?? 0)),
+                        ':ins' => !empty($r['in_stock']) ? 1 : 0,
+                        ':mo'  => max(1, (int) ($r['min_order'] ?? 1)),
+                        ':pua' => $toMysqlTs($r['price_updated_at'] ?? null, $nowSql),
+                        ':ca'  => $toMysqlTs($r['created_at'] ?? null, $nowSql),
+                        ':ua'  => $toMysqlTs($r['updated_at'] ?? null, $nowSql),
+                        ':cby' => $resolveUser($r['created_by'] ?? null),
+                        ':uby' => $resolveUser($r['updated_by'] ?? null),
+                        ':da'  => $toMysqlTs($r['deleted_at'] ?? null, null),
+                    ]);
+                }
+                $restoredCounts['material_prices'] = count($mpRows);
+
+                // 11. price_history
+                $phRows = $getRows('price_history');
+                $stmtPh = $pdo->prepare(
+                    'INSERT INTO price_history (id, material_id, supplier_id, old_price, new_price, changed_by, changed_at, source) '
+                    . 'VALUES (:id, :mid, :sid, :op, :np, :cby, :cat, :src)'
+                );
+                foreach ($phRows as $r) {
+                    $id = (int) ($r['id'] ?? 0);
+                    $mid = (int) ($r['material_id'] ?? 0);
+                    $sid = (int) ($r['supplier_id'] ?? 0);
+                    if ($id <= 0 || !isset($materialIds[$mid]) || !isset($supplierIds[$sid])) {
+                        throw new RuntimeException('Backup contains price history referencing a missing material or supplier.');
+                    }
+                    $src = ($r['source'] ?? 'manual') === 'import' ? 'import' : 'manual';
+                    $stmtPh->execute([
+                        ':id'  => $id,
+                        ':mid' => $mid,
+                        ':sid' => $sid,
+                        ':op'  => $r['old_price'] !== null && $r['old_price'] !== '' ? max(0.0, (float) $r['old_price']) : null,
+                        ':np'  => max(0.0, (float) ($r['new_price'] ?? 0)),
+                        ':cby' => $resolveUser($r['changed_by'] ?? null),
+                        ':cat' => $toMysqlTs($r['changed_at'] ?? null, $nowSql),
+                        ':src' => $src,
+                    ]);
+                }
+                $restoredCounts['price_history'] = count($phRows);
+
+                // 12. price_imports
+                $piRows = $getRows('price_imports');
+                $stmtPi = $pdo->prepare(
+                    'INSERT INTO price_imports (id, supplier_id, filename, rows_total, rows_applied, rows_rejected, imported_by, imported_at) '
+                    . 'VALUES (:id, :sid, :fn, :rt, :ra, :rr, :iby, :iat)'
+                );
+                foreach ($piRows as $r) {
+                    $id = (int) ($r['id'] ?? 0);
+                    $sid = (int) ($r['supplier_id'] ?? 0);
+                    if ($id <= 0 || !isset($supplierIds[$sid])) {
+                        throw new RuntimeException('Backup contains a price import referencing a missing supplier.');
+                    }
+                    $stmtPi->execute([
+                        ':id'  => $id,
+                        ':sid' => $sid,
+                        ':fn'  => mhfTruncate((string) ($r['filename'] ?? 'import.csv'), 255),
+                        ':rt'  => max(0, (int) ($r['rows_total'] ?? 0)),
+                        ':ra'  => max(0, (int) ($r['rows_applied'] ?? 0)),
+                        ':rr'  => max(0, (int) ($r['rows_rejected'] ?? 0)),
+                        ':iby' => $resolveUser($r['imported_by'] ?? null),
+                        ':iat' => $toMysqlTs($r['imported_at'] ?? null, $nowSql),
+                    ]);
+                }
+                $restoredCounts['price_imports'] = count($piRows);
+
+                // 13. projects
+                $prjRows = $getRows('projects');
+                $stmtPrj = $pdo->prepare(
+                    'INSERT INTO projects (id, title_en, title_am, description_en, description_am, trade, location, area_sqm, year, status, is_featured, sort_order, cover_media_id, created_at, updated_at, created_by, updated_by, deleted_at) '
+                    . 'VALUES (:id, :ten, :tam, :den, :dam, :tr, :loc, :area, :yr, :st, :feat, :ord, :cmid, :ca, :ua, :cby, :uby, :da)'
+                );
+                foreach ($prjRows as $r) {
+                    $id = (int) ($r['id'] ?? 0);
+                    if ($id <= 0) {
+                        throw new RuntimeException('Invalid projects ID in backup.');
+                    }
+                    $cmid = isset($r['cover_media_id']) && $r['cover_media_id'] !== null ? (int) $r['cover_media_id'] : null;
+                    if ($cmid !== null && !isset($mediaIds[$cmid])) {
+                        $cmid = null;
+                    }
+                    $st = ($r['status'] ?? 'draft') === 'published' ? 'published' : 'draft';
+                    $stmtPrj->execute([
+                        ':id'   => $id,
+                        ':ten'  => mhfTruncate((string) ($r['title_en'] ?? ''), 200),
+                        ':tam'  => $r['title_am'] !== null ? mhfTruncate((string) $r['title_am'], 200) : null,
+                        ':den'  => (string) ($r['description_en'] ?? ''),
+                        ':dam'  => $r['description_am'] !== null ? (string) $r['description_am'] : null,
+                        ':tr'   => mhfTruncate((string) ($r['trade'] ?? 'gypsum'), 60),
+                        ':loc'  => mhfTruncate((string) ($r['location'] ?? ''), 160),
+                        ':area' => $r['area_sqm'] !== null && $r['area_sqm'] !== '' ? (float) $r['area_sqm'] : null,
+                        ':yr'   => $r['year'] !== null && $r['year'] !== '' ? max(0, (int) $r['year']) : null,
+                        ':st'   => $st,
+                        ':feat' => !empty($r['is_featured']) ? 1 : 0,
+                        ':ord'  => max(0, (int) ($r['sort_order'] ?? 0)),
+                        ':cmid' => $cmid,
+                        ':ca'   => $toMysqlTs($r['created_at'] ?? null, $nowSql),
+                        ':ua'   => $toMysqlTs($r['updated_at'] ?? null, $nowSql),
+                        ':cby'  => $resolveUser($r['created_by'] ?? null),
+                        ':uby'  => $resolveUser($r['updated_by'] ?? null),
+                        ':da'   => $toMysqlTs($r['deleted_at'] ?? null, null),
+                    ]);
+                    $projectIds[$id] = true;
+                }
+                $restoredCounts['projects'] = count($prjRows);
+
+                // 14. project_images
+                $pimgRows = $getRows('project_images');
+                $stmtPimg = $pdo->prepare(
+                    'INSERT INTO project_images (id, project_id, media_id, sort_order, created_at) VALUES (:id, :pid, :mid, :ord, :ca)'
+                );
+                foreach ($pimgRows as $r) {
+                    $id = (int) ($r['id'] ?? 0);
+                    $pid = (int) ($r['project_id'] ?? 0);
+                    $mid = (int) ($r['media_id'] ?? 0);
+                    if ($id <= 0 || !isset($projectIds[$pid]) || !isset($mediaIds[$mid])) {
+                        throw new RuntimeException('Backup contains a project image referencing a missing project or media record.');
+                    }
+                    $stmtPimg->execute([
+                        ':id'  => $id,
+                        ':pid' => $pid,
+                        ':mid' => $mid,
+                        ':ord' => max(0, (int) ($r['sort_order'] ?? 0)),
+                        ':ca'  => $toMysqlTs($r['created_at'] ?? null, $nowSql),
+                    ]);
+                }
+                $restoredCounts['project_images'] = count($pimgRows);
+
+                // 15. properties
+                $propRows = $getRows('properties');
+                $stmtProp = $pdo->prepare(
+                    'INSERT INTO properties (id, title_en, title_am, type, status, price_etb, price_negotiable, area, city, address_en, address_am, bedrooms, bathrooms, area_sqm, plot_sqm, floors, parking, year_built, finish_level, finished_by_mhf, description_en, description_am, is_featured, listed_at, created_at, updated_at, created_by, updated_by, deleted_at) '
+                    . 'VALUES (:id, :ten, :tam, :tp, :st, :pr, :pneg, :ar, :cty, :aen, :aam, :bed, :bath, :asqm, :psqm, :flr, :prk, :yb, :flvl, :fmhf, :den, :dam, :feat, :lat, :ca, :ua, :cby, :uby, :da)'
+                );
+                foreach ($propRows as $r) {
+                    $id = (int) ($r['id'] ?? 0);
+                    if ($id <= 0) {
+                        throw new RuntimeException('Invalid properties ID in backup.');
+                    }
+                    $tp = in_array($r['type'] ?? '', ['villa', 'apartment', 'condominium', 'townhouse', 'land', 'commercial'], true)
+                        ? (string) $r['type']
+                        : 'villa';
+                    $st = in_array($r['status'] ?? '', ['available', 'reserved', 'sold'], true)
+                        ? (string) $r['status']
+                        : 'available';
+                    $fl = in_array($r['finish_level'] ?? '', ['basic', 'standard', 'premium'], true)
+                        ? (string) $r['finish_level']
+                        : 'standard';
+                    $stmtProp->execute([
+                        ':id'   => $id,
+                        ':ten'  => mhfTruncate((string) ($r['title_en'] ?? ''), 220),
+                        ':tam'  => $r['title_am'] !== null ? mhfTruncate((string) $r['title_am'], 220) : null,
+                        ':tp'   => $tp,
+                        ':st'   => $st,
+                        ':pr'   => max(0.0, (float) ($r['price_etb'] ?? 0)),
+                        ':pneg' => !empty($r['price_negotiable']) ? 1 : 0,
+                        ':ar'   => mhfTruncate((string) ($r['area'] ?? ''), 100),
+                        ':cty'  => mhfTruncate((string) ($r['city'] ?? 'Addis Ababa'), 80),
+                        ':aen'  => mhfTruncate((string) ($r['address_en'] ?? ''), 255),
+                        ':aam'  => $r['address_am'] !== null ? mhfTruncate((string) $r['address_am'], 255) : null,
+                        ':bed'  => max(0, min(255, (int) ($r['bedrooms'] ?? 0))),
+                        ':bath' => max(0, min(255, (int) ($r['bathrooms'] ?? 0))),
+                        ':asqm' => max(0.0, (float) ($r['area_sqm'] ?? 0)),
+                        ':psqm' => $r['plot_sqm'] !== null && $r['plot_sqm'] !== '' ? max(0.0, (float) $r['plot_sqm']) : null,
+                        ':flr'  => max(0, min(255, (int) ($r['floors'] ?? 1))),
+                        ':prk'  => max(0, min(255, (int) ($r['parking'] ?? 0))),
+                        ':yb'   => $r['year_built'] !== null && $r['year_built'] !== '' ? max(0, (int) $r['year_built']) : null,
+                        ':flvl' => $fl,
+                        ':fmhf' => !empty($r['finished_by_mhf']) ? 1 : 0,
+                        ':den'  => (string) ($r['description_en'] ?? ''),
+                        ':dam'  => $r['description_am'] !== null ? (string) $r['description_am'] : null,
+                        ':feat' => !empty($r['is_featured']) ? 1 : 0,
+                        ':lat'  => $toMysqlTs($r['listed_at'] ?? null, $nowSql),
+                        ':ca'   => $toMysqlTs($r['created_at'] ?? null, $nowSql),
+                        ':ua'   => $toMysqlTs($r['updated_at'] ?? null, $nowSql),
+                        ':cby'  => $resolveUser($r['created_by'] ?? null),
+                        ':uby'  => $resolveUser($r['updated_by'] ?? null),
+                        ':da'   => $toMysqlTs($r['deleted_at'] ?? null, null),
+                    ]);
+                    $propertyIds[$id] = true;
+                }
+                $restoredCounts['properties'] = count($propRows);
+
+                // 16. property_features
+                $pfRows = $getRows('property_features');
+                $stmtPf = $pdo->prepare(
+                    'INSERT INTO property_features (id, property_id, feature_en, feature_am, sort_order, created_at, updated_at) VALUES (:id, :pid, :fen, :fam, :ord, :ca, :ua)'
+                );
+                foreach ($pfRows as $r) {
+                    $id = (int) ($r['id'] ?? 0);
+                    $pid = (int) ($r['property_id'] ?? 0);
+                    if ($id <= 0 || !isset($propertyIds[$pid])) {
+                        throw new RuntimeException('Backup contains a property feature referencing a missing property.');
+                    }
+                    $stmtPf->execute([
+                        ':id'  => $id,
+                        ':pid' => $pid,
+                        ':fen' => mhfTruncate((string) ($r['feature_en'] ?? ''), 180),
+                        ':fam' => $r['feature_am'] !== null ? mhfTruncate((string) $r['feature_am'], 180) : null,
+                        ':ord' => max(0, (int) ($r['sort_order'] ?? 0)),
+                        ':ca'  => $toMysqlTs($r['created_at'] ?? null, $nowSql),
+                        ':ua'  => $toMysqlTs($r['updated_at'] ?? null, $nowSql),
+                    ]);
+                }
+                $restoredCounts['property_features'] = count($pfRows);
+
+                // 17. property_images
+                $propImgRows = $getRows('property_images');
+                $stmtPropImg = $pdo->prepare(
+                    'INSERT INTO property_images (id, property_id, media_id, sort_order, created_at) VALUES (:id, :pid, :mid, :ord, :ca)'
+                );
+                foreach ($propImgRows as $r) {
+                    $id = (int) ($r['id'] ?? 0);
+                    $pid = (int) ($r['property_id'] ?? 0);
+                    $mid = (int) ($r['media_id'] ?? 0);
+                    if ($id <= 0 || !isset($propertyIds[$pid]) || !isset($mediaIds[$mid])) {
+                        throw new RuntimeException('Backup contains a property image referencing a missing property or media record.');
+                    }
+                    $stmtPropImg->execute([
+                        ':id'  => $id,
+                        ':pid' => $pid,
+                        ':mid' => $mid,
+                        ':ord' => max(0, (int) ($r['sort_order'] ?? 0)),
+                        ':ca'  => $toMysqlTs($r['created_at'] ?? null, $nowSql),
+                    ]);
+                }
+                $restoredCounts['property_images'] = count($propImgRows);
+
+                // 18. ads
+                $adRows = $getRows('ads');
+                $stmtAd = $pdo->prepare(
+                    'INSERT INTO ads (id, title_en, title_am, text_en, text_am, image_media_id, link_url, placement, starts_at, ends_at, is_active, created_at, updated_at, created_by, updated_by, deleted_at) '
+                    . 'VALUES (:id, :ten, :tam, :ben, :bam, :imid, :url, :pl, :sa, :ea, :act, :ca, :ua, :cby, :uby, :da)'
+                );
+                foreach ($adRows as $r) {
+                    $id = (int) ($r['id'] ?? 0);
+                    if ($id <= 0) {
+                        throw new RuntimeException('Invalid ads ID in backup.');
+                    }
+                    $url = trim((string) ($r['link_url'] ?? ''));
+                    if ($url !== '' && !isSafeLinkUrl($url, false)) {
+                        throw new RuntimeException('Backup contains an unsafe promotion link URL.');
+                    }
+                    $imid = isset($r['image_media_id']) && $r['image_media_id'] !== null ? (int) $r['image_media_id'] : null;
+                    if ($imid !== null && !isset($mediaIds[$imid])) {
+                        $imid = null;
+                    }
+                    $pl = in_array($r['placement'] ?? '', ['home_banner', 'materials_page', 'between_sections'], true)
+                        ? (string) $r['placement']
+                        : 'home_banner';
+                    $stmtAd->execute([
+                        ':id'   => $id,
+                        ':ten'  => mhfTruncate((string) ($r['title_en'] ?? ''), 180),
+                        ':tam'  => $r['title_am'] !== null ? mhfTruncate((string) $r['title_am'], 180) : null,
+                        ':ben'  => (string) ($r['text_en'] ?? ''),
+                        ':bam'  => $r['text_am'] !== null ? (string) $r['text_am'] : null,
+                        ':imid' => $imid,
+                        ':url'  => mhfTruncate($url !== '' ? $url : '#contact', 500),
+                        ':pl'   => $pl,
+                        ':sa'   => $toMysqlTs($r['starts_at'] ?? null, null),
+                        ':ea'   => $toMysqlTs($r['ends_at'] ?? null, null),
+                        ':act'  => !empty($r['is_active']) ? 1 : 0,
+                        ':ca'   => $toMysqlTs($r['created_at'] ?? null, $nowSql),
+                        ':ua'   => $toMysqlTs($r['updated_at'] ?? null, $nowSql),
+                        ':cby'  => $resolveUser($r['created_by'] ?? null),
+                        ':uby'  => $resolveUser($r['updated_by'] ?? null),
+                        ':da'   => $toMysqlTs($r['deleted_at'] ?? null, null),
+                    ]);
+                }
+                $restoredCounts['ads'] = count($adRows);
+
+                // 19. social_posts
+                $socRows = $getRows('social_posts');
+                $stmtSoc = $pdo->prepare(
+                    'INSERT INTO social_posts (id, platform, url, external_id, caption_en, caption_am, is_featured, sort_order, status, created_at, updated_at, created_by, updated_by, deleted_at) '
+                    . 'VALUES (:id, :plt, :url, :eid, :cen, :cam, :feat, :ord, :st, :ca, :ua, :cby, :uby, :da)'
+                );
+                foreach ($socRows as $r) {
+                    $id = (int) ($r['id'] ?? 0);
+                    if ($id <= 0) {
+                        throw new RuntimeException('Invalid social_posts ID in backup.');
+                    }
+                    $url = trim((string) ($r['url'] ?? ''));
+                    if ($url === '' || !str_starts_with(strtolower($url), 'https://') || !isSafeLinkUrl($url, false)) {
+                        throw new RuntimeException('Backup contains an invalid social post URL.');
+                    }
+                    $plt = in_array($r['platform'] ?? '', ['tiktok', 'youtube', 'facebook'], true) ? (string) $r['platform'] : 'tiktok';
+                    $st = ($r['status'] ?? 'published') === 'draft' ? 'draft' : 'published';
+                    $stmtSoc->execute([
+                        ':id'   => $id,
+                        ':plt'  => $plt,
+                        ':url'  => mhfTruncate($url, 500),
+                        ':eid'  => $r['external_id'] !== null ? mhfTruncate((string) $r['external_id'], 120) : null,
+                        ':cen'  => mhfTruncate((string) ($r['caption_en'] ?? ''), 300),
+                        ':cam'  => $r['caption_am'] !== null ? mhfTruncate((string) $r['caption_am'], 300) : null,
+                        ':feat' => !empty($r['is_featured']) ? 1 : 0,
+                        ':ord'  => max(0, (int) ($r['sort_order'] ?? 0)),
+                        ':st'   => $st,
+                        ':ca'   => $toMysqlTs($r['created_at'] ?? null, $nowSql),
+                        ':ua'   => $toMysqlTs($r['updated_at'] ?? null, $nowSql),
+                        ':cby'  => $resolveUser($r['created_by'] ?? null),
+                        ':uby'  => $resolveUser($r['updated_by'] ?? null),
+                        ':da'   => $toMysqlTs($r['deleted_at'] ?? null, null),
+                    ]);
+                }
+                $restoredCounts['social_posts'] = count($socRows);
+
+                // 20. faqs
+                if ($hasFaqs) {
+                    $faqRows = $getRows('faqs');
+                    $stmtFaq = $pdo->prepare(
+                        'INSERT INTO faqs (id, category, question_en, question_am, answer_en, answer_am, highlight_en, highlight_am, action_type, sort_order, is_published, created_at, updated_at, deleted_at, created_by, updated_by) '
+                        . 'VALUES (:id, :cat, :qen, :qam, :aen, :aam, :hen, :ham, :act, :ord, :pub, :ca, :ua, :da, :cby, :uby)'
+                    );
+                    foreach ($faqRows as $r) {
+                        $id = (int) ($r['id'] ?? 0);
+                        if ($id <= 0) {
+                            throw new RuntimeException('Invalid faqs ID in backup.');
+                        }
+                        $cat = in_array($r['category'] ?? '', ['timelines', 'materials', 'payment'], true) ? (string) $r['category'] : 'timelines';
+                        $act = in_array($r['action_type'] ?? '', ['none', 'contact', 'materials'], true) ? (string) $r['action_type'] : 'none';
+                        $stmtFaq->execute([
+                            ':id'  => $id,
+                            ':cat' => $cat,
+                            ':qen' => mhfTruncate((string) ($r['question_en'] ?? ''), 500),
+                            ':qam' => mhfTruncate((string) ($r['question_am'] ?? ''), 500),
+                            ':aen' => (string) ($r['answer_en'] ?? ''),
+                            ':aam' => (string) ($r['answer_am'] ?? ''),
+                            ':hen' => mhfTruncate((string) ($r['highlight_en'] ?? ''), 300),
+                            ':ham' => mhfTruncate((string) ($r['highlight_am'] ?? ''), 300),
+                            ':act' => $act,
+                            ':ord' => (int) ($r['sort_order'] ?? 0),
+                            ':pub' => !empty($r['is_published']) ? 1 : 0,
+                            ':ca'  => $toMysqlTs($r['created_at'] ?? null, $nowSql),
+                            ':ua'  => $toMysqlTs($r['updated_at'] ?? null, $nowSql),
+                            ':da'  => $toMysqlTs($r['deleted_at'] ?? null, null),
+                            ':cby' => $resolveUser($r['created_by'] ?? null),
+                            ':uby' => $resolveUser($r['updated_by'] ?? null),
+                        ]);
+                    }
+                    $restoredCounts['faqs'] = count($faqRows);
+                }
+
+                // 21. estimator_trades
+                if ($hasEstTrades) {
+                    $etRows = $getRows('estimator_trades');
+                    $stmtEt = $pdo->prepare(
+                        'INSERT INTO estimator_trades (id, trade_key, label_en, label_am, labor_min_per_day, labor_max_per_day, base_days, crew_size, labor_min_per_sqm, labor_max_per_sqm, labor_billing_mode, sort_order, is_active, created_at, updated_at, deleted_at, created_by, updated_by) '
+                        . 'VALUES (:id, :tk, :len, :lam, :lmin_d, :lmax_d, :bd, :cs, :lmin_s, :lmax_s, :lbm, :ord, :act, :ca, :ua, :da, :cby, :uby)'
+                    );
+                    foreach ($etRows as $r) {
+                        $id = (int) ($r['id'] ?? 0);
+                        if ($id <= 0) {
+                            throw new RuntimeException('Invalid estimator_trades ID in backup.');
+                        }
+                        $lbm = ($r['labor_billing_mode'] ?? 'per_day') === 'per_sqm' ? 'per_sqm' : 'per_day';
+                        $stmtEt->execute([
+                            ':id'     => $id,
+                            ':tk'     => mhfTruncate((string) ($r['trade_key'] ?? ''), 100),
+                            ':len'    => mhfTruncate((string) ($r['label_en'] ?? ''), 160),
+                            ':lam'    => mhfTruncate((string) ($r['label_am'] ?? ''), 160),
+                            ':lmin_d' => max(0.0, (float) ($r['labor_min_per_day'] ?? 600)),
+                            ':lmax_d' => max(0.0, (float) ($r['labor_max_per_day'] ?? 1000)),
+                            ':bd'     => max(1, (int) ($r['base_days'] ?? 10)),
+                            ':cs'     => max(1, (int) ($r['crew_size'] ?? 3)),
+                            ':lmin_s' => max(0.0, (float) ($r['labor_min_per_sqm'] ?? 500)),
+                            ':lmax_s' => max(0.0, (float) ($r['labor_max_per_sqm'] ?? 800)),
+                            ':lbm'    => $lbm,
+                            ':ord'    => (int) ($r['sort_order'] ?? 1),
+                            ':act'    => !empty($r['is_active']) ? 1 : 0,
+                            ':ca'     => $toMysqlTs($r['created_at'] ?? null, $nowSql),
+                            ':ua'     => $toMysqlTs($r['updated_at'] ?? null, $nowSql),
+                            ':da'     => $toMysqlTs($r['deleted_at'] ?? null, null),
+                            ':cby'    => $resolveUser($r['created_by'] ?? null),
+                            ':uby'    => $resolveUser($r['updated_by'] ?? null),
+                        ]);
+                        $estTradeIds[$id] = true;
+                    }
+                    $restoredCounts['estimator_trades'] = count($etRows);
+                }
+
+                // 22. estimator_trade_materials
+                if ($hasEstMats && $hasEstTrades) {
+                    $etmRows = $getRows('estimator_trade_materials');
+                    $stmtEtm = $pdo->prepare(
+                        'INSERT INTO estimator_trade_materials (id, estimator_trade_id, material_id, category_fallback, units_per_sqm, sort_order, created_at, updated_at) '
+                        . 'VALUES (:id, :tid, :mid, :cat, :ups, :ord, :ca, :ua)'
+                    );
+                    foreach ($etmRows as $r) {
+                        $id = (int) ($r['id'] ?? 0);
+                        $tid = (int) ($r['estimator_trade_id'] ?? 0);
+                        if ($id <= 0 || !isset($estTradeIds[$tid])) {
+                            throw new RuntimeException('Backup contains an estimator recipe referencing a missing trade.');
+                        }
+                        $mid = isset($r['material_id']) && $r['material_id'] !== null ? (int) $r['material_id'] : null;
+                        if ($mid !== null && !isset($materialIds[$mid])) {
+                            $mid = null;
+                        }
+                        $stmtEtm->execute([
+                            ':id'  => $id,
+                            ':tid' => $tid,
+                            ':mid' => $mid,
+                            ':cat' => mhfTruncate((string) ($r['category_fallback'] ?? 'cement'), 40),
+                            ':ups' => max(0.0, (float) ($r['units_per_sqm'] ?? 1)),
+                            ':ord' => (int) ($r['sort_order'] ?? 1),
+                            ':ca'  => $toMysqlTs($r['created_at'] ?? null, $nowSql),
+                            ':ua'  => $toMysqlTs($r['updated_at'] ?? null, $nowSql),
+                        ]);
+                    }
+                    $restoredCounts['estimator_trade_materials'] = count($etmRows);
+                }
+
+                // 23. inquiries
+                $inqRows = $getRows('inquiries');
+                $stmtInq = $pdo->prepare(
+                    'INSERT INTO inquiries (id, reference_code, type, status, is_read, customer_name, phone, email, property_type, area_sqm, message, material_id, supplier_id, quoted_price, property_id, source_page, assigned_to, created_at, updated_at, created_by, updated_by, deleted_at) '
+                    . 'VALUES (:id, :ref, :tp, :st, :rd, :cname, :ph, :em, :ptp, :asqm, :msg, :mid, :sid, :qp, :pid, :srcp, :asg, :ca, :ua, :cby, :uby, :da)'
+                );
+                foreach ($inqRows as $r) {
+                    $id = (int) ($r['id'] ?? 0);
+                    if ($id <= 0) {
+                        throw new RuntimeException('Invalid inquiries ID in backup.');
+                    }
+                    $tp = in_array($r['type'] ?? '', ['quote', 'material_price', 'property', 'general'], true) ? (string) $r['type'] : 'quote';
+                    $st = in_array($r['status'] ?? '', ['new', 'contacted', 'quoted', 'won', 'closed'], true) ? (string) $r['status'] : 'new';
+                    $mid = isset($r['material_id']) && $r['material_id'] !== null ? (int) $r['material_id'] : null;
+                    if ($mid !== null && !isset($materialIds[$mid])) {
+                        $mid = null;
+                    }
+                    $sid = isset($r['supplier_id']) && $r['supplier_id'] !== null ? (int) $r['supplier_id'] : null;
+                    if ($sid !== null && !isset($supplierIds[$sid])) {
+                        $sid = null;
+                    }
+                    $pid = isset($r['property_id']) && $r['property_id'] !== null ? (int) $r['property_id'] : null;
+                    if ($pid !== null && !isset($propertyIds[$pid])) {
+                        $pid = null;
+                    }
+
+                    $stmtInq->execute([
+                        ':id'    => $id,
+                        ':ref'   => mhfTruncate((string) ($r['reference_code'] ?? ('MF-RESTORE-' . $id)), 32),
+                        ':tp'    => $tp,
+                        ':st'    => $st,
+                        ':rd'    => !empty($r['is_read']) ? 1 : 0,
+                        ':cname' => mhfTruncate((string) ($r['customer_name'] ?? ''), 160),
+                        ':ph'    => mhfTruncate((string) ($r['phone'] ?? ''), 40),
+                        ':em'    => $r['email'] !== null ? mhfTruncate((string) $r['email'], 191) : null,
+                        ':ptp'   => $r['property_type'] !== null ? mhfTruncate((string) $r['property_type'], 80) : null,
+                        ':asqm'  => $r['area_sqm'] !== null ? mhfTruncate((string) $r['area_sqm'], 40) : null,
+                        ':msg'   => (string) ($r['message'] ?? ''),
+                        ':mid'   => $mid,
+                        ':sid'   => $sid,
+                        ':qp'    => $r['quoted_price'] !== null && $r['quoted_price'] !== '' ? (float) $r['quoted_price'] : null,
+                        ':pid'   => $pid,
+                        ':srcp'  => $r['source_page'] !== null ? mhfTruncate((string) $r['source_page'], 191) : null,
+                        ':asg'   => $resolveUser($r['assigned_to'] ?? null),
+                        ':ca'    => $toMysqlTs($r['created_at'] ?? null, $nowSql),
+                        ':ua'    => $toMysqlTs($r['updated_at'] ?? null, $nowSql),
+                        ':cby'   => $resolveUser($r['created_by'] ?? null),
+                        ':uby'   => $resolveUser($r['updated_by'] ?? null),
+                        ':da'    => $toMysqlTs($r['deleted_at'] ?? null, null),
+                    ]);
+                    $inquiryIds[$id] = true;
+                }
+                $restoredCounts['inquiries'] = count($inqRows);
+
+                // 24. inquiry_trades
+                $itRows = $getRows('inquiry_trades');
+                $stmtIt = $pdo->prepare('INSERT INTO inquiry_trades (id, inquiry_id, trade, created_at) VALUES (:id, :iid, :tr, :ca)');
+                foreach ($itRows as $r) {
+                    $id = (int) ($r['id'] ?? 0);
+                    $iid = (int) ($r['inquiry_id'] ?? 0);
+                    if ($id <= 0 || !isset($inquiryIds[$iid])) {
+                        throw new RuntimeException('Backup contains an inquiry trade referencing a missing inquiry.');
+                    }
+                    $stmtIt->execute([
+                        ':id'  => $id,
+                        ':iid' => $iid,
+                        ':tr'  => mhfTruncate((string) ($r['trade'] ?? ''), 80),
+                        ':ca'  => $toMysqlTs($r['created_at'] ?? null, $nowSql),
+                    ]);
+                }
+                $restoredCounts['inquiry_trades'] = count($itRows);
+
+                // 25. inquiry_notes
+                $inRows = $getRows('inquiry_notes');
+                $stmtIn = $pdo->prepare('INSERT INTO inquiry_notes (id, inquiry_id, user_id, note, created_at) VALUES (:id, :iid, :uid, :nt, :ca)');
+                foreach ($inRows as $r) {
+                    $id = (int) ($r['id'] ?? 0);
+                    $iid = (int) ($r['inquiry_id'] ?? 0);
+                    if ($id <= 0 || !isset($inquiryIds[$iid])) {
+                        throw new RuntimeException('Backup contains an inquiry note referencing a missing inquiry.');
+                    }
+                    $stmtIn->execute([
+                        ':id'  => $id,
+                        ':iid' => $iid,
+                        ':uid' => $resolveUser($r['user_id'] ?? null),
+                        ':nt'  => (string) ($r['note'] ?? ''),
+                        ':ca'  => $toMysqlTs($r['created_at'] ?? null, $nowSql),
+                    ]);
+                }
+                $restoredCounts['inquiry_notes'] = count($inRows);
+
+                // 26. notification_log
+                $nlRows = $getRows('notification_log');
+                $stmtNl = $pdo->prepare('INSERT INTO notification_log (id, inquiry_id, to_email, subject, status, error, created_at) VALUES (:id, :iid, :to, :sub, :st, :err, :ca)');
+                foreach ($nlRows as $r) {
+                    $id = (int) ($r['id'] ?? 0);
+                    if ($id <= 0) {
+                        throw new RuntimeException('Invalid notification_log ID in backup.');
+                    }
+                    $iid = isset($r['inquiry_id']) && $r['inquiry_id'] !== null ? (int) $r['inquiry_id'] : null;
+                    if ($iid !== null && !isset($inquiryIds[$iid])) {
+                        $iid = null;
+                    }
+                    $st = ($r['status'] ?? 'sent') === 'failed' ? 'failed' : 'sent';
+                    $stmtNl->execute([
+                        ':id'  => $id,
+                        ':iid' => $iid,
+                        ':to'  => mhfTruncate((string) ($r['to_email'] ?? ''), 191),
+                        ':sub' => mhfTruncate((string) ($r['subject'] ?? ''), 255),
+                        ':st'  => $st,
+                        ':err' => $r['error'] !== null ? (string) $r['error'] : null,
+                        ':ca'  => $toMysqlTs($r['created_at'] ?? null, $nowSql),
+                    ]);
+                }
+                $restoredCounts['notification_log'] = count($nlRows);
+
+                // 27. activity_log
+                $alRows = $getRows('activity_log');
+                $stmtAl = $pdo->prepare('INSERT INTO activity_log (id, user_id, action, module, record_id, summary, created_at) VALUES (:id, :uid, :act, :mod, :rid, :sum, :ca)');
+                foreach ($alRows as $r) {
+                    $id = (int) ($r['id'] ?? 0);
+                    if ($id <= 0) {
+                        throw new RuntimeException('Invalid activity_log ID in backup.');
+                    }
+                    $act = in_array($r['action'] ?? '', ['login', 'logout', 'create', 'update', 'delete', 'restore', 'import', 'setting'], true)
+                        ? (string) $r['action']
+                        : 'setting';
+                    $stmtAl->execute([
+                        ':id'  => $id,
+                        ':uid' => $resolveUser($r['user_id'] ?? null),
+                        ':act' => $act,
+                        ':mod' => mhfTruncate((string) ($r['module'] ?? 'system'), 60),
+                        ':rid' => $r['record_id'] !== null ? mhfTruncate((string) $r['record_id'], 64) : null,
+                        ':sum' => mhfTruncate((string) ($r['summary'] ?? ''), 500),
+                        ':ca'  => $toMysqlTs($r['created_at'] ?? null, $nowSql),
+                    ]);
+                }
+                $restoredCounts['activity_log'] = count($alRows);
+
+                logActivity($pdo, $actorId, 'restore', 'system', 'backup', 'Restored full database backup (admin accounts preserved)');
+                $pdo->commit();
+
+                apiJson([
+                    'ok'             => true,
+                    'restoredCounts' => $restoredCounts,
+                    'restoredAt'     => gmdate('c'),
+                ]);
+            } catch (RuntimeException $e) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                apiError(400, $e->getMessage());
+            } catch (Throwable $e) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                error_log('System restore error: ' . $e->getMessage());
+                apiError(500, 'Unable to restore backup file. No database changes were applied.');
+            }
+        }
+
+        if ($method === 'POST' && $action === 'reset' && !isset($segments[2])) {
+            $body = readJsonBody();
+            $confirm = strtoupper(trim((string) ($body['confirm'] ?? '')));
+            if ($confirm !== 'RESET') {
+                apiError(400, 'Please type RESET to confirm resetting all data.');
+            }
+            $mode = ($body['mode'] ?? 'clean_slate') === 'company_baseline' ? 'company_baseline' : 'clean_slate';
+
+            $hasFaqs = $hasTable('faqs');
+            $hasEstTrades = $hasTable('estimator_trades');
+            $hasEstMats = $hasTable('estimator_trade_materials');
+            $actorId = (int) $actor['id'];
+
+            $pdo->beginTransaction();
+            try {
+                $deleteContentTablesInOrder($hasFaqs, $hasEstTrades, $hasEstMats);
+
+                // Always seed the 8 standard finishing material categories so Materials & Estimator remain functional.
+                $catIns = $pdo->prepare(
+                    'INSERT INTO material_categories (id, slug, name_en, name_am, icon, sort_order, created_by, updated_by) '
+                    . 'VALUES (:id, :slug, :nen, :nam, :icon, :ord, :cby, :uby)'
+                );
+                $defaultCategories = [
+                    [1, 'cement',     'Cement & Mortar',        'ሲሚንቶ እና ሞርታር',         'Package',    1],
+                    [2, 'tiles',      'Tiles & Stone',          'ሴራሚክ እና ድንጋይ',          'Grid3x3',    2],
+                    [3, 'paint',      'Paint & Coatings',       'ቀለም እና መከላከያዎች',       'Paintbrush', 3],
+                    [4, 'gypsum',     'Gypsum & Ceilings',      'ጂፕሰም እና ጣሪያ',           'Layers',     4],
+                    [5, 'electrical', 'Electrical & Lighting',  'ኤሌክትሪክ እና መብራት',       'Zap',        5],
+                    [6, 'plumbing',   'Plumbing & Sanitary',    'ቧንቧ እና ሳኒታሪ',           'Droplets',   6],
+                    [7, 'wood',       'Wood & Laminates',       'እንጨት እና ላሚኔት',          'Trees',      7],
+                    [8, 'hardware',   'Hardware & Fasteners',   'ሃርድዌር እና መገጣጠሚያዎች',    'Wrench',     8],
+                ];
+                foreach ($defaultCategories as [$cid, $slug, $nen, $nam, $icon, $ord]) {
+                    $catIns->execute([
+                        ':id'   => $cid,
+                        ':slug' => $slug,
+                        ':nen'  => $nen,
+                        ':nam'  => $nam,
+                        ':icon' => $icon,
+                        ':ord'  => $ord,
+                        ':cby'  => $actorId,
+                        ':uby'  => $actorId,
+                    ]);
+                }
+
+                $setIns = $pdo->prepare(
+                    'INSERT INTO settings (setting_key, setting_value, setting_group, created_by, updated_by) '
+                    . 'VALUES (:k, :v, :g, :cby, :uby)'
+                );
+                $cpIns = $pdo->prepare(
+                    'INSERT INTO company_profile (id, story_en, story_am, mission_en, mission_am, vision_en, vision_am, years_experience, projects_completed, happy_clients, created_by, updated_by) '
+                    . 'VALUES (1, :sen, :sam, :men, :mam, :ven, :vam, :yrs, :prj, :cli, :cby, :uby)'
+                );
+
+                if ($mode === 'clean_slate') {
+                    $blankSettings = [
+                        ['contact_phone',            '',                             'contact'],
+                        ['contact_email',            '',                             'contact'],
+                        ['office_address_en',        'Addis Ababa, Ethiopia',        'contact'],
+                        ['office_address_am',        'አዲስ አበባ፣ ኢትዮጵያ',             'contact'],
+                        ['working_hours_en',         'Mon - Sat, 8:30 AM - 6:00 PM', 'contact'],
+                        ['working_hours_am',         'ሰኞ - ቅዳሜ፣ 2:30 - 12:00',      'contact'],
+                        ['hero_headline_en',         'Modern Home Finishing',        'hero'],
+                        ['hero_headline_am',         'ሞደርን ሆም ፊኒሺንግ',             'hero'],
+                        ['hero_subtitle_en',         '',                             'hero'],
+                        ['hero_subtitle_am',         '',                             'hero'],
+                        ['social_tiktok_url',        '',                             'social'],
+                        ['social_tiktok_enabled',    '0',                            'social'],
+                        ['social_telegram_url',      '',                             'social'],
+                        ['social_telegram_enabled',  '0',                            'social'],
+                        ['social_youtube_url',       '',                             'social'],
+                        ['social_youtube_enabled',   '0',                            'social'],
+                        ['social_facebook_url',      '',                             'social'],
+                        ['social_facebook_enabled',  '0',                            'social'],
+                        ['social_instagram_url',     '',                             'social'],
+                        ['social_instagram_enabled', '0',                            'social'],
+                        ['alert_recipient_email',    '',                             'notifications'],
+                        ['alert_from_name',          'Modern Home Finishing',        'notifications'],
+                        ['stale_price_days',         '14',                           'pricing'],
+                    ];
+                    foreach ($blankSettings as [$sk, $sv, $sg]) {
+                        $setIns->execute([':k' => $sk, ':v' => $sv, ':g' => $sg, ':cby' => $actorId, ':uby' => $actorId]);
+                    }
+                    $cpIns->execute([
+                        ':sen' => '',
+                        ':sam' => null,
+                        ':men' => '',
+                        ':mam' => null,
+                        ':ven' => '',
+                        ':vam' => null,
+                        ':yrs' => 0,
+                        ':prj' => 0,
+                        ':cli' => 0,
+                        ':cby' => $actorId,
+                        ':uby' => $actorId,
+                    ]);
+                    logActivity($pdo, $actorId, 'setting', 'system', 'reset-clean', 'Reset all business and site data to a clean empty baseline (admin accounts preserved)');
+                } else {
+                    $baselineSettings = [
+                        ['contact_phone',              '+251 960 131 020',                                         'contact'],
+                        ['contact_email',              '',                                                         'contact'],
+                        ['office_address_en',          'Addis Ababa, opposite Lebu Medhane Alem',                  'contact'],
+                        ['office_address_am',          'አዲስ አበባ፣ ለቡ መድኃኔዓለም ፊት ለፊት',                           'contact'],
+                        ['working_hours_en',           'Mon – Sat · 8:30 AM – 6:00 PM',                            'contact'],
+                        ['working_hours_am',           'ሰኞ - ቅዳሜ፣ 2:30 - 12:00',                                  'contact'],
+                        ['hero_headline_en',           'Modern Home Finishing',                                    'hero'],
+                        ['hero_headline_am',           'ሞደርን ሆም ፊኒሺንግ',                                         'hero'],
+                        ['hero_subtitle_en',           'Building, Interior & Exterior Finishing Works',            'hero'],
+                        ['hero_subtitle_am',           'የህንፃ፣ የውስጥ እና የውጭ ፊኒሺንግ ሥራዎች',                          'hero'],
+                        ['license_name',               'TILAHUN BUILDING CONTRACTOR',                              'general'],
+                        ['established_ec',             '2010 E.C.',                                                'general'],
+                        ['value_quality_title_en',     'High Quality',                                             'profile'],
+                        ['value_quality_title_am',     'ከፍተኛ ጥራት',                                               'profile'],
+                        ['value_quality_desc_en',      'We deliver all our work with great care, ensuring that high quality standards are maintained.', 'profile'],
+                        ['value_quality_desc_am',      'ሁሉንም ሥራዎቻችንን ከፍተኛ የጥራት ደረጃቸውን በጠበቀ መልኩ እና በጥንቃቄ እናከናውናለን።', 'profile'],
+                        ['value_punctuality_title_en', 'Punctuality',                                              'profile'],
+                        ['value_punctuality_title_am', 'ሰዓት አክባሪነት',                                             'profile'],
+                        ['value_punctuality_desc_en',  'We deliver the work entrusted to us with high quality and within the agreed-upon timeframe.', 'profile'],
+                        ['value_punctuality_desc_am',  'የተረከብነውን ሥራ በጥራት እና በተስማማንበት የጊዜ ሰሌዳ ውስጥ አጠናቀን እናስረክባለን።', 'profile'],
+                        ['track_record_en',            'Successfully completed and handed over apartments, real estate developments, villas, condominiums, and large-scale G+3, G+4, and G+5 buildings—alongside numerous individual residential homes over the past 8 years.', 'profile'],
+                        ['track_record_am',            'አፓርትመንቶችን፣ የሪል እስቴት ልማቶችን፣ ቪላዎችን፣ ኮንዶሚኒየሞችን እና ትላልቅ G+3፣ G+4 እና G+5 ህንፃዎችን እንዲሁም ባለፉት 8 ዓመታት በርካታ የግል መኖሪያ ቤቶችን በከፍተኛ ጥራት አጠናቀን አስረክበናል።', 'profile'],
+                        ['real_estate_projects',       'Trakon Real Estate, Noh Real Estate, Reality Real Estate, Palm Real Estate, Hosea Real Estate', 'profile'],
+                        ['addis_areas',                'Lebu, Jemo, Likanda, Bulbula, Bole, Gerji, Ayat, Haile Garment, Enkulal Fabrika, Piazza, Arat Kilo, Alem Bank, Legetafo', 'profile'],
+                        ['regional_cities',            'Adama, Ambo, Welenchiti, Harar, Dire Dawa',              'profile'],
+                        ['social_tiktok_url',          'https://www.tiktok.com/@modernfinishing2026',              'social'],
+                        ['social_tiktok_enabled',      '1',                                                        'social'],
+                        ['social_telegram_url',        'https://t.me/Homefinishing',                               'social'],
+                        ['social_telegram_enabled',    '1',                                                        'social'],
+                        ['social_instagram_url',       'https://www.instagram.com/modernfinishing2026/',           'social'],
+                        ['social_instagram_enabled',   '1',                                                        'social'],
+                        ['social_facebook_url',        'https://www.facebook.com/modernfinishing2026',             'social'],
+                        ['social_facebook_enabled',    '1',                                                        'social'],
+                        ['social_youtube_url',         'https://www.youtube.com/@modernfinishing2026',             'social'],
+                        ['social_youtube_enabled',     '1',                                                        'social'],
+                        ['alert_recipient_email',      '',                                                         'notifications'],
+                        ['alert_from_name',            'Modern Home Finishing - Tilahun Building Contractor',      'notifications'],
+                        ['stale_price_days',           '14',                                                       'pricing'],
+                    ];
+                    foreach ($baselineSettings as [$sk, $sv, $sg]) {
+                        $setIns->execute([':k' => $sk, ':v' => $sv, ':g' => $sg, ':cby' => $actorId, ':uby' => $actorId]);
+                    }
+                    $cpIns->execute([
+                        ':sen' => 'Established in 2010 E.C., Modern Home Finishing (Tilahun Building Contractor) is a leading firm specializing in building finishing, interior design, and decoration. Renowned for completing residential homes, apartments, villas, and modern commercial buildings to a high standard, the firm is led by General Manager Engineer Tilahun Geremew—bringing over 18 years of extensive construction and finishing experience. By combining high-quality materials, modern technologies, and skilled craftsmanship, we turn our clients’ dreams into reality.',
+                        ':sam' => 'በ2010 ዓ.ም. የተመሰረተው ሞደርን ሆም ፊኒሺንግ (ጥላሁን የህንፃ ስራ ተቋራጭ) በህንፃ ማጠናቀቂያ፣ የውስጥ ዲዛይን እና ማስዋብ ሥራዎች ላይ የተሰማራ ግንባር ቀደም ድርጅት ነው። የመኖሪያ ቤቶችን፣ አፓርትመንቶችን፣ ቪላዎችን እና ዘመናዊ የንግድ ህንፃዎችን በከፍተኛ ጥራትና ውበት በማጠናቀቅ ይታወቃል። በዘርፉ ከ18 ዓመት በላይ ሰፊ ልምድ ባላቸው ዋና ስራ አስኪያጅ ኢንጂነር ጥላሁን ገረመው እየተመራ፣ ጥራት ያላቸውን ቁሳቁሶች፣ ዘመናዊ ቴክኖሎጂዎችን እና የባለሙያዎቻችንን ክህሎት በማቀናጀት የደንበኞቻችንን ህልም እውን እናደርጋለን።',
+                        ':men' => 'To provide our clients with modern, reliable, and high-quality finishing services at an affordable price.',
+                        ':mam' => 'ለደንበኞቻችን ዘመናዊ፣ አስተማማኝ እና ከፍተኛ ጥራት ያለው የማጠናቀቂያ አገልግሎት በተመጣጣኝ ዋጋ ማቅረብ።',
+                        ':ven' => 'To become a leading and highly-regarded institution in Ethiopia and East Africa, recognized for excellence and quality in building finishing and interior design works.',
+                        ':vam' => 'በህንፃ ማጠናቀቂያ እና የውስጥ ዲዛይን ሥራዎች በላቀ ጥራትና ብቃት የሚታወቅ፣ በኢትዮጵያና በምስራቅ አፍሪካ ግንባር ቀደም እና ተመራጭ ተቋም መሆን።',
+                        ':yrs' => 18,
+                        ':prj' => 120,
+                        ':cli' => 110,
+                        ':cby' => $actorId,
+                        ':uby' => $actorId,
+                    ]);
+
+                    $svcIns = $pdo->prepare(
+                        'INSERT INTO services (id, slug, title_en, title_am, description_en, description_am, is_published, sort_order, created_by, updated_by) '
+                        . 'VALUES (:id, :slug, :ten, :tam, :den, :dam, 1, :ord, :cby, :uby)'
+                    );
+                    $officialServices = [
+                        [1, 'aluminum-metal-works',             'Aluminum and Metal Works',             'የአልሙኒየም እና የብረታ ብረት ሥራዎች', 'Modern Aluminum Windows and Doors; Various Metal Works and Security-Related Installations.', 'ዘመናዊ የአልሙኒየም መስኮቶችና በሮች እንዲሁም የተለያዩ የብረታ ብረት እና የደህንነት ሥራዎች።', 1],
+                        [2, 'painting-decorative-works',        'Painting and Decorative Works',        'የቀለም እና የማስዋቢያ ሥራዎች',        'Interior Paints: Turkish and Italian decorative paints. Exterior Paints: Contextra, Jotun, Granite Finish & Quartz Paint.', 'የውስጥ ቀለሞች (የቱርክና የጣሊያን ዲኮሬቲቭ) እና የውጭ ቀለሞች (ኮንቴክስትራ፣ ጆቱን፣ ግራናይት ፊኒሽ እና ኳርትዝ)።', 2],
+                        [3, 'cornice-gypsum-works',             'Cornice and Gypsum Works',             'የኮርኒስ እና የጂፕሰም ሥራዎች',       'Installation and finishing of modern gypsum designs; works involving integrated lighting.', 'ዘመናዊ የጂፕሰም ዲዛይኖችን እና ኮርኒሶችን ከተቀናጀ መብራት ጋር መግጠምና ማጠናቀቅ።', 3],
+                        [4, 'electrical-lighting-installation', 'Electrical and Lighting Installation', 'የኤሌክትሪክ እና የመብራት ገጠማ',       'Complete electrical wiring; spotlights, LED strips, and chandeliers installation.', 'ሙሉ የኤሌክትሪክ ዝርጋታ፣ ስፖትላይቶች፣ የኤልኢዲ ስትሪፖች እና ቻንድለር መብራቶች ገጠማ።', 4],
+                        [5, 'plumbing-water-line-works',        'Plumbing and Water Line Works',        'የቧንቧ እና የውሃ መስመር ሥራዎች',      'Plumbing installation for modern bathrooms and kitchens; installation and repair of sanitary fixtures.', 'ለዘመናዊ መታጠቢያ ቤቶች እና ኩሽናዎች የቧንቧ ዝርጋታ እና የሳኒተሪ ዕቃዎች ገጠማና ጥገና።', 5],
+                        [6, 'floor-wall-tiling',                'Floor and Wall Tiling',                'የወለል እና የግድግዳ ንጣፍ ሥራዎች',    'Ceramic and Granite Tiling Works; Parquet Flooring Works.', 'የሴራሚክ እና የግራናይት ንጣፍ ሥራዎች እንዲሁም የፓርኬ ወለል ንጣፍ ሥራዎች።', 6],
+                    ];
+                    foreach ($officialServices as [$sid, $slug, $ten, $tam, $den, $dam, $ord]) {
+                        $svcIns->execute([
+                            ':id'   => $sid,
+                            ':slug' => $slug,
+                            ':ten'  => $ten,
+                            ':tam'  => $tam,
+                            ':den'  => $den,
+                            ':dam'  => $dam,
+                            ':ord'  => $ord,
+                            ':cby'  => $actorId,
+                            ':uby'  => $actorId,
+                        ]);
+                    }
+
+                    $prtIns = $pdo->prepare(
+                        'INSERT INTO partners (name_en, name_am, description_en, description_am, category, link_type, phone, address_en, address_am, is_featured, status, created_by, updated_by) '
+                        . "VALUES (:nen, :nam, :den, :dam, 'Real Estate Development', 'partner', '', 'Addis Ababa, Ethiopia', 'አዲስ አበባ፣ ኢትዮጵያ', 1, 'published', :cby, :uby)"
+                    );
+                    $officialPartners = [
+                        ['Trakon Real Estate', 'ትራኮን ሪል እስቴት', 'Real estate development partner for Modern Home Finishing residential apartment and finishing project handovers in Addis Ababa.', 'ከሞደርን ሆም ፊኒሺንግ ጋር በአዲስ አበባ የመኖሪያ አፓርትመንቶች እና የፊኒሺንግ ሥራዎች አጋር የሆነ የሪል እስቴት ልማት ድርጅት።'],
+                        ['Noh Real Estate', 'ኖህ ሪል እስቴት', 'Real estate development partner collaborating with Modern Home Finishing on residential apartments, condominiums, and turnkey finishing works.', 'ከሞደርን ሆም ፊኒሺንግ ጋር በአፓርትመንቶች፣ ኮንዶሚኒየሞች እና የፊኒሺንግ ሥራዎች ላይ በጋራ የሚሰራ የሪል እስቴት አልሚ ድርጅት።'],
+                        ['Reality Real Estate', 'ሪያሊቲ ሪል እስቴት', 'Real estate development partner for multi-story residential finishing and interior completion packages across Addis Ababa.', 'ከሞደርን ሆም ፊኒሺንግ ጋር በባለብዙ ፎቅ የመኖሪያ ቤቶች ፊኒሺንግ እና የውስጥ ማጠናቀቂያ ሥራዎች ላይ አጋር የሆነ የሪል እስቴት ድርጅት።'],
+                        ['Palm Real Estate', 'ፓልም ሪል እስቴት', 'Real estate development partner engaged on residential building finishing, interior design, and handover projects in Addis Ababa.', 'ከሞደርን ሆም ፊኒሺንግ ጋር በመኖሪያ ህንፃዎች ፊኒሺንግ፣ የውስጥ ዲዛይን እና ርክክብ ሥራዎች ላይ አጋር የሆነ የሪል እስቴት ድርጅት።'],
+                        ['Hosea Real Estate', 'ሆሴዕ ሪል እስቴት', 'Real estate development partner for Modern Home Finishing interior, exterior, and building completion works across Addis Ababa.', 'ከሞደርን ሆም ፊኒሺንግ ጋር በአዲስ አበባ የውስጥ፣ የውጭ እና የህንፃ ማጠናቀቂያ ሥራዎች አጋር የሆነ የሪል እስቴት ድርጅት።'],
+                    ];
+                    foreach ($officialPartners as [$pNen, $pNam, $pDen, $pDam]) {
+                        $prtIns->execute([
+                            ':nen' => $pNen,
+                            ':nam' => $pNam,
+                            ':den' => $pDen,
+                            ':dam' => $pDam,
+                            ':cby' => $actorId,
+                            ':uby' => $actorId,
+                        ]);
+                    }
+
+                    logActivity($pdo, $actorId, 'setting', 'system', 'reset-baseline', 'Reset database to official MHF company baseline (admin accounts preserved)');
+                }
+
+                $pdo->commit();
+                apiJson([
+                    'ok'      => true,
+                    'mode'    => $mode,
+                    'resetAt' => gmdate('c'),
+                ]);
+            } catch (Throwable $e) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                error_log('System reset error: ' . $e->getMessage());
+                apiError(500, 'Unable to reset database. All existing data remains unchanged.');
+            }
+        }
+    }
+
     return false;
 }
+

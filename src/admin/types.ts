@@ -428,3 +428,33 @@ export interface AdminDatabase {
   settings: SiteSettings;
   estimatorConfig: EstimatorConfig;
 }
+
+export type SystemResetMode = 'clean_slate' | 'company_baseline';
+
+export interface SystemBackupEnvelope {
+  format: 'mhf-backup-v1';
+  source: 'mysql' | 'preview';
+  exportedAt: string;
+  exportedBy: {
+    id: string;
+    name: string;
+    email: string;
+    role: AdminRole;
+  };
+  counts: Record<string, number>;
+  tables: Record<string, unknown[]>;
+  previewSnapshot?: Omit<AdminDatabase, 'users'>;
+}
+
+export interface SystemRestoreSummary {
+  ok: true;
+  restoredCounts: Record<string, number>;
+  restoredAt: string;
+}
+
+export interface SystemResetSummary {
+  ok: true;
+  mode: SystemResetMode;
+  resetAt: string;
+}
+

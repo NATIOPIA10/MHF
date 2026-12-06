@@ -215,5 +215,10 @@ export const adminApi: AdminApi = {
     update: async (...args) => (await resolveActiveApi()).users.update(...args),
     remove: async (...args) => (await resolveActiveApi()).users.remove(...args),
   },
+  system: {
+    exportBackup: async (...args) => (await resolveActiveApi()).system.exportBackup(...args),
+    restoreBackup: async (...args) => (await resolveActiveApi()).system.restoreBackup(...args),
+    resetAllData: async (...args) => (await resolveActiveApi()).system.resetAllData(...args),
+  },
   resetDemoData: async (...args) => (await resolveActiveApi()).resetDemoData(...args),
 };

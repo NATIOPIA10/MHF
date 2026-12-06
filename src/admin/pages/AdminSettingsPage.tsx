@@ -1,17 +1,33 @@
-import {useCallback, useEffect, useState, type FormEvent} from 'react';
-import {Mail, Plus, RotateCcw, Save, Send} from 'lucide-react';
+import {useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent} from 'react';
+import {
+  AlertTriangle,
+  Database,
+  Download,
+  Mail,
+  Plus,
+  RotateCcw,
+  Save,
+  Send,
+  ShieldCheck,
+  Upload,
+} from 'lucide-react';
 import {useAppContext} from '../../context/AppContext';
 import {adminApi} from '../api/mockApi';
 import {useAdminAuth} from '../context/AdminAuthContext';
 import {useToast} from '../context/ToastContext';
-import type {NotificationLogEntry, SiteSettings} from '../types';
+import type {
+  NotificationLogEntry,
+  SiteSettings,
+  SystemBackupEnvelope,
+  SystemResetMode,
+} from '../types';
 import {
   BilingualField,
-  ConfirmDialog,
   ImageUploader,
   isSafeHttpUrl,
   isValidEmail,
   isValidEthiopianPhone,
+  Modal,
   PageHeader,
   StatusBadge,
 } from '../ui';
@@ -26,7 +42,20 @@ export default function AdminSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [sendingTest, setSendingTest] = useState(false);
-  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [exportingBackup, setExportingBackup] = useState(false);
+  const [lastBackupSummary, setLastBackupSummary] = useState<{
+    fileName: string;
+    exportedAt: string;
+    totalRecords: number;
+  } | null>(null);
+  const [pendingRestore, setPendingRestore] = useState<SystemBackupEnvelope | null>(null);
+  const [restoring, setRestoring] = useState(false);
+
+  const [resetModalOpen, setResetModalOpen] = useState(false);
+  const [resetMode, setResetMode] = useState<SystemResetMode>('clean_slate');
+  const [resetConfirmText, setResetConfirmText] = useState('');
   const [resetting, setResetting] = useState(false);
 
   const load = useCallback(async () => {
@@ -101,15 +130,116 @@ export default function AdminSettingsPage() {
     }
   };
 
-  const handleResetDemo = async () => {
+  const handleExportBackup = async () => {
     if (!user) return;
+    setExportingBackup(true);
+    try {
+      const backup = await adminApi.system.exportBackup(user);
+      const jsonText = JSON.stringify(backup, null, 2);
+      const blob = new Blob([jsonText], {type: 'application/json;charset=utf-8'});
+      const url = URL.createObjectURL(blob);
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      const fileName = `mhf-backup-${backup.source}-${dateStamp}.json`;
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = fileName;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      URL.revokeObjectURL(url);
+
+      const totalRecords = Object.values(backup.counts || {}).reduce(
+        (sum, n) => sum + (Number.isFinite(n) ? Number(n) : 0),
+        0,
+      );
+      setLastBackupSummary({
+        fileName,
+        exportedAt: backup.exportedAt,
+        totalRecords,
+      });
+      showToast(`Backup downloaded (${fileName}).`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to export backup.', 'error');
+    } finally {
+      setExportingBackup(false);
+    }
+  };
+
+  const handleSelectBackupFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    if (file.size > 10 * 1024 * 1024) {
+      showToast('Backup file exceeds the 10 MB safety limit.', 'error');
+      return;
+    }
+
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as SystemBackupEnvelope;
+      if (!parsed || parsed.format !== 'mhf-backup-v1') {
+        showToast('Unsupported file format. Choose an mhf-backup-v1 JSON backup.', 'error');
+        return;
+      }
+      const expectedSource = isPhpBackend ? 'mysql' : 'preview';
+      if (parsed.source !== expectedSource) {
+        showToast(
+          expectedSource === 'mysql'
+            ? 'That backup was exported from browser preview mode and cannot be restored into live MySQL.'
+            : 'That backup was exported from MySQL and cannot be restored into browser preview storage.',
+          'error',
+        );
+        return;
+      }
+      setPendingRestore(parsed);
+    } catch {
+      showToast('Unable to read backup JSON file. Make sure it is a valid MHF backup.', 'error');
+    }
+  };
+
+  const handleConfirmRestore = async () => {
+    if (!user || !pendingRestore) return;
+    setRestoring(true);
+    try {
+      await adminApi.system.restoreBackup(user, pendingRestore);
+      setPendingRestore(null);
+      await Promise.all([load(), refreshBadges(), refreshPublicData()]);
+      showToast('All data restored successfully from backup.');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to restore backup.', 'error');
+    } finally {
+      setRestoring(false);
+    }
+  };
+
+  const handleOpenResetModal = () => {
+    setResetMode(isPhpBackend ? 'clean_slate' : 'company_baseline');
+    setResetConfirmText('');
+    setResetModalOpen(true);
+  };
+
+  const handleConfirmReset = async () => {
+    if (!user) return;
+    if (resetConfirmText.trim().toUpperCase() !== 'RESET') {
+      showToast('Please type RESET to confirm.', 'error');
+      return;
+    }
     setResetting(true);
     try {
-      await adminApi.resetDemoData(user);
-      setResetConfirmOpen(false);
-      await load();
-      await refreshBadges();
-      showToast('All demo browser data reset to initial seed.');
+      await adminApi.system.resetAllData(user, resetMode, resetConfirmText);
+      setResetModalOpen(false);
+      setResetConfirmText('');
+      await Promise.all([load(), refreshBadges(), refreshPublicData()]);
+      showToast(
+        resetMode === 'clean_slate'
+          ? 'All business and site data cleared. Admin accounts preserved.'
+          : isPhpBackend
+            ? 'Database reset to clean MHF company baseline. Admin accounts preserved.'
+            : 'Browser preview data reset to initial seed.',
+      );
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to reset data.', 'error');
     } finally {
       setResetting(false);
     }
@@ -119,26 +249,42 @@ export default function AdminSettingsPage() {
     return <p className="text-sm text-stone-500">Loading site settings...</p>;
   }
 
+  const restoreTotalCount = pendingRestore
+    ? Object.values(pendingRestore.counts || {}).reduce(
+        (sum, n) => sum + (Number.isFinite(n) ? Number(n) : 0),
+        0,
+      )
+    : 0;
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Site Settings & Notifications"
         subtitle={
           isPhpBackend
-            ? 'Owner-only configuration stored in MySQL for company contact details, bilingual hero, social links, team profile, and alerts.'
-            : 'Owner-only configuration for company contact details, bilingual hero, team profile, simulated email alerts, and demo reset.'
+            ? 'Owner-only configuration stored in MySQL for company contact details, bilingual hero, social links, team profile, alerts, backup, and reset.'
+            : 'Owner-only configuration for company contact details, bilingual hero, team profile, alerts, backup, and reset.'
         }
         actions={
-          !isPhpBackend ? (
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setResetConfirmOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-white px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 dark:border-red-900/60 dark:bg-stone-900 dark:text-red-400"
+              disabled={exportingBackup}
+              onClick={() => void handleExportBackup()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3.5 py-2 text-xs font-semibold text-stone-800 hover:bg-stone-50 disabled:opacity-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:hover:bg-stone-800"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>{exportingBackup ? 'Exporting...' : 'Download Backup'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenResetModal}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-white px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 dark:border-red-900/60 dark:bg-stone-900 dark:text-red-400 dark:hover:bg-red-950/30"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              <span>Reset Demo Data</span>
+              <span>Reset All Data</span>
             </button>
-          ) : undefined
+          </div>
         }
       />
 
@@ -707,16 +853,281 @@ export default function AdminSettingsPage() {
         </div>
       </form>
 
-      <ConfirmDialog
-        open={resetConfirmOpen}
-        onClose={() => setResetConfirmOpen(false)}
-        onConfirm={handleResetDemo}
-        title="Reset All Demo Data"
-        message="This restores all projects, inquiries, materials, prices, properties, ads, social posts, and settings back to the initial prototype seed. Any local browser edits will be lost."
-        confirmLabel="Reset Demo Data"
-        destructive
-        loading={resetting}
-      />
+      {/* Owner-only Data Backup, Restore & Reset */}
+      <section className="space-y-4 rounded-xl border border-stone-200 bg-white p-5 shadow-xs dark:border-stone-800 dark:bg-stone-950">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Database className="h-4 w-4 text-[#CA8A04] dark:text-[#FACC15]" />
+              <h2 className="font-display text-base font-bold">Data Backup, Restore &amp; Reset</h2>
+            </div>
+            <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
+              {isPhpBackend
+                ? 'Download a full MySQL snapshot (.json), restore from a saved backup, or wipe/reset site and operational data safely while preserving admin user accounts.'
+                : 'Export a local preview snapshot (.json), restore from a saved backup, or reset all browser preview records while keeping admin logins.'}
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-stone-200 bg-stone-50 px-2.5 py-1 text-[11px] font-semibold text-stone-600 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300">
+            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+            <span>Passwords &amp; sessions excluded</span>
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          {/* Backup */}
+          <div className="flex flex-col justify-between gap-3 rounded-lg border border-stone-200 p-4 dark:border-stone-800">
+            <div className="space-y-1.5">
+              <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">
+                1. Download Full Backup
+              </h3>
+              <p className="text-xs leading-relaxed text-stone-500 dark:text-stone-400">
+                Exports inquiries, projects, materials, supplier prices, linked companies, properties, promotions, social posts, FAQs, estimator rates, settings, and logs.
+              </p>
+              {lastBackupSummary && (
+                <p className="rounded-md bg-emerald-50 px-2.5 py-1.5 text-[11px] font-medium text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                  Exported {lastBackupSummary.totalRecords} records to{' '}
+                  <span className="font-semibold">{lastBackupSummary.fileName}</span>.
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              disabled={exportingBackup}
+              onClick={() => void handleExportBackup()}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#A16207] disabled:opacity-50 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>{exportingBackup ? 'Preparing Backup...' : 'Download Backup (.json)'}</span>
+            </button>
+          </div>
+
+          {/* Restore */}
+          <div className="flex flex-col justify-between gap-3 rounded-lg border border-stone-200 p-4 dark:border-stone-800">
+            <div className="space-y-1.5">
+              <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">
+                2. Restore From Backup
+              </h3>
+              <p className="text-xs leading-relaxed text-stone-500 dark:text-stone-400">
+                Upload a previously exported <code className="font-mono text-[11px]">.json</code> backup file. Restores atomically inside a transaction while keeping active admin accounts intact.
+              </p>
+            </div>
+            <div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,application/json"
+                onChange={(e) => void handleSelectBackupFile(e)}
+                className="hidden"
+              />
+              <button
+                type="button"
+                disabled={restoring}
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-stone-300 bg-white px-4 py-2 text-xs font-semibold text-stone-800 transition hover:bg-stone-50 disabled:opacity-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:hover:bg-stone-800"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                <span>Select Backup File (.json)</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Reset */}
+          <div className="flex flex-col justify-between gap-3 rounded-lg border border-red-200 bg-red-50/40 p-4 dark:border-red-900/50 dark:bg-red-950/15">
+            <div className="space-y-1.5">
+              <h3 className="text-sm font-bold text-red-700 dark:text-red-400">
+                3. Reset All Data
+              </h3>
+              <p className="text-xs leading-relaxed text-stone-600 dark:text-stone-300">
+                Clear all business &amp; site data for a clean start or restore the official MHF baseline. Admin accounts stay active so you never lose portal access.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleOpenResetModal}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 dark:border-red-800 dark:bg-stone-950 dark:text-red-400 dark:hover:bg-red-950/40"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Reset All Data...</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Restore Confirmation Modal */}
+      <Modal
+        open={pendingRestore !== null}
+        onClose={() => !restoring && setPendingRestore(null)}
+        title="Confirm Backup Restore"
+        subtitle="Review backup contents before replacing current data"
+        size="md"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setPendingRestore(null)}
+              disabled={restoring}
+              className="rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:bg-stone-100 disabled:opacity-50 dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleConfirmRestore()}
+              disabled={restoring}
+              className="rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#A16207] disabled:opacity-50 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
+            >
+              {restoring ? 'Restoring...' : 'Restore Backup'}
+            </button>
+          </>
+        }
+      >
+        {pendingRestore && (
+          <div className="space-y-4">
+            <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+              Restoring this backup replaces current content and operational records with the snapshot below. Admin login accounts and passwords remain unchanged.
+            </div>
+            <div className="space-y-1 text-xs text-stone-600 dark:text-stone-300">
+              <p>
+                <span className="font-semibold">Exported at:</span>{' '}
+                {new Date(pendingRestore.exportedAt).toLocaleString()}
+              </p>
+              <p>
+                <span className="font-semibold">Exported by:</span>{' '}
+                {pendingRestore.exportedBy?.name} ({pendingRestore.exportedBy?.email})
+              </p>
+              <p>
+                <span className="font-semibold">Total records:</span> {restoreTotalCount}
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-2 rounded-lg border border-stone-200 p-3 text-xs sm:grid-cols-3 dark:border-stone-800">
+              {Object.entries(pendingRestore.counts || {})
+                .filter(([, count]) => Number(count) > 0)
+                .map(([key, count]) => (
+                  <div key={key} className="flex items-center justify-between gap-2">
+                    <span className="truncate text-stone-500 dark:text-stone-400">
+                      {key.replace(/_/g, ' ')}
+                    </span>
+                    <span className="font-semibold tabular-nums">{count}</span>
+                  </div>
+                ))}
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* Reset All Data Modal */}
+      <Modal
+        open={resetModalOpen}
+        onClose={() => !resetting && setResetModalOpen(false)}
+        title="Reset All Data"
+        subtitle={
+          isPhpBackend
+            ? 'Clear or reset MySQL business data (admin accounts are preserved)'
+            : 'Clear or reset browser preview data (admin accounts are preserved)'
+        }
+        size="md"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setResetModalOpen(false)}
+              disabled={resetting}
+              className="rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:bg-stone-100 disabled:opacity-50 dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleConfirmReset()}
+              disabled={resetting || resetConfirmText.trim().toUpperCase() !== 'RESET'}
+              className="rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              {resetting ? 'Resetting...' : 'Reset All Data'}
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <div className="flex items-start gap-3 rounded-lg border border-red-200 bg-red-50/70 p-3 text-xs text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
+            <div className="space-y-1.5">
+              <p className="font-semibold">
+                This permanently removes your existing inquiries, properties, projects, materials, prices, suppliers, promotions, social posts, and logs.
+              </p>
+              <button
+                type="button"
+                disabled={exportingBackup}
+                onClick={() => void handleExportBackup()}
+                className="inline-flex items-center gap-1.5 rounded-md border border-red-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-800 hover:bg-red-50 dark:border-red-800 dark:bg-stone-900 dark:text-red-300"
+              >
+                <Download className="h-3 w-3" />
+                <span>{exportingBackup ? 'Downloading...' : 'Download Backup First'}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-stone-700 dark:text-stone-200">
+              Choose reset mode:
+            </p>
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-stone-200 p-3 hover:bg-stone-50 dark:border-stone-800 dark:hover:bg-stone-900/60">
+              <input
+                type="radio"
+                name="reset-mode"
+                value="clean_slate"
+                checked={resetMode === 'clean_slate'}
+                onChange={() => setResetMode('clean_slate')}
+                className="mt-0.5 h-4 w-4 accent-red-600"
+              />
+              <div>
+                <p className="text-xs font-bold text-stone-900 dark:text-stone-100">
+                  Clean Empty Reset
+                </p>
+                <p className="mt-0.5 text-[11px] text-stone-500 dark:text-stone-400">
+                  Clears all inquiries, properties, projects, materials, prices, suppliers, linked partners, promotions, social posts, FAQs, and resets site settings to blank defaults. Keeps admin logins &amp; standard material categories.
+                </p>
+              </div>
+            </label>
+
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-stone-200 p-3 hover:bg-stone-50 dark:border-stone-800 dark:hover:bg-stone-900/60">
+              <input
+                type="radio"
+                name="reset-mode"
+                value="company_baseline"
+                checked={resetMode === 'company_baseline'}
+                onChange={() => setResetMode('company_baseline')}
+                className="mt-0.5 h-4 w-4 accent-red-600"
+              />
+              <div>
+                <p className="text-xs font-bold text-stone-900 dark:text-stone-100">
+                  {isPhpBackend ? 'Reset to MHF Company Baseline' : 'Restore Initial Demo Seed'}
+                </p>
+                <p className="mt-0.5 text-[11px] text-stone-500 dark:text-stone-400">
+                  {isPhpBackend
+                    ? 'Clears inquiries, properties, projects, materials, prices, promotions, and logs, while restoring official MHF company profile, 6 finishing services, and 5 linked real estate partners.'
+                    : 'Restores the complete initial preview dataset (projects, materials, suppliers, linked companies, properties, FAQs, estimator rates, and sample inquiries).'}
+                </p>
+              </div>
+            </label>
+          </div>
+
+          <div>
+            <label htmlFor="reset-confirm-input" className="mb-1 block text-xs font-semibold">
+              Type <span className="font-mono font-bold text-red-600 dark:text-red-400">RESET</span> to confirm
+            </label>
+            <input
+              id="reset-confirm-input"
+              type="text"
+              value={resetConfirmText}
+              onChange={(e) => setResetConfirmText(e.target.value)}
+              placeholder="RESET"
+              autoComplete="off"
+              className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-mono uppercase dark:border-stone-700 dark:bg-stone-900"
+            />
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }
+

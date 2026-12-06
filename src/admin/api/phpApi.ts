@@ -22,6 +22,9 @@ import type {
   PriceHistoryEntry,
   PublicAdminUser,
   SiteSettings,
+  SystemBackupEnvelope,
+  SystemResetSummary,
+  SystemRestoreSummary,
 } from '../types';
 import type {AdminApi, LoginCredentials, StalePriceItem} from './AdminApi';
 import {buildPriceImportPreview} from './csvParser';
@@ -562,8 +565,22 @@ export function createPhpApi(): AdminApi {
       },
     },
 
+    system: {
+      async exportBackup(): Promise<SystemBackupEnvelope> {
+        return apiRequest<SystemBackupEnvelope>('GET', '/system/backup');
+      },
+      async restoreBackup(_actor, backup): Promise<SystemRestoreSummary> {
+        return apiRequest<SystemRestoreSummary>('POST', '/system/restore', {body: backup});
+      },
+      async resetAllData(_actor, mode, confirmText): Promise<SystemResetSummary> {
+        return apiRequest<SystemResetSummary>('POST', '/system/reset', {
+          body: {mode, confirm: confirmText},
+        });
+      },
+    },
+
     async resetDemoData(): Promise<void> {
-      throw new Error('Reset demo data is only available in browser prototype mode.');
+      throw new Error('Use System Reset in Site Settings when connected to MySQL.');
     },
   };
 }

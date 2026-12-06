@@ -1,12 +1,11 @@
 import {useCallback, useEffect, useMemo, useState} from 'react';
-import {History, Save, Upload} from 'lucide-react';
+import {History, Save} from 'lucide-react';
 import {daysAgo} from '../../utils/formatters';
 import {adminApi} from '../api/mockApi';
 import {useAdminAuth} from '../context/AdminAuthContext';
 import {useToast} from '../context/ToastContext';
 import type {AdminMaterial, AdminSupplier, AdminSupplierPrice} from '../types';
 import {DataTable, type DataTableColumn, PageHeader, StatusBadge} from '../ui';
-import {CsvImportModal} from './CsvImportModal';
 import {PriceHistoryModal} from './PriceHistoryModal';
 
 interface PriceRowDraft {
@@ -34,7 +33,6 @@ export default function AdminPricesPage() {
   >({});
   const [savingMatId, setSavingMatId] = useState<string | null>(null);
 
-  const [csvOpen, setCsvOpen] = useState(false);
   const [historyTarget, setHistoryTarget] = useState<{
     materialId: string;
     materialName: string;
@@ -247,18 +245,7 @@ export default function AdminPricesPage() {
     <div className="space-y-5">
       <PageHeader
         title="Supplier Price Sheets"
-        subtitle="Edit material quotes inline by supplier, track price history, or bulk-import via CSV."
-        actions={
-          <button
-            type="button"
-            disabled={!selectedSupplierId}
-            onClick={() => setCsvOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#CA8A04] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#A16207] disabled:opacity-45 dark:bg-[#FACC15] dark:text-stone-950"
-          >
-            <Upload className="h-4 w-4" />
-            <span>Import CSV Prices</span>
-          </button>
-        }
+        subtitle="Edit material quotes inline by supplier and track price history."
       />
 
       <DataTable
@@ -305,17 +292,6 @@ export default function AdminPricesPage() {
           </div>
         }
       />
-
-      {selectedSupplier && (
-        <CsvImportModal
-          open={csvOpen}
-          onClose={() => setCsvOpen(false)}
-          supplierId={selectedSupplier.id}
-          supplierName={selectedSupplier.name.en}
-          materials={materials}
-          onImported={loadSupplierPrices}
-        />
-      )}
 
       <PriceHistoryModal
         open={Boolean(historyTarget)}

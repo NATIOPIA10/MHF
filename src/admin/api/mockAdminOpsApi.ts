@@ -1,5 +1,11 @@
 import {sha256Hex} from '../auth/crypto';
 import {assertPermission} from '../auth/permissions';
+import type {
+  AdminDatabase,
+  SystemBackupEnvelope,
+  SystemResetSummary,
+  SystemRestoreSummary,
+} from '../types';
 import type {AdminApi} from './AdminApi';
 import {
   cloneResult,
@@ -13,6 +19,7 @@ import {
   simulateDelay,
   toPublicUser,
 } from './mockDb';
+import {createSeedDatabase} from './seedData';
 
 function formatLocalIsoDate(date: Date): string {
   const y = date.getFullYear();
@@ -747,6 +754,206 @@ export function createMockAdminOpsApi(): Omit<
         user.updatedAt = user.deletedAt;
         pushActivity(db, actor, 'delete', 'users', id, `Removed user ${user.email}`);
         persistDb(db);
+      },
+    },
+
+    system: {
+      async exportBackup(actor): Promise<SystemBackupEnvelope> {
+        assertPermission(actor, 'settings:manage');
+        await simulateDelay();
+        const db = loadDb();
+        const snapshot: Omit<AdminDatabase, 'users'> = cloneResult({
+          inquiries: db.inquiries,
+          notifications: db.notifications,
+          activityLog: db.activityLog,
+          projects: db.projects,
+          suppliers: db.suppliers,
+          partners: db.partners,
+          materialCategories: db.materialCategories,
+          materials: db.materials,
+          prices: db.prices,
+          priceHistory: db.priceHistory,
+          properties: db.properties,
+          ads: db.ads,
+          socialPosts: db.socialPosts,
+          faqs: db.faqs,
+          settings: db.settings,
+          estimatorConfig: db.estimatorConfig,
+        });
+        const counts: Record<string, number> = {
+          inquiries: snapshot.inquiries.length,
+          projects: snapshot.projects.length,
+          suppliers: snapshot.suppliers.length,
+          partners: snapshot.partners.length,
+          material_categories: snapshot.materialCategories.length,
+          materials: snapshot.materials.length,
+          material_prices: snapshot.prices.length,
+          price_history: snapshot.priceHistory.length,
+          properties: snapshot.properties.length,
+          ads: snapshot.ads.length,
+          social_posts: snapshot.socialPosts.length,
+          faqs: snapshot.faqs.length,
+          estimator_trades: snapshot.estimatorConfig.trades.length,
+          notification_log: snapshot.notifications.length,
+          activity_log: snapshot.activityLog.length,
+        };
+        pushActivity(db, actor, 'setting_change', 'system', 'backup', 'Exported browser preview backup JSON');
+        persistDb(db);
+        return {
+          format: 'mhf-backup-v1',
+          source: 'preview',
+          exportedAt: nowIso(),
+          exportedBy: {
+            id: actor.id,
+            name: actor.name,
+            email: actor.email,
+            role: actor.role,
+          },
+          counts,
+          tables: {},
+          previewSnapshot: snapshot,
+        };
+      },
+
+      async restoreBackup(actor, backup): Promise<SystemRestoreSummary> {
+        assertPermission(actor, 'settings:manage');
+        await simulateDelay();
+        if (!backup || backup.format !== 'mhf-backup-v1') {
+          throw new Error('Unsupported backup format. Please select a valid mhf-backup-v1 JSON file.');
+        }
+        if (backup.source !== 'preview' || !backup.previewSnapshot) {
+          throw new Error('This backup was exported from MySQL and cannot be restored directly into browser preview storage.');
+        }
+        const snap = backup.previewSnapshot;
+        const requiredArrays: Array<keyof Omit<AdminDatabase, 'users' | 'settings' | 'estimatorConfig'>> = [
+          'inquiries',
+          'notifications',
+          'activityLog',
+          'projects',
+          'suppliers',
+          'partners',
+          'materialCategories',
+          'materials',
+          'prices',
+          'priceHistory',
+          'properties',
+          'ads',
+          'socialPosts',
+          'faqs',
+        ];
+        for (const key of requiredArrays) {
+          if (!Array.isArray(snap[key])) {
+            throw new Error(`Backup file is missing a valid "${key}" list.`);
+          }
+        }
+        if (!snap.settings || typeof snap.settings !== 'object' || !snap.estimatorConfig || !Array.isArray(snap.estimatorConfig.trades)) {
+          throw new Error('Backup file is missing valid settings or estimator configuration.');
+        }
+
+        const currentDb = loadDb();
+        const restoredDb: AdminDatabase = {
+          users: cloneResult(currentDb.users),
+          inquiries: cloneResult(snap.inquiries),
+          notifications: cloneResult(snap.notifications),
+          activityLog: cloneResult(snap.activityLog),
+          projects: cloneResult(snap.projects),
+          suppliers: cloneResult(snap.suppliers),
+          partners: cloneResult(snap.partners),
+          materialCategories: cloneResult(snap.materialCategories),
+          materials: cloneResult(snap.materials),
+          prices: cloneResult(snap.prices),
+          priceHistory: cloneResult(snap.priceHistory),
+          properties: cloneResult(snap.properties),
+          ads: cloneResult(snap.ads),
+          socialPosts: cloneResult(snap.socialPosts),
+          faqs: cloneResult(snap.faqs),
+          settings: cloneResult(snap.settings),
+          estimatorConfig: cloneResult(snap.estimatorConfig),
+        };
+        pushActivity(restoredDb, actor, 'restore', 'system', 'backup', 'Restored browser preview backup JSON');
+        persistDb(restoredDb);
+
+        return {
+          ok: true,
+          restoredCounts: {
+            inquiries: restoredDb.inquiries.length,
+            projects: restoredDb.projects.length,
+            suppliers: restoredDb.suppliers.length,
+            partners: restoredDb.partners.length,
+            materials: restoredDb.materials.length,
+            material_prices: restoredDb.prices.length,
+            properties: restoredDb.properties.length,
+            ads: restoredDb.ads.length,
+            social_posts: restoredDb.socialPosts.length,
+            faqs: restoredDb.faqs.length,
+          },
+          restoredAt: nowIso(),
+        };
+      },
+
+      async resetAllData(actor, mode, confirmText): Promise<SystemResetSummary> {
+        assertPermission(actor, 'settings:manage');
+        await simulateDelay();
+        if (confirmText.trim().toUpperCase() !== 'RESET') {
+          throw new Error('Please type RESET to confirm resetting all data.');
+        }
+
+        const currentDb = loadDb();
+        if (mode === 'company_baseline') {
+          const fresh = resetDb();
+          fresh.users = cloneResult(currentDb.users);
+          pushActivity(fresh, actor, 'setting_change', 'system', 'reset-baseline', 'Reset preview database back to initial seed baseline');
+          persistDb(fresh);
+        } else {
+          const seed = createSeedDatabase();
+          const blankDb: AdminDatabase = {
+            users: cloneResult(currentDb.users),
+            inquiries: [],
+            notifications: [],
+            activityLog: [],
+            projects: [],
+            suppliers: [],
+            partners: [],
+            materialCategories: cloneResult(seed.materialCategories),
+            materials: [],
+            prices: [],
+            priceHistory: [],
+            properties: [],
+            ads: [],
+            socialPosts: [],
+            faqs: [],
+            settings: {
+              ...cloneResult(seed.settings),
+              phone: '',
+              email: '',
+              heroSubtitle: {en: '', am: ''},
+              logo: undefined,
+              socialLinks: seed.settings.socialLinks.map((s) => ({...s, enabled: false, url: ''})),
+              companyProfile: {
+                story: {en: '', am: ''},
+                mission: {en: '', am: ''},
+                vision: {en: '', am: ''},
+                yearsExperience: 0,
+                stats: [],
+                team: [],
+              },
+              notifications: {
+                alertRecipientEmail: '',
+                fromMailboxName: 'Modern Home Finishing',
+              },
+              updatedAt: nowIso(),
+            },
+            estimatorConfig: cloneResult(seed.estimatorConfig),
+          };
+          pushActivity(blankDb, actor, 'setting_change', 'system', 'reset-clean', 'Cleared all business & site data to a clean empty baseline');
+          persistDb(blankDb);
+        }
+
+        return {
+          ok: true,
+          mode,
+          resetAt: nowIso(),
+        };
       },
     },
 

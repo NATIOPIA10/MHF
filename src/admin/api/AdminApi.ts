@@ -20,6 +20,10 @@ import type {
   PriceHistoryEntry,
   PublicAdminUser,
   SiteSettings,
+  SystemBackupEnvelope,
+  SystemResetMode,
+  SystemResetSummary,
+  SystemRestoreSummary,
 } from '../types';
 import type {EstimatorConfig} from '../../data/finishingData';
 import type {PropertyStatus} from '../../data/propertiesData';
@@ -267,6 +271,19 @@ export interface AdminApi {
       patch: {name?: string; email?: string; role?: AdminUser['role']; active?: boolean; newPassword?: string},
     ): Promise<PublicAdminUser>;
     remove(actor: PublicAdminUser, id: string): Promise<void>;
+  };
+
+  system: {
+    exportBackup(actor: PublicAdminUser): Promise<SystemBackupEnvelope>;
+    restoreBackup(
+      actor: PublicAdminUser,
+      backup: SystemBackupEnvelope,
+    ): Promise<SystemRestoreSummary>;
+    resetAllData(
+      actor: PublicAdminUser,
+      mode: SystemResetMode,
+      confirmText: string,
+    ): Promise<SystemResetSummary>;
   };
 
   resetDemoData(actor: PublicAdminUser): Promise<void>;
