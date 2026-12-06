@@ -2,12 +2,21 @@ import {ADS, type Ad, type AdPlacement} from './adsData';
 import {
   BRAND_INFO,
   COMPANY_PROFILE,
+  DEFAULT_ESTIMATOR_CONFIG,
+  DEFAULT_FAQS,
   PROJECTS,
   SERVICES,
   SOCIAL_LINKS,
   SUPPLIERS,
   TIKTOK_REELS,
   type CompanyProfileContent,
+  type EstimatorConfig,
+  type EstimatorPropertyType,
+  type FaqActionType,
+  type FaqCategoryId,
+  type FaqItem,
+  type FinishTierId,
+  type LaborBillingMode,
   type ProjectItem,
   type ServiceCategory,
   type ServiceOffering,
@@ -102,6 +111,8 @@ export interface PublicSiteData {
   properties: Property[];
   ads: Ad[];
   tiktokReels: TikTokReel[];
+  faqs: FaqItem[];
+  estimatorConfig: EstimatorConfig;
 }
 
 export const DEFAULT_BRAND_INFO: PublicBrandInfo = {
@@ -181,6 +192,8 @@ export const EMPTY_LIVE_PUBLIC_DATA: PublicSiteData = {
   properties: [],
   ads: [],
   tiktokReels: [],
+  faqs: [],
+  estimatorConfig: DEFAULT_ESTIMATOR_CONFIG,
 };
 
 export const DEFAULT_PUBLIC_SITE_DATA: PublicSiteData = {
@@ -197,6 +210,8 @@ export const DEFAULT_PUBLIC_SITE_DATA: PublicSiteData = {
   properties: PROPERTIES,
   ads: ADS,
   tiktokReels: TIKTOK_REELS,
+  faqs: DEFAULT_FAQS,
+  estimatorConfig: DEFAULT_ESTIMATOR_CONFIG,
 };
 
 interface RawSocialSetting {
@@ -293,6 +308,19 @@ interface RawBootstrapResponse {
   properties?: Array<Omit<Property, 'plotSqm'> & {plotSqm?: number | null}>;
   ads?: Ad[];
   socialPosts?: RawSocialPost[];
+  faqs?: Array<{
+    id?: string;
+    category?: string;
+    questionEn?: string;
+    questionAm?: string;
+    answerEn?: string;
+    answerAm?: string;
+    highlightEn?: string;
+    highlightAm?: string;
+    actionType?: string;
+    sortOrder?: number;
+  }>;
+  estimatorConfig?: EstimatorConfig | null;
 }
 
 const VALID_PROJECT_CATEGORIES: ReadonlyArray<Exclude<ServiceCategory, 'all'>> = [
@@ -961,6 +989,106 @@ export async function fetchPublicSiteBootstrap({
       brand.generalManagerPhoto = cpRaw?.generalManagerPhoto?.trim();
     }
 
+    const VALID_FAQ_CATEGORIES: ReadonlyArray<FaqCategoryId> = [
+      'timelines',
+      'materials',
+      'payment',
+    ];
+    const VALID_FAQ_ACTIONS: ReadonlyArray<FaqActionType> = ['none', 'contact', 'materials'];
+    const faqs: FaqItem[] = Array.isArray(raw.faqs)
+      ? raw.faqs
+          .filter((f) => Boolean(f.questionEn?.trim() && f.answerEn?.trim()))
+          .map((f, idx) => ({
+            id: f.id ? String(f.id) : `faq-${idx + 1}`,
+            category: (VALID_FAQ_CATEGORIES as readonly string[]).includes(f.category ?? '')
+              ? (f.category as FaqCategoryId)
+              : 'timelines',
+            questionEn: f.questionEn?.trim() ?? '',
+            questionAm: f.questionAm?.trim() || f.questionEn?.trim() || '',
+            answerEn: f.answerEn?.trim() ?? '',
+            answerAm: f.answerAm?.trim() || f.answerEn?.trim() || '',
+            highlightEn: f.highlightEn?.trim() ?? '',
+            highlightAm: f.highlightAm?.trim() || f.highlightEn?.trim() || '',
+            actionType: (VALID_FAQ_ACTIONS as readonly string[]).includes(f.actionType ?? '')
+              ? (f.actionType as FaqActionType)
+              : 'none',
+            sortOrder: typeof f.sortOrder === 'number' ? f.sortOrder : idx + 1,
+          }))
+          .sort((a, b) => a.sortOrder - b.sortOrder)
+      : strictLive
+        ? []
+        : DEFAULT_FAQS;
+
+    const rawEstimator = raw.estimatorConfig;
+    const estimatorConfig: EstimatorConfig =
+      rawEstimator && Array.isArray(rawEstimator.trades) && rawEstimator.trades.length > 0
+        ? {
+            trades: rawEstimator.trades
+              .filter((tr) => Boolean(tr?.id?.trim() && tr?.labelEn?.trim()))
+              .map((tr, idx) => ({
+                id: String(tr.id).trim(),
+                labelEn: String(tr.labelEn).trim(),
+                labelAm: String(tr.labelAm || tr.labelEn).trim(),
+                laborMinPerDay: Math.max(0, Number(tr.laborMinPerDay ?? 600) || 600),
+                laborMaxPerDay: Math.max(
+                  Math.max(0, Number(tr.laborMinPerDay ?? 600) || 600),
+                  Number(tr.laborMaxPerDay ?? 1000) || 1000,
+                ),
+                baseDays: Math.max(1, Math.round(Number(tr.baseDays ?? 10) || 10)),
+                crewSize: Math.max(1, Math.round(Number(tr.crewSize ?? 3) || 3)),
+                laborMinPerSqm: Math.max(0, Number(tr.laborMinPerSqm ?? 500) || 500),
+                laborMaxPerSqm: Math.max(
+                  Math.max(0, Number(tr.laborMinPerSqm ?? 500) || 500),
+                  Number(tr.laborMaxPerSqm ?? 800) || 800,
+                ),
+                laborBillingMode: (tr.laborBillingMode === 'per_sqm'
+                  ? 'per_sqm'
+                  : 'per_day') as LaborBillingMode,
+                active: tr.active !== false,
+                sortOrder: typeof tr.sortOrder === 'number' ? tr.sortOrder : idx + 1,
+                materials: Array.isArray(tr.materials)
+                  ? tr.materials
+                      .filter((mr) => Number(mr?.unitsPerSqm) > 0)
+                      .map((mr) => ({
+                        materialId: mr.materialId ? String(mr.materialId) : '',
+                        categoryFallback: normalizeSupplierCategory(mr.categoryFallback),
+                        unitsPerSqm: Number(mr.unitsPerSqm),
+                        labelEn: mr.labelEn ? String(mr.labelEn) : undefined,
+                        labelAm: mr.labelAm ? String(mr.labelAm) : undefined,
+                      }))
+                  : [],
+              }))
+              .sort((a, b) => a.sortOrder - b.sortOrder),
+            propertyMultipliers:
+              Array.isArray(rawEstimator.propertyMultipliers) &&
+              rawEstimator.propertyMultipliers.length > 0
+                ? rawEstimator.propertyMultipliers.map((pm) => ({
+                    id: (['Apartment', 'Villa', 'Commercial'].includes(pm.id)
+                      ? pm.id
+                      : 'Apartment') as EstimatorPropertyType,
+                    labelEn: String(pm.labelEn || pm.id),
+                    labelAm: String(pm.labelAm || pm.labelEn || pm.id),
+                    multiplier: Math.max(0.5, Number(pm.multiplier) || 1.0),
+                  }))
+                : DEFAULT_ESTIMATOR_CONFIG.propertyMultipliers,
+            tierMultipliers:
+              Array.isArray(rawEstimator.tierMultipliers) &&
+              rawEstimator.tierMultipliers.length > 0
+                ? rawEstimator.tierMultipliers.map((tm) => ({
+                    id: (['standard', 'modern', 'executive'].includes(tm.id)
+                      ? tm.id
+                      : 'standard') as FinishTierId,
+                    labelEn: String(tm.labelEn || tm.id),
+                    labelAm: String(tm.labelAm || tm.labelEn || tm.id),
+                    descEn: String(tm.descEn || ''),
+                    descAm: String(tm.descAm || tm.descEn || ''),
+                    multiplier: Math.max(0.5, Number(tm.multiplier) || 1.0),
+                  }))
+                : DEFAULT_ESTIMATOR_CONFIG.tierMultipliers,
+            updatedAt: rawEstimator.updatedAt,
+          }
+        : DEFAULT_ESTIMATOR_CONFIG;
+
     return {
       brand,
       companyProfile,
@@ -975,6 +1103,8 @@ export async function fetchPublicSiteBootstrap({
       properties,
       ads,
       tiktokReels,
+      faqs,
+      estimatorConfig,
     };
   } catch {
     return emptyOrDefault;

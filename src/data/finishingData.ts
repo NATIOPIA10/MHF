@@ -78,6 +78,22 @@ export interface CompanyProfileContent {
   regionalCities: string[];
 }
 
+export type FaqCategoryId = 'timelines' | 'materials' | 'payment';
+export type FaqActionType = 'none' | 'contact' | 'materials';
+
+export interface FaqItem {
+  id: string;
+  category: FaqCategoryId;
+  questionEn: string;
+  questionAm: string;
+  answerEn: string;
+  answerAm: string;
+  highlightEn: string;
+  highlightAm: string;
+  actionType: FaqActionType;
+  sortOrder: number;
+}
+
 export const BRAND_INFO = {
   name: 'Modern Home Finishing',
   shortName: 'Modern Home Finishing',
@@ -870,4 +886,289 @@ export const SUPPLIERS: Supplier[] = [
     featured: false,
   },
 ];
+
+export const DEFAULT_FAQS: FaqItem[] = [
+  {
+    id: 'faq-1',
+    category: 'timelines',
+    questionEn: 'How long does an apartment, villa, or commercial finishing project take?',
+    questionAm: 'የአፓርትመንት፣ የቪላ ወይም የንግድ ህንፃ ፊኒሺንግ ሥራ ምን ያህል ጊዜ ይወስዳል?',
+    answerEn:
+      'Timelines depend on floor area (m²), the number of finishing trades included, and whether structural plastering and screed are already cured. Single-trade packages (such as gypsum ceiling or decorative painting) are typically completed within weeks, while full multi-trade turnkey finishing for apartments, villas, or G+ commercial floors follows a confirmed trade-by-trade calendar set right after site measurement.',
+    answerAm:
+      'የፕሮጀክት ቆይታ የሚወሰነው በቤቱ ስፋት (ካሬ ሜትር)፣ በሚከናወኑት የስራ ዘርፎች ብዛት እና የግድግዳና ወለል ዝግጅት ሁኔታ ላይ ነው። ነጠላ የስራ ዘርፎች (እንደ ጂፕሰም ኮርኒስ ወይም ዲኮሬቲቭ ቀለም) በጥቂት ሳምንታት ውስጥ ሲጠናቀቁ፣ ሙሉ የአፓርትመንት፣ የቪላ ወይም የንግድ ህንፃ ፊኒሺንግ ደግሞ ከቦታ ልኬት በኋላ በሚጸድቅ ግልጽ የጊዜ ሰሌዳ ይመራል።',
+    highlightEn: 'Written trade schedule · Dedicated on-site supervision · Confirmed handover date',
+    highlightAm: 'በጽሑፍ የጸደቀ የስራ መርሐግብር · የቅርብ የቦታ ክትትል · የተረጋገጠ ርክክብ',
+    actionType: 'contact',
+    sortOrder: 1,
+  },
+  {
+    id: 'faq-2',
+    category: 'timelines',
+    questionEn: 'Can we book individual trades only, and do you execute outside Addis Ababa?',
+    questionAm: 'የተወሰኑ የስራ ዘርፎችን ብቻ ማሰራት ይቻላል? ከአዲስ አበባ ውጭስ ትሰራላችሁ?',
+    answerEn:
+      'Yes. You can contract us for a single specialty—aluminum & metal works, decorative painting, gypsum ceilings, electrical, plumbing, or tiling—or combine everything under one turnkey agreement. Beyond Addis Ababa, our mobile finishing teams mobilize directly to Adama, Ambo, Welenchiti, Harar, and Dire Dawa with synchronized material dispatch.',
+    answerAm:
+      'አዎን። ከአልሙኒየምና ብረታ ብረት፣ ከዲኮሬቲቭ ቀለም፣ ከጂፕሰም ኮርኒስ፣ ከኤሌክትሪክ፣ ከቧንቧ ወይም ከንጣፍ አንዱን ብቻ መምረጥ ወይም ሁሉንም በአንድ ኮንትራት ማሰራት ይችላሉ። ከአዲስ አበባ በተጨማሪ በአዳማ፣ አምቦ፣ ወለንጪቲ፣ ሐረር እና ድሬዳዋ ፕሮጀክቶችን በቀጥታ እናከናውናለን።',
+    highlightEn: 'Single-trade or full turnkey · Addis Ababa & regional sites',
+    highlightAm: 'ነጠላ ወይም ሙሉ ፊኒሺንግ · አዲስ አበባ እና የክልል ከተሞች',
+    actionType: 'none',
+    sortOrder: 2,
+  },
+  {
+    id: 'faq-3',
+    category: 'materials',
+    questionEn: 'Do you supply the finishing materials, or can clients provide their own?',
+    questionAm: 'የፊኒሺንግ ቁሳቁሶችን ድርጅቱ ያቀርባል ወይስ ደንበኛው ራሱ ማቅረብ ይችላል?',
+    answerEn:
+      'We support both models transparently. With material-plus-labor turnkey supply, we source verified finishes—including Turkish & Italian decorative paints, Contextra/Jotun/Granite textures, marble, porcelain tiles, aluminum profiles, and electrical/sanitary fittings—from vetted suppliers. If you already purchased materials or prefer supplying directly, we execute on a clear labor-only agreement.',
+    answerAm:
+      'ሁለቱንም አማራጮች በግልጽነት እንሰራለን። ቁሳቁስና የእጅ ዋጋ አካቶ በሚሰራ ስምምነት የተረጋገጡ የቱርክና የጣሊያን ዲኮሬቲቭ ቀለሞችን፣ ኮንቴክስትራ፣ ጆተን፣ ግራናይት፣ ሴራሚክ፣ አልሙኒየም እና የኤሌክትሪክ/ቧንቧ እቃዎችን ከታመኑ አቅራቢዎች እናቀርባለን። ቁሳቁስ ራስዎ ማቅረብ ከፈለጉም በእጅ ዋጋ ብቻ በጥራት እንሰራለን።',
+    highlightEn: 'Material + labor turnkey OR labor-only · Vetted Addis Ababa & imported brands',
+    highlightAm: 'ሙሉ አቅርቦት ወይም የእጅ ዋጋ ብቻ · የተመረጡ የሀገር ውስጥና የውጭ ምርቶች',
+    actionType: 'materials',
+    sortOrder: 3,
+  },
+  {
+    id: 'faq-4',
+    category: 'materials',
+    questionEn: 'How are material quality, brand specifications, and market prices verified upfront?',
+    questionAm: 'የቁሳቁስ ጥራት፣ የምርት አይነት እና የገበያ ዋጋ ከሥራ በፊት እንዴት ይረጋገጣል?',
+    answerEn:
+      'Before mobilization, we inspect the site, present sample finishes and supplier options, and issue an itemized Bill of Quantities (BoQ) listing exact material specifications and unit rates separately from workmanship. You can also browse current reference ETB pricing and partner showrooms in our Materials Directory before finalizing your selection.',
+    answerAm:
+      'ሥራ ከመጀመሩ በፊት ቦታውን በመመልከት የቀለምና የቁሳቁስ ናሙናዎችን እናቀርባለን፤ እንዲሁም የእቃውን ዝርዝርና የሥራ ዋጋውን በግልጽ የሚለይ Bill of Quantities (BoQ) እናዘጋጃለን። ውሳኔ ከመስጠትዎ በፊትም በድረ-ገጻችን የቁሳቁስ ዋጋ ዝርዝር ውስጥ የገበያ መረጃን ማየት ይችላሉ።',
+    highlightEn: 'Sample board review · Itemized BoQ · Transparent ETB supplier benchmarks',
+    highlightAm: 'የናሙና ምርጫ · ዝርዝር የBoQ ሰነድ · ግልጽ የገበያ ዋጋ መረጃ',
+    actionType: 'materials',
+    sortOrder: 4,
+  },
+  {
+    id: 'faq-5',
+    category: 'payment',
+    questionEn: 'How are payment installments scheduled from signing to final handover?',
+    questionAm: 'ከስምምነት ጀምሮ እስከ መጨረሻ ርክክብ ድረስ ክፍያ እንዴት ይከፈላል?',
+    answerEn:
+      'Payments are structured in clear, inspection-linked milestones written into your contract rather than unverified upfront lumps. After site measurement and BoQ sign-off, an initial mobilization installment starts material procurement and crew deployment; subsequent installments align with completed stage handovers (rough-in, gypsum & tiling, final finishing), with final settlement upon walk-through approval.',
+    answerAm:
+      'ክፍያዎች በውሉ ላይ በተቀመጠ ግልጽ የሥራ ደረጃ (Milestone) ላይ ተመስርተው ይፈጸማሉ። ከቦታ ልኬትና ከዋጋ ስምምነት በኋላ የቅድመ ዝግጅት ክፍያ ሲፈጸም፣ ቀሪዎቹ ክፍያዎች እያንዳንዱ የሥራ ምዕራፍ (የውስጥ መስመሮች፣ ጂፕሰምና ንጣፍ፣ ቀለምና ማጠናቀቂያ) ተረጋግጦ ሲጠናቀቅ፣ የመጨረሻው ደግሞ በርክክብ ጊዜ ይከፈላል።',
+    highlightEn: 'Milestone-based schedule · Stage inspection prior to payment · Written contract',
+    highlightAm: 'በሥራ ደረጃ የተከፋፈለ ክፍያ · በፍተሻ የተረጋገጠ · በሕጋዊ ውል የተደገፈ',
+    actionType: 'contact',
+    sortOrder: 5,
+  },
+  {
+    id: 'faq-6',
+    category: 'payment',
+    questionEn: 'Is the site assessment free, and how are mid-project design changes priced?',
+    questionAm: 'የቦታ ጉብኝትና ግምት ነፃ ነው? በሥራ መሀል ለውጥ ቢኖርስ እንዴት ይታሰባል?',
+    answerEn:
+      'Office consultations at our Lebu Medhane Alem office and Addis Ababa site visits for measurement and quotation are arranged directly with our engineering team. All agreed scopes carry locked unit pricing; if you decide to add extra works or upgrade finishes mid-project, we issue a written variation cost sheet for your approval before executing the change.',
+    answerAm:
+      'በለቡ መድኃኔዓለም ቢሯችን የሚደረግ ምክክር እና በአዲስ አበባ ውስጥ ለዋጋ ግምት የሚደረግ የቦታ ልኬት በቀጥታ ከምህንድስና ቡድናችን ጋር ይመቻቻል። በውሉ የተካተቱ ሥራዎች በተስማማንበት ዋጋ የሚከናወኑ ሲሆን፣ በሥራ መሀል ተጨማሪ ሥራ ወይም የማቴሪያል ለውጥ ሲጠየቅ ዋጋው በጽሑፍ ቀርቦ በፈቃድዎ ይጸድቃል።',
+    highlightEn: 'Direct engineering measurement · Written variation approval · Zero hidden charges',
+    highlightAm: 'ቀጥታ የመሐንዲስ ልኬት · በጽሑፍ የሚጸድቅ የለውጥ ዋጋ · ምንም የተደበቀ ክፍያ የለም',
+    actionType: 'contact',
+    sortOrder: 6,
+  },
+];
+
+export type EstimatorPropertyType = 'Apartment' | 'Villa' | 'Commercial';
+export type FinishTierId = 'standard' | 'modern' | 'executive';
+
+export interface EstimatorMaterialRecipe {
+  materialId: string;
+  categoryFallback: SupplierCategory;
+  unitsPerSqm: number;
+  labelEn?: string;
+  labelAm?: string;
+}
+
+export type LaborBillingMode = 'per_day' | 'per_sqm';
+
+export interface EstimatorTradeConfig {
+  id: string;
+  labelEn: string;
+  labelAm: string;
+  laborMinPerDay: number;
+  laborMaxPerDay: number;
+  baseDays: number;
+  crewSize: number;
+  laborMinPerSqm: number;
+  laborMaxPerSqm: number;
+  laborBillingMode: LaborBillingMode;
+  active: boolean;
+  sortOrder: number;
+  materials: EstimatorMaterialRecipe[];
+}
+
+export interface EstimatorPropertyOption {
+  id: EstimatorPropertyType;
+  labelEn: string;
+  labelAm: string;
+  multiplier: number;
+}
+
+export interface EstimatorTierOption {
+  id: FinishTierId;
+  labelEn: string;
+  labelAm: string;
+  descEn: string;
+  descAm: string;
+  multiplier: number;
+}
+
+export interface EstimatorConfig {
+  trades: EstimatorTradeConfig[];
+  propertyMultipliers: EstimatorPropertyOption[];
+  tierMultipliers: EstimatorTierOption[];
+  updatedAt?: string;
+}
+
+export const DEFAULT_ESTIMATOR_CONFIG: EstimatorConfig = {
+  trades: [
+    {
+      id: 'Cornice & Gypsum Works',
+      labelEn: 'Cornice & Gypsum',
+      labelAm: 'ኮርኒስና ጂፕሰም',
+      laborMinPerDay: 600,
+      laborMaxPerDay: 1000,
+      baseDays: 11,
+      crewSize: 4,
+      laborMinPerSqm: 600,
+      laborMaxPerSqm: 900,
+      laborBillingMode: 'per_sqm',
+      active: true,
+      sortOrder: 1,
+      materials: [
+        {materialId: 'mat-moisture-gypsum', categoryFallback: 'gypsum', unitsPerSqm: 0.38},
+        {materialId: 'mat-ceiling-channel', categoryFallback: 'gypsum', unitsPerSqm: 0.85},
+      ],
+    },
+    {
+      id: 'Painting & Decorative Works',
+      labelEn: 'Painting & Decorative',
+      labelAm: 'ቀለምና ማስዋቢያ',
+      laborMinPerDay: 600,
+      laborMaxPerDay: 1000,
+      baseDays: 10,
+      crewSize: 3,
+      laborMinPerSqm: 380,
+      laborMaxPerSqm: 620,
+      laborBillingMode: 'per_sqm',
+      active: true,
+      sortOrder: 2,
+      materials: [
+        {materialId: 'mat-washable-satin', categoryFallback: 'paint', unitsPerSqm: 0.05},
+        {materialId: 'mat-acrylic-putty', categoryFallback: 'paint', unitsPerSqm: 0.09},
+      ],
+    },
+    {
+      id: 'Floor & Wall Tiling',
+      labelEn: 'Floor & Wall Tiling',
+      labelAm: 'የወለልና ግድግዳ ንጣፍ',
+      laborMinPerDay: 600,
+      laborMaxPerDay: 1000,
+      baseDays: 14,
+      crewSize: 4,
+      laborMinPerSqm: 750,
+      laborMaxPerSqm: 1100,
+      laborBillingMode: 'per_sqm',
+      active: true,
+      sortOrder: 3,
+      materials: [
+        {materialId: 'mat-matte-floor-tile', categoryFallback: 'tiles', unitsPerSqm: 1.05},
+        {materialId: 'mat-c2-tile-adhesive', categoryFallback: 'cement', unitsPerSqm: 0.22},
+        {materialId: 'mat-ppc-finishing', categoryFallback: 'cement', unitsPerSqm: 0.14},
+      ],
+    },
+    {
+      id: 'Electrical & Lighting',
+      labelEn: 'Electrical & Lighting',
+      labelAm: 'ኤሌክትሪክና መብራት',
+      laborMinPerDay: 600,
+      laborMaxPerDay: 1000,
+      baseDays: 9,
+      crewSize: 3,
+      laborMinPerSqm: 450,
+      laborMaxPerSqm: 680,
+      laborBillingMode: 'per_day',
+      active: true,
+      sortOrder: 4,
+      materials: [
+        {materialId: 'mat-copper-cable', categoryFallback: 'electrical', unitsPerSqm: 0.025},
+        {materialId: 'mat-recessed-spotlight', categoryFallback: 'electrical', unitsPerSqm: 0.3},
+      ],
+    },
+    {
+      id: 'Plumbing & Water Line',
+      labelEn: 'Plumbing & Water Line',
+      labelAm: 'ቧንቧና የውሃ መስመር',
+      laborMinPerDay: 600,
+      laborMaxPerDay: 1000,
+      baseDays: 8,
+      crewSize: 3,
+      laborMinPerSqm: 420,
+      laborMaxPerSqm: 650,
+      laborBillingMode: 'per_day',
+      active: true,
+      sortOrder: 5,
+      materials: [
+        {materialId: 'mat-ppr-pipe', categoryFallback: 'plumbing', unitsPerSqm: 0.28},
+        {materialId: 'mat-concealed-mixer', categoryFallback: 'plumbing', unitsPerSqm: 0.02},
+      ],
+    },
+    {
+      id: 'Aluminum & Metal Works',
+      labelEn: 'Aluminum & Metal',
+      labelAm: 'አልሙኒየምና ብረታ ብረት',
+      laborMinPerDay: 600,
+      laborMaxPerDay: 1000,
+      baseDays: 10,
+      crewSize: 4,
+      laborMinPerSqm: 520,
+      laborMaxPerSqm: 820,
+      laborBillingMode: 'per_sqm',
+      active: true,
+      sortOrder: 6,
+      materials: [
+        {materialId: 'mat-walnut-mdf', categoryFallback: 'wood', unitsPerSqm: 0.05},
+        {materialId: 'mat-door-handle', categoryFallback: 'hardware', unitsPerSqm: 0.12},
+      ],
+    },
+  ],
+  propertyMultipliers: [
+    {id: 'Apartment', labelEn: 'Apartment / Condo', labelAm: 'አፓርትመንት / ኮንዶሚኒየም', multiplier: 1.0},
+    {id: 'Villa', labelEn: 'Private Villa', labelAm: 'ቪላ / የግል መኖሪያ', multiplier: 1.08},
+    {id: 'Commercial', labelEn: 'Commercial / G+', labelAm: 'የንግድ ህንፃ / G+', multiplier: 1.12},
+  ],
+  tierMultipliers: [
+    {
+      id: 'standard',
+      labelEn: 'Standard',
+      labelAm: 'መደበኛ (Standard)',
+      descEn: 'Clean local/regional grades',
+      descAm: 'ጥራት ያለው መደበኛ ደረጃ',
+      multiplier: 1.0,
+    },
+    {
+      id: 'modern',
+      labelEn: 'Modern Plus',
+      labelAm: 'ዘመናዊ (Modern Plus)',
+      descEn: 'Decorative paint & LED coves',
+      descAm: 'ዲኮሬቲቭ ቀለም እና የውስጥ መብራት',
+      multiplier: 1.32,
+    },
+    {
+      id: 'executive',
+      labelEn: 'Executive',
+      labelAm: 'ልዩ (Executive)',
+      descEn: 'Imported stone & custom joinery',
+      descAm: 'የውጭ እብነበረድ እና ልዩ ዲዛይን',
+      multiplier: 1.72,
+    },
+  ],
+};
+
 

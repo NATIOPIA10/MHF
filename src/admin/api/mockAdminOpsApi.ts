@@ -566,6 +566,74 @@ export function createMockAdminOpsApi(): Omit<
       },
     },
 
+    faqs: {
+      async list(actor, includeDeleted = false) {
+        assertPermission(actor, 'projects:write');
+        await simulateDelay();
+        return cloneResult(
+          loadDb()
+            .faqs.filter((f) => includeDeleted || !f.deletedAt)
+            .sort((a, b) => a.sortOrder - b.sortOrder),
+        );
+      },
+      async create(actor, input) {
+        assertPermission(actor, 'projects:write');
+        await simulateDelay();
+        const db = loadDb();
+        const ts = nowIso();
+        const created = {
+          ...cloneResult(input),
+          id: makeId('faq'),
+          createdAt: ts,
+          updatedAt: ts,
+          deletedAt: null,
+        };
+        db.faqs.push(created);
+        pushActivity(db, actor, 'create', 'faqs', created.id, `Created FAQ "${created.question.en}"`);
+        persistDb(db);
+        return cloneResult(created);
+      },
+      async update(actor, id, patch) {
+        assertPermission(actor, 'projects:write');
+        await simulateDelay();
+        const db = loadDb();
+        const idx = db.faqs.findIndex((f) => f.id === id);
+        if (idx === -1) throw new Error('FAQ item not found.');
+        db.faqs[idx] = {
+          ...db.faqs[idx],
+          ...cloneResult(patch),
+          id,
+          updatedAt: nowIso(),
+        };
+        pushActivity(db, actor, 'update', 'faqs', id, `Updated FAQ "${db.faqs[idx].question.en}"`);
+        persistDb(db);
+        return cloneResult(db.faqs[idx]);
+      },
+      async remove(actor, id) {
+        assertPermission(actor, 'projects:write');
+        await simulateDelay();
+        const db = loadDb();
+        const item = db.faqs.find((f) => f.id === id);
+        if (!item) throw new Error('FAQ item not found.');
+        item.deletedAt = nowIso();
+        item.updatedAt = item.deletedAt;
+        pushActivity(db, actor, 'delete', 'faqs', id, `Archived FAQ "${item.question.en}"`);
+        persistDb(db);
+      },
+      async restore(actor, id) {
+        assertPermission(actor, 'projects:write');
+        await simulateDelay();
+        const db = loadDb();
+        const item = db.faqs.find((f) => f.id === id);
+        if (!item) throw new Error('FAQ item not found.');
+        item.deletedAt = null;
+        item.updatedAt = nowIso();
+        pushActivity(db, actor, 'restore', 'faqs', id, `Restored FAQ "${item.question.en}"`);
+        persistDb(db);
+        return cloneResult(item);
+      },
+    },
+
     settings: {
       async get(actor) {
         assertPermission(actor, 'settings:manage');
@@ -580,6 +648,33 @@ export function createMockAdminOpsApi(): Omit<
         pushActivity(db, actor, 'setting_change', 'settings', 'site-settings', 'Updated site settings & configuration');
         persistDb(db);
         return cloneResult(db.settings);
+      },
+    },
+
+    estimator: {
+      async getConfig(actor) {
+        assertPermission(actor, 'prices:write');
+        await simulateDelay();
+        return cloneResult(loadDb().estimatorConfig);
+      },
+      async updateConfig(actor, config) {
+        assertPermission(actor, 'prices:write');
+        await simulateDelay();
+        const db = loadDb();
+        db.estimatorConfig = {
+          ...cloneResult(config),
+          updatedAt: nowIso(),
+        };
+        pushActivity(
+          db,
+          actor,
+          'setting_change',
+          'estimator',
+          'estimator-config',
+          'Updated estimator labor base rates and material recipes',
+        );
+        persistDb(db);
+        return cloneResult(db.estimatorConfig);
       },
     },
 

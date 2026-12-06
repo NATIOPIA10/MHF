@@ -108,6 +108,23 @@ export function ContactSection({
         setAreaSize(prefilledInquiryMeta.areaSqm);
       }
       setSubmittedRef(null);
+    } else if (prefilledInquiryMeta?.inquiryType === 'quote') {
+      setInquiryType('quote');
+      setLinkedPropertyId(undefined);
+      if (prefilledInquiryMeta.propertyType) {
+        setPropertyType(prefilledInquiryMeta.propertyType);
+      }
+      if (prefilledInquiryMeta.areaSqm !== undefined) {
+        setAreaSize(prefilledInquiryMeta.areaSqm);
+      }
+      if (prefilledInquiryMeta.trades && prefilledInquiryMeta.trades.length > 0) {
+        const validIds = new Set(TRADE_OPTIONS.map((t) => t.id));
+        const filtered = prefilledInquiryMeta.trades.filter((t) => validIds.has(t));
+        if (filtered.length > 0) {
+          setSelectedTrades(filtered);
+        }
+      }
+      setSubmittedRef(null);
     } else if (prefilledInquiryMeta === null && messageTrigger > 0) {
       setInquiryType('quote');
       setLinkedPropertyId(undefined);

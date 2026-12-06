@@ -1,6 +1,7 @@
 import type {
   ActivityLogEntry,
   AdminAd,
+  AdminFaq,
   AdminMaterial,
   AdminMaterialCategory,
   AdminPartner,
@@ -20,6 +21,7 @@ import type {
   PublicAdminUser,
   SiteSettings,
 } from '../types';
+import type {EstimatorConfig} from '../../data/finishingData';
 import type {PropertyStatus} from '../../data/propertiesData';
 
 export interface LoginCredentials {
@@ -227,9 +229,29 @@ export interface AdminApi {
     restore(actor: PublicAdminUser, id: string): Promise<AdminSocialPost>;
   };
 
+  faqs: {
+    list(actor: PublicAdminUser, includeDeleted?: boolean): Promise<AdminFaq[]>;
+    create(
+      actor: PublicAdminUser,
+      input: Omit<AdminFaq, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>,
+    ): Promise<AdminFaq>;
+    update(
+      actor: PublicAdminUser,
+      id: string,
+      patch: Partial<Omit<AdminFaq, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>>,
+    ): Promise<AdminFaq>;
+    remove(actor: PublicAdminUser, id: string): Promise<void>;
+    restore(actor: PublicAdminUser, id: string): Promise<AdminFaq>;
+  };
+
   settings: {
     get(actor: PublicAdminUser): Promise<SiteSettings>;
     update(actor: PublicAdminUser, patch: Partial<SiteSettings>): Promise<SiteSettings>;
+  };
+
+  estimator: {
+    getConfig(actor: PublicAdminUser): Promise<EstimatorConfig>;
+    updateConfig(actor: PublicAdminUser, config: EstimatorConfig): Promise<EstimatorConfig>;
   };
 
   users: {

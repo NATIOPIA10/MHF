@@ -193,9 +193,20 @@ export const adminApi: AdminApi = {
     remove: async (...args) => (await resolveActiveApi()).socialPosts.remove(...args),
     restore: async (...args) => (await resolveActiveApi()).socialPosts.restore(...args),
   },
+  faqs: {
+    list: async (...args) => (await resolveActiveApi()).faqs.list(...args),
+    create: async (...args) => (await resolveActiveApi()).faqs.create(...args),
+    update: async (...args) => (await resolveActiveApi()).faqs.update(...args),
+    remove: async (...args) => (await resolveActiveApi()).faqs.remove(...args),
+    restore: async (...args) => (await resolveActiveApi()).faqs.restore(...args),
+  },
   settings: {
     get: async (...args) => (await resolveActiveApi()).settings.get(...args),
     update: async (...args) => (await resolveActiveApi()).settings.update(...args),
+  },
+  estimator: {
+    getConfig: async (...args) => (await resolveActiveApi()).estimator.getConfig(...args),
+    updateConfig: async (...args) => (await resolveActiveApi()).estimator.updateConfig(...args),
   },
   users: {
     list: async (...args) => (await resolveActiveApi()).users.list(...args),

@@ -1,4 +1,7 @@
 import type {
+  EstimatorConfig,
+  FaqActionType,
+  FaqCategoryId,
   ServiceCategory,
   SocialPlatformId,
   SupplierCategory,
@@ -271,6 +274,16 @@ export interface AdminSocialPost extends BaseRecord {
   status: PublishStatus;
 }
 
+export interface AdminFaq extends BaseRecord {
+  category: FaqCategoryId;
+  question: BilingualText;
+  answer: BilingualText;
+  highlight: BilingualText;
+  actionType: FaqActionType;
+  sortOrder: number;
+  status: PublishStatus;
+}
+
 export interface TeamMember {
   id: string;
   name: BilingualText;
@@ -411,5 +424,7 @@ export interface AdminDatabase {
   properties: AdminProperty[];
   ads: AdminAd[];
   socialPosts: AdminSocialPost[];
+  faqs: AdminFaq[];
   settings: SiteSettings;
+  estimatorConfig: EstimatorConfig;
 }

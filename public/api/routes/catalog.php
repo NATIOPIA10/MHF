@@ -195,7 +195,7 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
 
     if (!in_array($root, [
         'projects', 'suppliers', 'partners', 'material-categories',
-        'materials', 'prices', 'properties', 'ads', 'social-posts',
+        'materials', 'prices', 'properties', 'ads', 'social-posts', 'faqs', 'estimator-config',
     ], true)) {
         return false;
     }
@@ -1791,6 +1791,580 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
             $row = $pdo->prepare('SELECT * FROM social_posts WHERE id = :id LIMIT 1');
             $row->execute([':id' => $id]);
             apiJson($mapPost($row->fetch()));
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // FAQs (Admin-editable customer questions & answers)
+    // -------------------------------------------------------------------------
+    if ($root === 'faqs') {
+        $pdo->exec(
+            'CREATE TABLE IF NOT EXISTS `faqs` ('
+            . '  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,'
+            . "  `category` ENUM('timelines', 'materials', 'payment') NOT NULL DEFAULT 'timelines',"
+            . '  `question_en` VARCHAR(500) NOT NULL,'
+            . '  `question_am` VARCHAR(500) NOT NULL,'
+            . '  `answer_en` TEXT NOT NULL,'
+            . '  `answer_am` TEXT NOT NULL,'
+            . "  `highlight_en` VARCHAR(300) NOT NULL DEFAULT '',"
+            . "  `highlight_am` VARCHAR(300) NOT NULL DEFAULT '',"
+            . "  `action_type` ENUM('none', 'contact', 'materials') NOT NULL DEFAULT 'none',"
+            . '  `sort_order` INT NOT NULL DEFAULT 0,'
+            . '  `is_published` TINYINT(1) NOT NULL DEFAULT 1,'
+            . '  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,'
+            . '  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,'
+            . '  `deleted_at` TIMESTAMP NULL DEFAULT NULL,'
+            . '  `created_by` BIGINT UNSIGNED NULL DEFAULT NULL,'
+            . '  `updated_by` BIGINT UNSIGNED NULL DEFAULT NULL,'
+            . '  PRIMARY KEY (`id`),'
+            . '  KEY `idx_faqs_published` (`deleted_at`, `is_published`, `sort_order`)'
+            . ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+        );
+
+        $mapFaq = static fn (array $r): array => [
+            'id'         => (string) $r['id'],
+            'category'   => in_array((string) $r['category'], ['timelines', 'materials', 'payment'], true)
+                ? (string) $r['category']
+                : 'timelines',
+            'question'   => [
+                'en' => (string) $r['question_en'],
+                'am' => (string) (($r['question_am'] ?? '') !== '' ? $r['question_am'] : $r['question_en']),
+            ],
+            'answer'     => [
+                'en' => (string) $r['answer_en'],
+                'am' => (string) (($r['answer_am'] ?? '') !== '' ? $r['answer_am'] : $r['answer_en']),
+            ],
+            'highlight'  => [
+                'en' => (string) ($r['highlight_en'] ?? ''),
+                'am' => (string) ($r['highlight_am'] ?? ''),
+            ],
+            'actionType' => in_array((string) ($r['action_type'] ?? 'none'), ['none', 'contact', 'materials'], true)
+                ? (string) $r['action_type']
+                : 'none',
+            'sortOrder'  => (int) ($r['sort_order'] ?? 0),
+            'status'     => ((int) ($r['is_published'] ?? 1)) === 1 ? 'published' : 'draft',
+            'createdAt'  => toIsoDate((string) $r['created_at']) ?? gmdate('c'),
+            'updatedAt'  => toIsoDate((string) $r['updated_at']) ?? gmdate('c'),
+            'deletedAt'  => toIsoDate($r['deleted_at'] ?? null),
+        ];
+
+        if ($method === 'GET' && $idStr === null) {
+            $where = $includeDeleted ? '' : 'WHERE deleted_at IS NULL';
+            $rows = $pdo->query("SELECT * FROM faqs {$where} ORDER BY sort_order ASC, id ASC")->fetchAll();
+            apiJson(array_map($mapFaq, $rows));
+        }
+
+        if ($method === 'POST' && $idStr === null) {
+            $b = readJsonBody();
+            $cat = in_array($b['category'] ?? '', ['timelines', 'materials', 'payment'], true)
+                ? (string) $b['category']
+                : 'timelines';
+            $actionType = in_array($b['actionType'] ?? 'none', ['none', 'contact', 'materials'], true)
+                ? (string) $b['actionType']
+                : 'none';
+            $qEn = trim((string) ($b['question']['en'] ?? ''));
+            $aEn = trim((string) ($b['answer']['en'] ?? ''));
+            if ($qEn === '' || $aEn === '') {
+                apiError(400, 'English question and answer are required.');
+            }
+            $qAm = trim((string) ($b['question']['am'] ?? ''));
+            $aAm = trim((string) ($b['answer']['am'] ?? ''));
+
+            $ins = $pdo->prepare(
+                'INSERT INTO faqs (category, question_en, question_am, answer_en, answer_am, '
+                . 'highlight_en, highlight_am, action_type, sort_order, is_published, created_by, updated_by) '
+                . 'VALUES (:cat, :qen, :qam, :aen, :aam, :hen, :ham, :act, :ord, :pub, :cby, :uby)'
+            );
+            $ins->execute([
+                ':cat' => $cat,
+                ':qen' => mb_substr($qEn, 0, 500, 'UTF-8'),
+                ':qam' => mb_substr($qAm !== '' ? $qAm : $qEn, 0, 500, 'UTF-8'),
+                ':aen' => $aEn,
+                ':aam' => $aAm !== '' ? $aAm : $aEn,
+                ':hen' => mb_substr(trim((string) ($b['highlight']['en'] ?? '')), 0, 300, 'UTF-8'),
+                ':ham' => mb_substr(trim((string) ($b['highlight']['am'] ?? '')), 0, 300, 'UTF-8'),
+                ':act' => $actionType,
+                ':ord' => (int) ($b['sortOrder'] ?? 0),
+                ':pub' => ($b['status'] ?? 'published') === 'draft' ? 0 : 1,
+                ':cby' => $uid,
+                ':uby' => $uid,
+            ]);
+            $newId = (int) $pdo->lastInsertId();
+            logActivity($pdo, $uid, 'create', 'faqs', (string) $newId, 'Created FAQ item');
+            $rowStmt = $pdo->prepare('SELECT * FROM faqs WHERE id = :id LIMIT 1');
+            $rowStmt->execute([':id' => $newId]);
+            apiJson($mapFaq($rowStmt->fetch()), 201);
+        }
+
+        $id = parseNumericId((string) $idStr);
+
+        if ($method === 'PATCH') {
+            $b = readJsonBody();
+            $sets = ['updated_by = :uby'];
+            $params = [':uby' => $uid, ':id' => $id];
+
+            if (isset($b['category']) && in_array($b['category'], ['timelines', 'materials', 'payment'], true)) {
+                $sets[] = 'category = :cat';
+                $params[':cat'] = $b['category'];
+            }
+            if (isset($b['actionType']) && in_array($b['actionType'], ['none', 'contact', 'materials'], true)) {
+                $sets[] = 'action_type = :act';
+                $params[':act'] = $b['actionType'];
+            }
+            if (isset($b['question']['en'])) {
+                $qEn = trim((string) $b['question']['en']);
+                if ($qEn === '') {
+                    apiError(400, 'English question cannot be empty.');
+                }
+                $sets[] = 'question_en = :qen';
+                $params[':qen'] = mb_substr($qEn, 0, 500, 'UTF-8');
+            }
+            if (isset($b['question']['am'])) {
+                $sets[] = 'question_am = :qam';
+                $params[':qam'] = mb_substr(trim((string) $b['question']['am']), 0, 500, 'UTF-8');
+            }
+            if (isset($b['answer']['en'])) {
+                $aEn = trim((string) $b['answer']['en']);
+                if ($aEn === '') {
+                    apiError(400, 'English answer cannot be empty.');
+                }
+                $sets[] = 'answer_en = :aen';
+                $params[':aen'] = $aEn;
+            }
+            if (isset($b['answer']['am'])) {
+                $sets[] = 'answer_am = :aam';
+                $params[':aam'] = trim((string) $b['answer']['am']);
+            }
+            if (isset($b['highlight']['en'])) {
+                $sets[] = 'highlight_en = :hen';
+                $params[':hen'] = mb_substr(trim((string) $b['highlight']['en']), 0, 300, 'UTF-8');
+            }
+            if (isset($b['highlight']['am'])) {
+                $sets[] = 'highlight_am = :ham';
+                $params[':ham'] = mb_substr(trim((string) $b['highlight']['am']), 0, 300, 'UTF-8');
+            }
+            if (isset($b['sortOrder'])) {
+                $sets[] = 'sort_order = :ord';
+                $params[':ord'] = (int) $b['sortOrder'];
+            }
+            if (isset($b['status'])) {
+                $sets[] = 'is_published = :pub';
+                $params[':pub'] = $b['status'] === 'draft' ? 0 : 1;
+            }
+
+            $pdo->prepare('UPDATE faqs SET ' . implode(', ', $sets) . ' WHERE id = :id')->execute($params);
+            logActivity($pdo, $uid, 'update', 'faqs', (string) $id, 'Updated FAQ item');
+            $row = $pdo->prepare('SELECT * FROM faqs WHERE id = :id LIMIT 1');
+            $row->execute([':id' => $id]);
+            $found = $row->fetch();
+            if (!$found) {
+                apiError(404, 'FAQ item not found.');
+            }
+            apiJson($mapFaq($found));
+        }
+
+        if ($method === 'DELETE' && $sub === null) {
+            $pdo->prepare('UPDATE faqs SET deleted_at = NOW(), updated_by = :uby WHERE id = :id')->execute([':uby' => $uid, ':id' => $id]);
+            logActivity($pdo, $uid, 'delete', 'faqs', (string) $id, 'Archived FAQ item');
+            apiJson(['ok' => true]);
+        }
+
+        if ($method === 'POST' && $sub === 'restore') {
+            $pdo->prepare('UPDATE faqs SET deleted_at = NULL, updated_by = :uby WHERE id = :id')->execute([':uby' => $uid, ':id' => $id]);
+            logActivity($pdo, $uid, 'restore', 'faqs', (string) $id, 'Restored FAQ item');
+            $row = $pdo->prepare('SELECT * FROM faqs WHERE id = :id LIMIT 1');
+            $row->execute([':id' => $id]);
+            $found = $row->fetch();
+            if (!$found) {
+                apiError(404, 'FAQ item not found.');
+            }
+            apiJson($mapFaq($found));
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Estimator Config (Admin labor base rates + DB material formulas + multipliers)
+    // -------------------------------------------------------------------------
+    if ($root === 'estimator-config') {
+        $pdo->exec(
+            'CREATE TABLE IF NOT EXISTS `estimator_trades` ('
+            . '  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,'
+            . '  `trade_key` VARCHAR(100) NOT NULL,'
+            . '  `label_en` VARCHAR(160) NOT NULL,'
+            . '  `label_am` VARCHAR(160) NOT NULL,'
+            . '  `labor_min_per_day` DECIMAL(12,2) NOT NULL DEFAULT 600.00,'
+            . '  `labor_max_per_day` DECIMAL(12,2) NOT NULL DEFAULT 1000.00,'
+            . '  `base_days` INT NOT NULL DEFAULT 10,'
+            . '  `crew_size` INT NOT NULL DEFAULT 3,'
+            . '  `labor_min_per_sqm` DECIMAL(12,2) NOT NULL DEFAULT 500.00,'
+            . '  `labor_max_per_sqm` DECIMAL(12,2) NOT NULL DEFAULT 800.00,'
+            . "  `labor_billing_mode` VARCHAR(20) NOT NULL DEFAULT 'per_day',"
+            . '  `sort_order` INT NOT NULL DEFAULT 1,'
+            . '  `is_active` TINYINT(1) NOT NULL DEFAULT 1,'
+            . '  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,'
+            . '  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,'
+            . '  `deleted_at` TIMESTAMP NULL DEFAULT NULL,'
+            . '  `created_by` BIGINT UNSIGNED NULL DEFAULT NULL,'
+            . '  `updated_by` BIGINT UNSIGNED NULL DEFAULT NULL,'
+            . '  PRIMARY KEY (`id`),'
+            . '  UNIQUE KEY `uk_estimator_trade_key` (`trade_key`),'
+            . '  KEY `idx_estimator_trades_active` (`deleted_at`, `is_active`, `sort_order`)'
+            . ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+        );
+
+        // Auto-upgrade any existing estimator_trades table missing new columns
+        $cols = $pdo->query('SHOW COLUMNS FROM estimator_trades')->fetchAll(PDO::FETCH_COLUMN);
+        if (is_array($cols)) {
+            if (!in_array('labor_min_per_day', $cols, true)) {
+                $pdo->exec('ALTER TABLE estimator_trades ADD COLUMN labor_min_per_day DECIMAL(12,2) NOT NULL DEFAULT 600.00 AFTER label_am');
+                $pdo->exec('ALTER TABLE estimator_trades ADD COLUMN labor_max_per_day DECIMAL(12,2) NOT NULL DEFAULT 1000.00 AFTER labor_min_per_day');
+                $pdo->exec('ALTER TABLE estimator_trades ADD COLUMN base_days INT NOT NULL DEFAULT 10 AFTER labor_max_per_day');
+                $pdo->exec('ALTER TABLE estimator_trades ADD COLUMN crew_size INT NOT NULL DEFAULT 3 AFTER base_days');
+            }
+            if (!in_array('labor_min_per_sqm', $cols, true)) {
+                $pdo->exec('ALTER TABLE estimator_trades ADD COLUMN labor_min_per_sqm DECIMAL(12,2) NOT NULL DEFAULT 500.00 AFTER crew_size');
+                $pdo->exec('ALTER TABLE estimator_trades ADD COLUMN labor_max_per_sqm DECIMAL(12,2) NOT NULL DEFAULT 800.00 AFTER labor_min_per_sqm');
+            }
+            if (!in_array('labor_billing_mode', $cols, true)) {
+                $pdo->exec("ALTER TABLE estimator_trades ADD COLUMN labor_billing_mode VARCHAR(20) NOT NULL DEFAULT 'per_day' AFTER labor_max_per_sqm");
+            }
+        }
+
+        $pdo->exec(
+            'CREATE TABLE IF NOT EXISTS `estimator_trade_materials` ('
+            . '  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,'
+            . '  `estimator_trade_id` BIGINT UNSIGNED NOT NULL,'
+            . '  `material_id` BIGINT UNSIGNED NULL DEFAULT NULL,'
+            . "  `category_fallback` VARCHAR(40) NOT NULL DEFAULT 'cement',"
+            . '  `units_per_sqm` DECIMAL(10,4) NOT NULL DEFAULT 1.0000,'
+            . '  `sort_order` INT NOT NULL DEFAULT 1,'
+            . '  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,'
+            . '  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,'
+            . '  PRIMARY KEY (`id`),'
+            . '  KEY `idx_etm_trade` (`estimator_trade_id`, `sort_order`),'
+            . '  KEY `idx_etm_material` (`material_id`),'
+            . '  CONSTRAINT `fk_etm_trade` FOREIGN KEY (`estimator_trade_id`) REFERENCES `estimator_trades` (`id`) ON DELETE CASCADE,'
+            . '  CONSTRAINT `fk_etm_material` FOREIGN KEY (`material_id`) REFERENCES `materials` (`id`) ON DELETE SET NULL'
+            . ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+        );
+
+        $seedEstimatorIfEmpty = static function () use ($pdo): void {
+            $count = (int) $pdo->query('SELECT COUNT(*) FROM estimator_trades WHERE deleted_at IS NULL')->fetchColumn();
+            if ($count > 0) {
+                return;
+            }
+            $defaults = [
+                ['Cornice & Gypsum Works', 'Cornice & Gypsum', 'ኮርኒስና ጂፕሰም', 600.0, 1000.0, 11, 4, 600.0, 900.0, 'per_sqm', 1, [['gypsum', 0.38], ['gypsum', 0.85]]],
+                ['Painting & Decorative Works', 'Painting & Decorative', 'ቀለምና ማስዋቢያ', 600.0, 1000.0, 10, 3, 380.0, 620.0, 'per_sqm', 2, [['paint', 0.05], ['paint', 0.09]]],
+                ['Floor & Wall Tiling', 'Floor & Wall Tiling', 'የወለልና ግድግዳ ንጣፍ', 600.0, 1000.0, 14, 4, 750.0, 1100.0, 'per_sqm', 3, [['tiles', 1.05], ['cement', 0.22], ['cement', 0.14]]],
+                ['Electrical & Lighting', 'Electrical & Lighting', 'ኤሌክትሪክና መብራት', 600.0, 1000.0, 9, 3, 450.0, 680.0, 'per_day', 4, [['electrical', 0.025], ['electrical', 0.30]]],
+                ['Plumbing & Water Line', 'Plumbing & Water Line', 'ቧንቧና የውሃ መስመር', 600.0, 1000.0, 8, 3, 420.0, 650.0, 'per_day', 5, [['plumbing', 0.28], ['plumbing', 0.02]]],
+                ['Aluminum & Metal Works', 'Aluminum & Metal', 'አልሙኒየምና ብረታ ብረት', 600.0, 1000.0, 10, 4, 520.0, 820.0, 'per_sqm', 6, [['wood', 0.05], ['hardware', 0.12]]],
+            ];
+            $tStmt = $pdo->prepare(
+                'INSERT INTO estimator_trades (trade_key, label_en, label_am, labor_min_per_day, labor_max_per_day, base_days, crew_size, labor_min_per_sqm, labor_max_per_sqm, labor_billing_mode, sort_order, is_active) '
+                . 'VALUES (:tk, :len, :lam, :lmin_d, :lmax_d, :bd, :cs, :lmin_s, :lmax_s, :lbm, :ord, 1) '
+                . 'ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)'
+            );
+            $findMat = $pdo->prepare(
+                'SELECT m.id FROM materials m INNER JOIN material_categories mc ON mc.id = m.category_id '
+                . 'WHERE m.deleted_at IS NULL AND mc.slug = :slug ORDER BY m.id ASC LIMIT 1 OFFSET :off'
+            );
+            $rStmt = $pdo->prepare(
+                'INSERT INTO estimator_trade_materials (estimator_trade_id, material_id, category_fallback, units_per_sqm, sort_order) '
+                . 'VALUES (:tid, :mid, :cat, :ups, :ord)'
+            );
+            foreach ($defaults as [$tKey, $lEn, $lAm, $lMinD, $lMaxD, $bd, $cs, $lMinS, $lMaxS, $lbm, $ord, $recipes]) {
+                $tStmt->execute([
+                    ':tk'     => $tKey,
+                    ':len'    => $lEn,
+                    ':lam'    => $lAm,
+                    ':lmin_d' => $lMinD,
+                    ':lmax_d' => $lMaxD,
+                    ':bd'     => $bd,
+                    ':cs'     => $cs,
+                    ':lmin_s' => $lMinS,
+                    ':lmax_s' => $lMaxS,
+                    ':lbm'    => $lbm,
+                    ':ord'    => $ord,
+                ]);
+                $tid = (int) $pdo->lastInsertId();
+                $catCounts = [];
+                foreach ($recipes as $rIdx => [$catSlug, $ups]) {
+                    $offset = $catCounts[$catSlug] ?? 0;
+                    $catCounts[$catSlug] = $offset + 1;
+                    $findMat->bindValue(':slug', $catSlug, PDO::PARAM_STR);
+                    $findMat->bindValue(':off', $offset, PDO::PARAM_INT);
+                    $findMat->execute();
+                    $matId = $findMat->fetchColumn();
+                    $rStmt->execute([
+                        ':tid' => $tid,
+                        ':mid' => $matId !== false ? (int) $matId : null,
+                        ':cat' => $catSlug,
+                        ':ups' => $ups,
+                        ':ord' => $rIdx + 1,
+                    ]);
+                }
+            }
+        };
+
+        $readFullEstimatorConfig = static function () use ($pdo): array {
+            $tradeRows = $pdo->query(
+                'SELECT id, trade_key, label_en, label_am, labor_min_per_day, labor_max_per_day, '
+                . 'base_days, crew_size, labor_min_per_sqm, labor_max_per_sqm, labor_billing_mode, '
+                . 'sort_order, is_active, updated_at '
+                . 'FROM estimator_trades WHERE deleted_at IS NULL ORDER BY sort_order ASC, id ASC'
+            )->fetchAll();
+
+            $recStmt = $pdo->prepare(
+                'SELECT etm.material_id, etm.category_fallback, etm.units_per_sqm, '
+                . 'm.name_en AS material_name_en, m.name_am AS material_name_am '
+                . 'FROM estimator_trade_materials etm '
+                . 'LEFT JOIN materials m ON m.id = etm.material_id AND m.deleted_at IS NULL '
+                . 'WHERE etm.estimator_trade_id = :tid ORDER BY etm.sort_order ASC, etm.id ASC'
+            );
+
+            $latestUpdate = null;
+            $trades = [];
+            foreach ($tradeRows as $r) {
+                $tid = (int) $r['id'];
+                if ($latestUpdate === null || strcmp((string) $r['updated_at'], $latestUpdate) > 0) {
+                    $latestUpdate = (string) $r['updated_at'];
+                }
+                $recStmt->execute([':tid' => $tid]);
+                $materials = [];
+                foreach ($recStmt->fetchAll() as $mr) {
+                    $materials[] = [
+                        'materialId'       => $mr['material_id'] !== null ? (string) $mr['material_id'] : '',
+                        'categoryFallback' => (string) ($mr['category_fallback'] ?? 'cement'),
+                        'unitsPerSqm'      => (float) $mr['units_per_sqm'],
+                        'labelEn'          => (string) ($mr['material_name_en'] ?? ''),
+                        'labelAm'          => (string) (($mr['material_name_am'] ?? '') !== '' ? $mr['material_name_am'] : ($mr['material_name_en'] ?? '')),
+                    ];
+                }
+                $billingMode = (string) ($r['labor_billing_mode'] ?? 'per_day');
+                if ($billingMode !== 'per_sqm' && $billingMode !== 'per_day') {
+                    $billingMode = 'per_day';
+                }
+                $trades[] = [
+                    'id'               => (string) $r['trade_key'],
+                    'labelEn'          => (string) $r['label_en'],
+                    'labelAm'          => (string) (($r['label_am'] ?? '') !== '' ? $r['label_am'] : $r['label_en']),
+                    'laborMinPerDay'   => (float) $r['labor_min_per_day'],
+                    'laborMaxPerDay'   => (float) $r['labor_max_per_day'],
+                    'baseDays'         => max(1, (int) $r['base_days']),
+                    'crewSize'         => max(1, (int) $r['crew_size']),
+                    'laborMinPerSqm'   => (float) $r['labor_min_per_sqm'],
+                    'laborMaxPerSqm'   => (float) $r['labor_max_per_sqm'],
+                    'laborBillingMode' => $billingMode,
+                    'active'           => ((int) $r['is_active']) === 1,
+                    'sortOrder'        => (int) $r['sort_order'],
+                    'materials'        => $materials,
+                ];
+            }
+
+            $propMultipliers = defaultPublicPropertyMultipliers();
+            $tierMultipliers = defaultPublicTierMultipliers();
+            $sStmt = $pdo->prepare(
+                'SELECT setting_key, setting_value FROM settings '
+                . "WHERE deleted_at IS NULL AND setting_key IN ('estimator_property_multipliers', 'estimator_tier_multipliers')"
+            );
+            $sStmt->execute();
+            foreach ($sStmt->fetchAll() as $sr) {
+                $decoded = json_decode((string) ($sr['setting_value'] ?? ''), true);
+                if (!is_array($decoded) || empty($decoded)) {
+                    continue;
+                }
+                if ($sr['setting_key'] === 'estimator_property_multipliers') {
+                    $propMultipliers = $decoded;
+                } elseif ($sr['setting_key'] === 'estimator_tier_multipliers') {
+                    $tierMultipliers = $decoded;
+                }
+            }
+
+            return [
+                'trades'              => $trades,
+                'propertyMultipliers' => $propMultipliers,
+                'tierMultipliers'     => $tierMultipliers,
+                'updatedAt'           => toIsoDate($latestUpdate) ?? gmdate('c'),
+            ];
+        };
+
+        $seedEstimatorIfEmpty();
+
+        if ($method === 'GET' && $idStr === null) {
+            apiJson($readFullEstimatorConfig());
+        }
+
+        if ($method === 'PUT' && $idStr === null) {
+            $b = readJsonBody();
+            $tradesInput = is_array($b['trades'] ?? null) ? $b['trades'] : [];
+            if (empty($tradesInput)) {
+                apiError(400, 'At least one estimator trade configuration is required.');
+            }
+
+            $validMatStmt = $pdo->prepare(
+                'SELECT m.id, mc.slug AS category_slug FROM materials m '
+                . 'INNER JOIN material_categories mc ON mc.id = m.category_id '
+                . 'WHERE m.id = :id AND m.deleted_at IS NULL LIMIT 1'
+            );
+
+            $pdo->beginTransaction();
+            try {
+                $upsertTrade = $pdo->prepare(
+                    'INSERT INTO estimator_trades (trade_key, label_en, label_am, labor_min_per_day, labor_max_per_day, '
+                    . 'base_days, crew_size, labor_min_per_sqm, labor_max_per_sqm, labor_billing_mode, sort_order, is_active, deleted_at, created_by, updated_by) '
+                    . 'VALUES (:tk, :len, :lam, :lmin_d, :lmax_d, :bd, :cs, :lmin_s, :lmax_s, :lbm, :ord, :act, NULL, :cby, :uby) '
+                    . 'ON DUPLICATE KEY UPDATE '
+                    . 'label_en = VALUES(label_en), label_am = VALUES(label_am), '
+                    . 'labor_min_per_day = VALUES(labor_min_per_day), labor_max_per_day = VALUES(labor_max_per_day), '
+                    . 'base_days = VALUES(base_days), crew_size = VALUES(crew_size), '
+                    . 'labor_min_per_sqm = VALUES(labor_min_per_sqm), labor_max_per_sqm = VALUES(labor_max_per_sqm), '
+                    . 'labor_billing_mode = VALUES(labor_billing_mode), sort_order = VALUES(sort_order), '
+                    . 'is_active = VALUES(is_active), deleted_at = NULL, updated_by = VALUES(updated_by)'
+                );
+                $findTradeId = $pdo->prepare('SELECT id FROM estimator_trades WHERE trade_key = :tk LIMIT 1');
+                $delRecipes = $pdo->prepare('DELETE FROM estimator_trade_materials WHERE estimator_trade_id = :tid');
+                $insRecipe = $pdo->prepare(
+                    'INSERT INTO estimator_trade_materials (estimator_trade_id, material_id, category_fallback, units_per_sqm, sort_order) '
+                    . 'VALUES (:tid, :mid, :cat, :ups, :ord)'
+                );
+
+                foreach (array_values($tradesInput) as $idx => $t) {
+                    $tradeKey = trim((string) ($t['id'] ?? ''));
+                    $labelEn = trim((string) ($t['labelEn'] ?? $tradeKey));
+                    $labelAm = trim((string) ($t['labelAm'] ?? $labelEn));
+                    if ($tradeKey === '' || $labelEn === '') {
+                        throw new RuntimeException('Every estimator trade must have an ID and English label.');
+                    }
+                    $lMinD = max(0.0, (float) ($t['laborMinPerDay'] ?? 600));
+                    $lMaxD = max($lMinD, (float) ($t['laborMaxPerDay'] ?? max($lMinD, 1000)));
+                    $baseDays = max(1, min(365, (int) ($t['baseDays'] ?? 10)));
+                    $crewSize = max(1, min(50, (int) ($t['crewSize'] ?? 3)));
+                    $lMinS = max(0.0, (float) ($t['laborMinPerSqm'] ?? 500));
+                    $lMaxS = max($lMinS, (float) ($t['laborMaxPerSqm'] ?? max($lMinS, 800)));
+                    $lbm = ((string) ($t['laborBillingMode'] ?? 'per_day')) === 'per_sqm' ? 'per_sqm' : 'per_day';
+                    $sortOrder = isset($t['sortOrder']) ? (int) $t['sortOrder'] : ($idx + 1);
+                    $isActive = array_key_exists('active', $t) ? (!empty($t['active']) ? 1 : 0) : 1;
+
+                    $upsertTrade->execute([
+                        ':tk'     => mb_substr($tradeKey, 0, 100, 'UTF-8'),
+                        ':len'    => mb_substr($labelEn, 0, 160, 'UTF-8'),
+                        ':lam'    => mb_substr($labelAm !== '' ? $labelAm : $labelEn, 0, 160, 'UTF-8'),
+                        ':lmin_d' => $lMinD,
+                        ':lmax_d' => $lMaxD,
+                        ':bd'     => $baseDays,
+                        ':cs'     => $crewSize,
+                        ':lmin_s' => $lMinS,
+                        ':lmax_s' => $lMaxS,
+                        ':lbm'    => $lbm,
+                        ':ord'    => $sortOrder,
+                        ':act'    => $isActive,
+                        ':cby'    => $uid,
+                        ':uby'    => $uid,
+                    ]);
+
+                    $findTradeId->execute([':tk' => mb_substr($tradeKey, 0, 100, 'UTF-8')]);
+                    $tid = (int) $findTradeId->fetchColumn();
+                    $delRecipes->execute([':tid' => $tid]);
+
+                    $recipes = is_array($t['materials'] ?? null) ? $t['materials'] : [];
+                    foreach (array_values($recipes) as $rIdx => $rec) {
+                        $ups = (float) ($rec['unitsPerSqm'] ?? 0);
+                        if ($ups <= 0) {
+                            continue;
+                        }
+                        $rawMatId = trim((string) ($rec['materialId'] ?? ''));
+                        $matId = null;
+                        $catFallback = strtolower(trim((string) ($rec['categoryFallback'] ?? 'cement')));
+                        if (!in_array($catFallback, ['cement', 'tiles', 'paint', 'gypsum', 'electrical', 'plumbing', 'wood', 'hardware'], true)) {
+                            $catFallback = 'cement';
+                        }
+                        if ($rawMatId !== '' && ctype_digit($rawMatId)) {
+                            $validMatStmt->execute([':id' => (int) $rawMatId]);
+                            $matRow = $validMatStmt->fetch();
+                            if ($matRow) {
+                                $matId = (int) $matRow['id'];
+                                $catFallback = (string) $matRow['category_slug'];
+                            }
+                        }
+                        $insRecipe->execute([
+                            ':tid' => $tid,
+                            ':mid' => $matId,
+                            ':cat' => $catFallback,
+                            ':ups' => $ups,
+                            ':ord' => $rIdx + 1,
+                        ]);
+                    }
+                }
+
+                $upsertSetting = $pdo->prepare(
+                    'INSERT INTO settings (setting_key, setting_value, setting_group, created_by, updated_by) '
+                    . 'VALUES (:k, :v, "estimator", :cby, :uby) '
+                    . 'ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_by = VALUES(updated_by)'
+                );
+
+                if (is_array($b['propertyMultipliers'] ?? null)) {
+                    $cleanProps = [];
+                    foreach ($b['propertyMultipliers'] as $pm) {
+                        $pid = (string) ($pm['id'] ?? '');
+                        if (!in_array($pid, ['Apartment', 'Villa', 'Commercial'], true)) {
+                            continue;
+                        }
+                        $cleanProps[] = [
+                            'id'         => $pid,
+                            'labelEn'    => trim((string) ($pm['labelEn'] ?? $pid)),
+                            'labelAm'    => trim((string) ($pm['labelAm'] ?? $pid)),
+                            'multiplier' => max(0.5, min(5.0, (float) ($pm['multiplier'] ?? 1.0))),
+                        ];
+                    }
+                    if (!empty($cleanProps)) {
+                        $upsertSetting->execute([
+                            ':k'   => 'estimator_property_multipliers',
+                            ':v'   => json_encode($cleanProps, JSON_UNESCAPED_UNICODE),
+                            ':cby' => $uid,
+                            ':uby' => $uid,
+                        ]);
+                    }
+                }
+
+                if (is_array($b['tierMultipliers'] ?? null)) {
+                    $cleanTiers = [];
+                    foreach ($b['tierMultipliers'] as $tm) {
+                        $tid = (string) ($tm['id'] ?? '');
+                        if (!in_array($tid, ['standard', 'modern', 'executive'], true)) {
+                            continue;
+                        }
+                        $cleanTiers[] = [
+                            'id'         => $tid,
+                            'labelEn'    => trim((string) ($tm['labelEn'] ?? $tid)),
+                            'labelAm'    => trim((string) ($tm['labelAm'] ?? $tid)),
+                            'descEn'     => trim((string) ($tm['descEn'] ?? '')),
+                            'descAm'     => trim((string) ($tm['descAm'] ?? '')),
+                            'multiplier' => max(0.5, min(5.0, (float) ($tm['multiplier'] ?? 1.0))),
+                        ];
+                    }
+                    if (!empty($cleanTiers)) {
+                        $upsertSetting->execute([
+                            ':k'   => 'estimator_tier_multipliers',
+                            ':v'   => json_encode($cleanTiers, JSON_UNESCAPED_UNICODE),
+                            ':cby' => $uid,
+                            ':uby' => $uid,
+                        ]);
+                    }
+                }
+
+                logActivity($pdo, $uid, 'setting', 'estimator', 'estimator-config', 'Updated estimator labor base rates and material recipes');
+                $pdo->commit();
+                apiJson($readFullEstimatorConfig());
+            } catch (RuntimeException $e) {
+                $pdo->rollBack();
+                apiError(400, $e->getMessage());
+            } catch (Throwable $e) {
+                $pdo->rollBack();
+                error_log('Estimator config save error: ' . $e->getMessage());
+                apiError(500, 'Unable to save estimator configuration.');
+            }
         }
     }
 

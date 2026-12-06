@@ -16,14 +16,13 @@ import {
 } from 'react-router-dom';
 import {ArrowDownRight, MapPin, Phone} from 'lucide-react';
 import {motion, MotionConfig} from 'motion/react';
-import {
-  AnnouncementBar,
-  BetweenSectionsBanner,
-  HomeBannerCarousel,
-} from './components/ads';
+import {AnnouncementBar, BetweenSectionsBanner, HomeBannerCarousel} from './components/ads';
+import {BackToTopButton} from './components/BackToTopButton';
 import {CompanyProfileSection} from './components/CompanyProfileSection';
 import {ContactSection} from './components/ContactSection';
+import {CostEstimatorSection} from './components/CostEstimatorSection';
 import {DynamicBackground} from './components/DynamicBackground';
+import {FAQSection} from './components/FAQSection';
 import {BrandLogoMark, Navbar} from './components/Navbar';
 import {OfficeLocationSection} from './components/OfficeLocationSection';
 import {ProjectGallery} from './components/ProjectGallery';
@@ -311,7 +310,14 @@ function HomePage() {
 
           <BetweenSectionsBanner lang={lang} slotIndex={1} />
 
+          <CostEstimatorSection lang={lang} />
+
           <OfficeLocationSection lang={lang} />
+
+          <FAQSection
+            lang={lang}
+            onRequestConsultation={() => scrollToContact()}
+          />
 
           <ContactSection
             lang={lang}
@@ -475,6 +481,26 @@ function AppShell() {
               {lang === 'en' ? 'Services' : 'አገልግሎቶች'}
             </Link>
             <Link
+              to="/#estimator"
+              onClick={(e) => {
+                e.preventDefault();
+                handleFooterSectionClick('#estimator');
+              }}
+              className="transition-colors hover:text-[#141413] dark:hover:text-white"
+            >
+              {lang === 'en' ? 'Cost Estimator' : 'የዋጋ ግምት'}
+            </Link>
+            <Link
+              to="/#faq"
+              onClick={(e) => {
+                e.preventDefault();
+                handleFooterSectionClick('#faq');
+              }}
+              className="transition-colors hover:text-[#141413] dark:hover:text-white"
+            >
+              {lang === 'en' ? 'FAQ' : 'ጥያቄዎች'}
+            </Link>
+            <Link
               to="/properties"
               className="transition-colors hover:text-[#141413] dark:hover:text-white"
             >
@@ -520,6 +546,8 @@ function AppShell() {
           </p>
         </div>
       </footer>
+
+      <BackToTopButton lang={lang} />
     </div>
   );
 }

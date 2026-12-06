@@ -117,6 +117,58 @@ function getPreviewPublicDataWithLiveMockAds(): PublicSiteData {
         featured: p.featured,
       }));
 
+    const mappedFaqs = (db.faqs ?? [])
+      .filter((f) => !f.deletedAt && f.status === 'published')
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map((f) => ({
+        id: f.id,
+        category: f.category,
+        questionEn: f.question.en,
+        questionAm: f.question.am || f.question.en,
+        answerEn: f.answer.en,
+        answerAm: f.answer.am || f.answer.en,
+        highlightEn: f.highlight.en,
+        highlightAm: f.highlight.am || f.highlight.en,
+        actionType: f.actionType,
+        sortOrder: f.sortOrder,
+      }));
+
+    const mappedMaterials = db.materials
+      .filter((m) => !m.deletedAt && m.status === 'published')
+      .map((m) => ({
+        id: m.id,
+        categoryId: (m.categoryId || 'cement') as PublicSiteData['materials'][number]['categoryId'],
+        name: {en: m.name.en, am: m.name.am || m.name.en},
+        brand: m.brand,
+        spec: {en: m.spec.en, am: m.spec.am || m.spec.en},
+        unit: {en: m.unit.en, am: m.unit.am || m.unit.en},
+        description: {
+          en: m.description.en,
+          am: m.description.am || m.description.en,
+        },
+        imageInitials: m.imageInitials,
+      }));
+
+    const mappedPrices = db.prices
+      .filter((pr) => !pr.deletedAt)
+      .map((pr) => ({
+        materialId: pr.materialId,
+        supplierId: pr.supplierId,
+        priceETB: pr.priceETB,
+        inStock: pr.inStock,
+        minOrder: pr.minOrder,
+        updatedAt: pr.updatedAt,
+      }));
+
+    const mappedEstimatorConfig = db.estimatorConfig
+      ? {
+          ...db.estimatorConfig,
+          trades: db.estimatorConfig.trades
+            .filter((tr) => tr.active !== false)
+            .sort((a, b) => a.sortOrder - b.sortOrder),
+        }
+      : DEFAULT_PUBLIC_SITE_DATA.estimatorConfig;
+
     return {
       ...DEFAULT_PUBLIC_SITE_DATA,
       brand: {
@@ -185,7 +237,11 @@ function getPreviewPublicDataWithLiveMockAds(): PublicSiteData {
       },
       suppliers: mappedSuppliers,
       partners: mappedPartners,
+      materials: mappedMaterials,
+      prices: mappedPrices,
       ads: mappedAds,
+      faqs: mappedFaqs,
+      estimatorConfig: mappedEstimatorConfig,
     };
   } catch {
     return DEFAULT_PUBLIC_SITE_DATA;
@@ -197,6 +253,7 @@ export type ThemeMode = 'light' | 'dark';
 
 export interface QuoteRequestOptions {
   service?: string;
+  trades?: string[];
   message?: string;
   inquiryType?: 'quote' | 'property';
   propertyId?: string;
@@ -209,6 +266,7 @@ export interface PrefilledInquiryMeta {
   propertyId?: string;
   propertyType?: string;
   areaSqm?: string;
+  trades?: string[];
 }
 
 interface AppContextValue {
@@ -328,6 +386,13 @@ export function AppProvider({children}: {children: ReactNode}) {
         propertyId: options.propertyId,
         propertyType: options.propertyType,
         areaSqm: options.areaSqm,
+      });
+    } else if (options?.propertyType || options?.areaSqm || options?.trades?.length) {
+      setPrefilledInquiryMeta({
+        inquiryType: 'quote',
+        propertyType: options.propertyType,
+        areaSqm: options.areaSqm,
+        trades: options.trades,
       });
     } else {
       setPrefilledInquiryMeta(null);

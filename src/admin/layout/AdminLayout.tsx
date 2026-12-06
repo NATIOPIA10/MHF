@@ -3,6 +3,8 @@ import {Link, NavLink, Outlet, useLocation, useNavigate} from 'react-router-dom'
 import {
   AlertTriangle,
   Boxes,
+  Calculator,
+  CircleHelp,
   ClipboardList,
   DollarSign,
   ExternalLink,
@@ -78,6 +80,7 @@ const NAV_GROUPS: NavGroup[] = [
       {to: '/admin/partners', labelEn: 'Partners', labelAm: 'አጋሮች', icon: Handshake},
       {to: '/admin/ads', labelEn: 'Ads & Promos', labelAm: 'ማስታወቂያዎች', icon: Megaphone},
       {to: '/admin/social', labelEn: 'Social Posts', labelAm: 'ማህበራዊ ገጾች', icon: Share2},
+      {to: '/admin/faqs', labelEn: 'FAQs', labelAm: 'ተደጋጋሚ ጥያቄዎች', icon: CircleHelp},
     ],
   },
   {
@@ -87,6 +90,12 @@ const NAV_GROUPS: NavGroup[] = [
       {to: '/admin/materials', labelEn: 'Materials', labelAm: 'ቁሳቁሶች', icon: Boxes},
       {to: '/admin/suppliers', labelEn: 'Suppliers', labelAm: 'አቅራቢዎች', icon: Truck},
       {to: '/admin/prices', labelEn: 'Supplier Prices', labelAm: 'የአቅራቢ ዋጋዎች', icon: DollarSign},
+      {
+        to: '/admin/estimator',
+        labelEn: 'Estimator Rates',
+        labelAm: 'የወጪ ማስያ ተመኖች',
+        icon: Calculator,
+      },
       {
         to: '/admin/stale-prices',
         labelEn: 'Stale Prices',

@@ -2,7 +2,9 @@ import {useEffect, useRef, useState} from 'react';
 import {Link, useLocation, useNavigate} from 'react-router-dom';
 import {
   Building2,
+  Calculator,
   ChevronDown,
+  CircleHelp,
   Film,
   Images,
   Layers,
@@ -152,6 +154,14 @@ export function Navbar({onRequestQuote}: NavbarProps) {
           icon: Layers,
         },
         {
+          id: 'estimator',
+          hash: '#estimator',
+          label: lang === 'en' ? 'Cost Estimator' : 'የዋጋ ግምት ማስያ',
+          description:
+            lang === 'en' ? 'Calculate ETB budget by m² & trades' : 'በካሬ ሜትር የፊኒሺንግ ወጪ ግምት ያስሉ',
+          icon: Calculator,
+        },
+        {
           id: 'materials',
           to: '/materials',
           label: lang === 'en' ? 'Building Materials' : 'የግንባታ ቁሳቁሶች',
@@ -181,6 +191,16 @@ export function Navbar({onRequestQuote}: NavbarProps) {
             (lang === 'en' ? brand.officeAddressEn : brand.officeAddressAm) ||
             (lang === 'en' ? 'Map, directions & office hours' : 'ካርታ፣ አቅጣጫ እና የስራ ሰዓት'),
           icon: MapPin,
+        },
+        {
+          id: 'faq',
+          hash: '#faq',
+          label: lang === 'en' ? 'FAQ & Terms' : 'ተደጋጋሚ ጥያቄዎች',
+          description:
+            lang === 'en'
+              ? 'Timelines, material sourcing & payment'
+              : 'የጊዜ ሰሌዳ፣ ቁሳቁስ እና ክፍያ መረጃ',
+          icon: CircleHelp,
         },
         {
           id: 'contact',

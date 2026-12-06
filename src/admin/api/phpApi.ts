@@ -1,7 +1,9 @@
+import type {EstimatorConfig} from '../../data/finishingData';
 import type {PropertyStatus} from '../../data/propertiesData';
 import type {
   ActivityLogEntry,
   AdminAd,
+  AdminFaq,
   AdminMaterial,
   AdminMaterialCategory,
   AdminPartner,
@@ -475,12 +477,43 @@ export function createPhpApi(): AdminApi {
       },
     },
 
+    faqs: {
+      async list(_actor, includeDeleted = false): Promise<AdminFaq[]> {
+        return apiRequest<AdminFaq[]>('GET', '/faqs', {
+          query: {includeDeleted: includeDeleted ? 1 : 0},
+        });
+      },
+      async create(_actor, input): Promise<AdminFaq> {
+        return apiRequest<AdminFaq>('POST', '/faqs', {body: input});
+      },
+      async update(_actor, id, patch): Promise<AdminFaq> {
+        return apiRequest<AdminFaq>('PATCH', `/faqs/${encodeURIComponent(id)}`, {
+          body: patch,
+        });
+      },
+      async remove(_actor, id): Promise<void> {
+        await apiRequest<{ok: boolean}>('DELETE', `/faqs/${encodeURIComponent(id)}`);
+      },
+      async restore(_actor, id): Promise<AdminFaq> {
+        return apiRequest<AdminFaq>('POST', `/faqs/${encodeURIComponent(id)}/restore`);
+      },
+    },
+
     settings: {
       async get(): Promise<SiteSettings> {
         return apiRequest<SiteSettings>('GET', '/settings');
       },
       async update(_actor, patch): Promise<SiteSettings> {
         return apiRequest<SiteSettings>('PUT', '/settings', {body: patch});
+      },
+    },
+
+    estimator: {
+      async getConfig(): Promise<EstimatorConfig> {
+        return apiRequest<EstimatorConfig>('GET', '/estimator-config');
+      },
+      async updateConfig(_actor, config): Promise<EstimatorConfig> {
+        return apiRequest<EstimatorConfig>('PUT', '/estimator-config', {body: config});
       },
     },
 

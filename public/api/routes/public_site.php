@@ -828,6 +828,189 @@ function loadPublicSocialPosts(PDO $pdo): array
     return $posts;
 }
 
+function loadPublicFaqs(PDO $pdo): array
+{
+    try {
+        $rows = $pdo->query(
+            'SELECT id, category, question_en, question_am, answer_en, answer_am, '
+            . 'highlight_en, highlight_am, action_type, sort_order '
+            . 'FROM faqs WHERE deleted_at IS NULL AND is_published = 1 '
+            . 'ORDER BY sort_order ASC, id ASC'
+        )->fetchAll();
+    } catch (Throwable) {
+        return [];
+    }
+
+    $faqs = [];
+    foreach ($rows as $r) {
+        $qEn = trim((string) ($r['question_en'] ?? ''));
+        $aEn = trim((string) ($r['answer_en'] ?? ''));
+        if ($qEn === '' || $aEn === '') {
+            continue;
+        }
+        $cat = (string) ($r['category'] ?? 'timelines');
+        if (!in_array($cat, ['timelines', 'materials', 'payment'], true)) {
+            $cat = 'timelines';
+        }
+        $actionType = (string) ($r['action_type'] ?? 'none');
+        if (!in_array($actionType, ['none', 'contact', 'materials'], true)) {
+            $actionType = 'none';
+        }
+        $qAm = trim((string) ($r['question_am'] ?? ''));
+        $aAm = trim((string) ($r['answer_am'] ?? ''));
+        $hEn = trim((string) ($r['highlight_en'] ?? ''));
+        $hAm = trim((string) ($r['highlight_am'] ?? ''));
+
+        $faqs[] = [
+            'id'          => (string) $r['id'],
+            'category'    => $cat,
+            'questionEn'  => $qEn,
+            'questionAm'  => $qAm !== '' ? $qAm : $qEn,
+            'answerEn'    => $aEn,
+            'answerAm'    => $aAm !== '' ? $aAm : $aEn,
+            'highlightEn' => $hEn,
+            'highlightAm' => $hAm !== '' ? $hAm : $hEn,
+            'actionType'  => $actionType,
+            'sortOrder'   => (int) ($r['sort_order'] ?? 0),
+        ];
+    }
+
+    return $faqs;
+}
+
+function defaultPublicPropertyMultipliers(): array
+{
+    return [
+        ['id' => 'Apartment', 'labelEn' => 'Apartment / Condo', 'labelAm' => 'አፓርትመንት / ኮንዶሚኒየም', 'multiplier' => 1.0],
+        ['id' => 'Villa', 'labelEn' => 'Private Villa', 'labelAm' => 'ቪላ / የግል መኖሪያ', 'multiplier' => 1.08],
+        ['id' => 'Commercial', 'labelEn' => 'Commercial / G+', 'labelAm' => 'የንግድ ህንፃ / G+', 'multiplier' => 1.12],
+    ];
+}
+
+function defaultPublicTierMultipliers(): array
+{
+    return [
+        [
+            'id' => 'standard',
+            'labelEn' => 'Standard',
+            'labelAm' => 'መደበኛ (Standard)',
+            'descEn' => 'Clean local/regional grades',
+            'descAm' => 'ጥራት ያለው መደበኛ ደረጃ',
+            'multiplier' => 1.0,
+        ],
+        [
+            'id' => 'modern',
+            'labelEn' => 'Modern Plus',
+            'labelAm' => 'ዘመናዊ (Modern Plus)',
+            'descEn' => 'Decorative paint & LED coves',
+            'descAm' => 'ዲኮሬቲቭ ቀለም እና የውስጥ መብራት',
+            'multiplier' => 1.32,
+        ],
+        [
+            'id' => 'executive',
+            'labelEn' => 'Executive',
+            'labelAm' => 'ልዩ (Executive)',
+            'descEn' => 'Imported stone & custom joinery',
+            'descAm' => 'የውጭ እብነበረድ እና ልዩ ዲዛይን',
+            'multiplier' => 1.72,
+        ],
+    ];
+}
+
+function loadPublicEstimatorConfig(PDO $pdo): ?array
+{
+    try {
+        $tradeRows = $pdo->query(
+            'SELECT id, trade_key, label_en, label_am, labor_min_per_day, labor_max_per_day, '
+            . 'base_days, crew_size, labor_min_per_sqm, labor_max_per_sqm, labor_billing_mode, '
+            . 'sort_order, is_active '
+            . 'FROM estimator_trades WHERE deleted_at IS NULL AND is_active = 1 '
+            . 'ORDER BY sort_order ASC, id ASC'
+        )->fetchAll();
+    } catch (Throwable) {
+        return null;
+    }
+
+    if (empty($tradeRows)) {
+        return null;
+    }
+
+    $recStmt = $pdo->prepare(
+        'SELECT etm.material_id, etm.category_fallback, etm.units_per_sqm, '
+        . 'm.name_en AS material_name_en, m.name_am AS material_name_am '
+        . 'FROM estimator_trade_materials etm '
+        . 'LEFT JOIN materials m ON m.id = etm.material_id AND m.deleted_at IS NULL '
+        . 'WHERE etm.estimator_trade_id = :tid '
+        . 'ORDER BY etm.sort_order ASC, etm.id ASC'
+    );
+
+    $trades = [];
+    foreach ($tradeRows as $r) {
+        $tid = (int) $r['id'];
+        $recStmt->execute([':tid' => $tid]);
+        $materials = [];
+        foreach ($recStmt->fetchAll() as $mr) {
+            $materials[] = [
+                'materialId'       => $mr['material_id'] !== null ? (string) $mr['material_id'] : '',
+                'categoryFallback' => normalizePublicSupplierCategory((string) ($mr['category_fallback'] ?? 'cement')),
+                'unitsPerSqm'      => (float) $mr['units_per_sqm'],
+                'labelEn'          => (string) ($mr['material_name_en'] ?? ''),
+                'labelAm'          => (string) (($mr['material_name_am'] ?? '') !== '' ? $mr['material_name_am'] : ($mr['material_name_en'] ?? '')),
+            ];
+        }
+
+        $billingMode = (string) ($r['labor_billing_mode'] ?? 'per_day');
+        if ($billingMode !== 'per_sqm' && $billingMode !== 'per_day') {
+            $billingMode = 'per_day';
+        }
+
+        $trades[] = [
+            'id'               => (string) $r['trade_key'],
+            'labelEn'          => (string) $r['label_en'],
+            'labelAm'          => (string) (($r['label_am'] ?? '') !== '' ? $r['label_am'] : $r['label_en']),
+            'laborMinPerDay'   => (float) $r['labor_min_per_day'],
+            'laborMaxPerDay'   => (float) $r['labor_max_per_day'],
+            'baseDays'         => max(1, (int) $r['base_days']),
+            'crewSize'         => max(1, (int) $r['crew_size']),
+            'laborMinPerSqm'   => (float) $r['labor_min_per_sqm'],
+            'laborMaxPerSqm'   => (float) $r['labor_max_per_sqm'],
+            'laborBillingMode' => $billingMode,
+            'active'           => ((int) $r['is_active']) === 1,
+            'sortOrder'        => (int) $r['sort_order'],
+            'materials'        => $materials,
+        ];
+    }
+
+    $propMultipliers = defaultPublicPropertyMultipliers();
+    $tierMultipliers = defaultPublicTierMultipliers();
+    try {
+        $sStmt = $pdo->prepare(
+            'SELECT setting_key, setting_value FROM settings '
+            . "WHERE deleted_at IS NULL AND setting_key IN ('estimator_property_multipliers', 'estimator_tier_multipliers')"
+        );
+        $sStmt->execute();
+        foreach ($sStmt->fetchAll() as $sr) {
+            $decoded = json_decode((string) ($sr['setting_value'] ?? ''), true);
+            if (!is_array($decoded) || empty($decoded)) {
+                continue;
+            }
+            if ($sr['setting_key'] === 'estimator_property_multipliers') {
+                $propMultipliers = $decoded;
+            } elseif ($sr['setting_key'] === 'estimator_tier_multipliers') {
+                $tierMultipliers = $decoded;
+            }
+        }
+    } catch (Throwable) {
+        // Keep defaults
+    }
+
+    return [
+        'trades'              => $trades,
+        'propertyMultipliers' => $propMultipliers,
+        'tierMultipliers'     => $tierMultipliers,
+    ];
+}
+
 function handlePublicSiteRoute(PDO $pdo, string $method, array $segments): bool
 {
     if (($segments[0] ?? '') !== 'public') {
@@ -856,6 +1039,8 @@ function handlePublicSiteRoute(PDO $pdo, string $method, array $segments): bool
 
         $ads = loadPublicAds($pdo);
         $socialPosts = loadPublicSocialPosts($pdo);
+        $faqs = loadPublicFaqs($pdo);
+        $estimatorConfig = loadPublicEstimatorConfig($pdo);
 
         apiJson([
             'settings'           => $settings,
@@ -870,6 +1055,8 @@ function handlePublicSiteRoute(PDO $pdo, string $method, array $segments): bool
             'properties'         => $properties,
             'ads'                => $ads,
             'socialPosts'        => $socialPosts,
+            'faqs'               => $faqs,
+            'estimatorConfig'    => $estimatorConfig,
         ]);
     }
 

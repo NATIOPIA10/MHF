@@ -1,5 +1,7 @@
 import {
   BRAND_INFO,
+  DEFAULT_ESTIMATOR_CONFIG,
+  DEFAULT_FAQS,
   PROJECTS,
   SOCIAL_LINKS,
   SUPPLIERS,
@@ -15,6 +17,7 @@ import type {
   ActivityLogEntry,
   AdminAd,
   AdminDatabase,
+  AdminFaq,
   AdminMaterial,
   AdminMaterialCategory,
   AdminPartner,
@@ -877,6 +880,20 @@ export function createSeedDatabase(): AdminDatabase {
     updatedAt: NOW_ISO,
   };
 
+  const faqs: AdminFaq[] = DEFAULT_FAQS.map((item) => ({
+    id: item.id,
+    category: item.category,
+    question: {en: item.questionEn, am: item.questionAm},
+    answer: {en: item.answerEn, am: item.answerAm},
+    highlight: {en: item.highlightEn, am: item.highlightAm},
+    actionType: item.actionType,
+    sortOrder: item.sortOrder,
+    status: 'published',
+    createdAt: daysAgoIso(10),
+    updatedAt: daysAgoIso(2),
+    deletedAt: null,
+  }));
+
   return {
     users,
     inquiries,
@@ -892,6 +909,8 @@ export function createSeedDatabase(): AdminDatabase {
     properties,
     ads,
     socialPosts,
+    faqs,
     settings,
+    estimatorConfig: JSON.parse(JSON.stringify(DEFAULT_ESTIMATOR_CONFIG)),
   };
 }

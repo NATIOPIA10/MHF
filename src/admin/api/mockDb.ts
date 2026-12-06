@@ -17,6 +17,22 @@ export function loadDb(): AdminDatabase {
       if (raw) {
         const parsed = JSON.parse(raw) as AdminDatabase;
         if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.inquiries)) {
+          if (!Array.isArray(parsed.faqs)) {
+            parsed.faqs = createSeedDatabase().faqs;
+          }
+          if (
+            !parsed.estimatorConfig ||
+            !Array.isArray(parsed.estimatorConfig.trades) ||
+            parsed.estimatorConfig.trades.some(
+              (tr) =>
+                typeof tr.laborMinPerDay !== 'number' ||
+                typeof tr.baseDays !== 'number' ||
+                typeof tr.laborMinPerSqm !== 'number' ||
+                !tr.laborBillingMode,
+            )
+          ) {
+            parsed.estimatorConfig = createSeedDatabase().estimatorConfig;
+          }
           memoryDb = parsed;
           return memoryDb;
         }
