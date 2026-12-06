@@ -1798,41 +1798,56 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
     // FAQs (Admin-editable customer questions & answers)
     // -------------------------------------------------------------------------
     if ($root === 'faqs') {
-        $pdo->exec(
-            'CREATE TABLE IF NOT EXISTS `faqs` ('
-            . '  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,'
-            . "  `category` ENUM('timelines', 'materials', 'payment') NOT NULL DEFAULT 'timelines',"
-            . '  `question_en` VARCHAR(500) NOT NULL,'
-            . '  `question_am` VARCHAR(500) NOT NULL,'
-            . '  `answer_en` TEXT NOT NULL,'
-            . '  `answer_am` TEXT NOT NULL,'
-            . "  `highlight_en` VARCHAR(300) NOT NULL DEFAULT '',"
-            . "  `highlight_am` VARCHAR(300) NOT NULL DEFAULT '',"
-            . "  `action_type` ENUM('none', 'contact', 'materials') NOT NULL DEFAULT 'none',"
-            . '  `sort_order` INT NOT NULL DEFAULT 0,'
-            . '  `is_published` TINYINT(1) NOT NULL DEFAULT 1,'
-            . '  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,'
-            . '  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,'
-            . '  `deleted_at` TIMESTAMP NULL DEFAULT NULL,'
-            . '  `created_by` BIGINT UNSIGNED NULL DEFAULT NULL,'
-            . '  `updated_by` BIGINT UNSIGNED NULL DEFAULT NULL,'
-            . '  PRIMARY KEY (`id`),'
-            . '  KEY `idx_faqs_published` (`deleted_at`, `is_published`, `sort_order`)'
-            . ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
-        );
+        $faqsTableReady = false;
+        try {
+            $pdo->query('SELECT 1 FROM `faqs` LIMIT 1');
+            $faqsTableReady = true;
+        } catch (Throwable) {
+            try {
+                $pdo->exec(
+                    'CREATE TABLE IF NOT EXISTS `faqs` ('
+                    . '  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,'
+                    . "  `category` ENUM('timelines', 'materials', 'payment') NOT NULL DEFAULT 'timelines',"
+                    . '  `question_en` VARCHAR(500) NOT NULL,'
+                    . '  `question_am` VARCHAR(500) NOT NULL,'
+                    . '  `answer_en` TEXT NOT NULL,'
+                    . '  `answer_am` TEXT NOT NULL,'
+                    . "  `highlight_en` VARCHAR(300) NOT NULL DEFAULT '',"
+                    . "  `highlight_am` VARCHAR(300) NOT NULL DEFAULT '',"
+                    . "  `action_type` ENUM('none', 'contact', 'materials') NOT NULL DEFAULT 'none',"
+                    . '  `sort_order` INT NOT NULL DEFAULT 0,'
+                    . '  `is_published` TINYINT(1) NOT NULL DEFAULT 1,'
+                    . '  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,'
+                    . '  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,'
+                    . '  `deleted_at` TIMESTAMP NULL DEFAULT NULL,'
+                    . '  `created_by` BIGINT UNSIGNED NULL DEFAULT NULL,'
+                    . '  `updated_by` BIGINT UNSIGNED NULL DEFAULT NULL,'
+                    . '  PRIMARY KEY (`id`),'
+                    . '  KEY `idx_faqs_published` (`deleted_at`, `is_published`, `sort_order`)'
+                    . ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+                );
+                $faqsTableReady = true;
+            } catch (Throwable $ddlErr) {
+                error_log('FAQs table check/create failed: ' . $ddlErr->getMessage());
+            }
+        }
+
+        if (!$faqsTableReady) {
+            apiError(500, 'FAQ database table is missing or inaccessible. Please run database/014_faq_items.sql.');
+        }
 
         $mapFaq = static fn (array $r): array => [
             'id'         => (string) $r['id'],
-            'category'   => in_array((string) $r['category'], ['timelines', 'materials', 'payment'], true)
+            'category'   => in_array((string) ($r['category'] ?? 'timelines'), ['timelines', 'materials', 'payment'], true)
                 ? (string) $r['category']
                 : 'timelines',
             'question'   => [
-                'en' => (string) $r['question_en'],
-                'am' => (string) (($r['question_am'] ?? '') !== '' ? $r['question_am'] : $r['question_en']),
+                'en' => (string) ($r['question_en'] ?? ''),
+                'am' => (string) (($r['question_am'] ?? '') !== '' ? $r['question_am'] : ($r['question_en'] ?? '')),
             ],
             'answer'     => [
-                'en' => (string) $r['answer_en'],
-                'am' => (string) (($r['answer_am'] ?? '') !== '' ? $r['answer_am'] : $r['answer_en']),
+                'en' => (string) ($r['answer_en'] ?? ''),
+                'am' => (string) (($r['answer_am'] ?? '') !== '' ? $r['answer_am'] : ($r['answer_en'] ?? '')),
             ],
             'highlight'  => [
                 'en' => (string) ($r['highlight_en'] ?? ''),
@@ -1843,15 +1858,20 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
                 : 'none',
             'sortOrder'  => (int) ($r['sort_order'] ?? 0),
             'status'     => ((int) ($r['is_published'] ?? 1)) === 1 ? 'published' : 'draft',
-            'createdAt'  => toIsoDate((string) $r['created_at']) ?? gmdate('c'),
-            'updatedAt'  => toIsoDate((string) $r['updated_at']) ?? gmdate('c'),
+            'createdAt'  => toIsoDate(isset($r['created_at']) ? (string) $r['created_at'] : null) ?? gmdate('c'),
+            'updatedAt'  => toIsoDate(isset($r['updated_at']) ? (string) $r['updated_at'] : null) ?? gmdate('c'),
             'deletedAt'  => toIsoDate($r['deleted_at'] ?? null),
         ];
 
         if ($method === 'GET' && $idStr === null) {
-            $where = $includeDeleted ? '' : 'WHERE deleted_at IS NULL';
-            $rows = $pdo->query("SELECT * FROM faqs {$where} ORDER BY sort_order ASC, id ASC")->fetchAll();
-            apiJson(array_map($mapFaq, $rows));
+            try {
+                $where = $includeDeleted ? '' : 'WHERE deleted_at IS NULL';
+                $rows = $pdo->query("SELECT * FROM faqs {$where} ORDER BY sort_order ASC, id ASC")->fetchAll();
+                apiJson(array_map($mapFaq, $rows));
+            } catch (Throwable $e) {
+                error_log('List FAQs error: ' . $e->getMessage());
+                apiError(500, 'Unable to load FAQ items.');
+            }
         }
 
         if ($method === 'POST' && $idStr === null) {
@@ -1870,30 +1890,39 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
             $qAm = trim((string) ($b['question']['am'] ?? ''));
             $aAm = trim((string) ($b['answer']['am'] ?? ''));
 
-            $ins = $pdo->prepare(
-                'INSERT INTO faqs (category, question_en, question_am, answer_en, answer_am, '
-                . 'highlight_en, highlight_am, action_type, sort_order, is_published, created_by, updated_by) '
-                . 'VALUES (:cat, :qen, :qam, :aen, :aam, :hen, :ham, :act, :ord, :pub, :cby, :uby)'
-            );
-            $ins->execute([
-                ':cat' => $cat,
-                ':qen' => mb_substr($qEn, 0, 500, 'UTF-8'),
-                ':qam' => mb_substr($qAm !== '' ? $qAm : $qEn, 0, 500, 'UTF-8'),
-                ':aen' => $aEn,
-                ':aam' => $aAm !== '' ? $aAm : $aEn,
-                ':hen' => mb_substr(trim((string) ($b['highlight']['en'] ?? '')), 0, 300, 'UTF-8'),
-                ':ham' => mb_substr(trim((string) ($b['highlight']['am'] ?? '')), 0, 300, 'UTF-8'),
-                ':act' => $actionType,
-                ':ord' => (int) ($b['sortOrder'] ?? 0),
-                ':pub' => ($b['status'] ?? 'published') === 'draft' ? 0 : 1,
-                ':cby' => $uid,
-                ':uby' => $uid,
-            ]);
-            $newId = (int) $pdo->lastInsertId();
-            logActivity($pdo, $uid, 'create', 'faqs', (string) $newId, 'Created FAQ item');
-            $rowStmt = $pdo->prepare('SELECT * FROM faqs WHERE id = :id LIMIT 1');
-            $rowStmt->execute([':id' => $newId]);
-            apiJson($mapFaq($rowStmt->fetch()), 201);
+            try {
+                $ins = $pdo->prepare(
+                    'INSERT INTO faqs (category, question_en, question_am, answer_en, answer_am, '
+                    . 'highlight_en, highlight_am, action_type, sort_order, is_published, created_by, updated_by) '
+                    . 'VALUES (:cat, :qen, :qam, :aen, :aam, :hen, :ham, :act, :ord, :pub, :cby, :uby)'
+                );
+                $ins->execute([
+                    ':cat' => $cat,
+                    ':qen' => mhfTruncate($qEn, 500),
+                    ':qam' => mhfTruncate($qAm !== '' ? $qAm : $qEn, 500),
+                    ':aen' => $aEn,
+                    ':aam' => $aAm !== '' ? $aAm : $aEn,
+                    ':hen' => mhfTruncate(trim((string) ($b['highlight']['en'] ?? '')), 300),
+                    ':ham' => mhfTruncate(trim((string) ($b['highlight']['am'] ?? '')), 300),
+                    ':act' => $actionType,
+                    ':ord' => (int) ($b['sortOrder'] ?? 0),
+                    ':pub' => ($b['status'] ?? 'published') === 'draft' ? 0 : 1,
+                    ':cby' => $uid,
+                    ':uby' => $uid,
+                ]);
+                $newId = (int) $pdo->lastInsertId();
+                logActivity($pdo, $uid, 'create', 'faqs', (string) $newId, 'Created FAQ item');
+                $rowStmt = $pdo->prepare('SELECT * FROM faqs WHERE id = :id LIMIT 1');
+                $rowStmt->execute([':id' => $newId]);
+                $created = $rowStmt->fetch();
+                if (!$created) {
+                    apiError(500, 'FAQ item was saved but could not be reloaded.');
+                }
+                apiJson($mapFaq($created), 201);
+            } catch (Throwable $e) {
+                error_log('Create FAQ error: ' . $e->getMessage());
+                apiError(500, 'Unable to save FAQ item.');
+            }
         }
 
         $id = parseNumericId((string) $idStr);
@@ -1917,11 +1946,11 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
                     apiError(400, 'English question cannot be empty.');
                 }
                 $sets[] = 'question_en = :qen';
-                $params[':qen'] = mb_substr($qEn, 0, 500, 'UTF-8');
+                $params[':qen'] = mhfTruncate($qEn, 500);
             }
             if (isset($b['question']['am'])) {
                 $sets[] = 'question_am = :qam';
-                $params[':qam'] = mb_substr(trim((string) $b['question']['am']), 0, 500, 'UTF-8');
+                $params[':qam'] = mhfTruncate(trim((string) $b['question']['am']), 500);
             }
             if (isset($b['answer']['en'])) {
                 $aEn = trim((string) $b['answer']['en']);
@@ -1937,11 +1966,11 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
             }
             if (isset($b['highlight']['en'])) {
                 $sets[] = 'highlight_en = :hen';
-                $params[':hen'] = mb_substr(trim((string) $b['highlight']['en']), 0, 300, 'UTF-8');
+                $params[':hen'] = mhfTruncate(trim((string) $b['highlight']['en']), 300);
             }
             if (isset($b['highlight']['am'])) {
                 $sets[] = 'highlight_am = :ham';
-                $params[':ham'] = mb_substr(trim((string) $b['highlight']['am']), 0, 300, 'UTF-8');
+                $params[':ham'] = mhfTruncate(trim((string) $b['highlight']['am']), 300);
             }
             if (isset($b['sortOrder'])) {
                 $sets[] = 'sort_order = :ord';
@@ -1952,33 +1981,48 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
                 $params[':pub'] = $b['status'] === 'draft' ? 0 : 1;
             }
 
-            $pdo->prepare('UPDATE faqs SET ' . implode(', ', $sets) . ' WHERE id = :id')->execute($params);
-            logActivity($pdo, $uid, 'update', 'faqs', (string) $id, 'Updated FAQ item');
-            $row = $pdo->prepare('SELECT * FROM faqs WHERE id = :id LIMIT 1');
-            $row->execute([':id' => $id]);
-            $found = $row->fetch();
-            if (!$found) {
-                apiError(404, 'FAQ item not found.');
+            try {
+                $pdo->prepare('UPDATE faqs SET ' . implode(', ', $sets) . ' WHERE id = :id')->execute($params);
+                logActivity($pdo, $uid, 'update', 'faqs', (string) $id, 'Updated FAQ item');
+                $row = $pdo->prepare('SELECT * FROM faqs WHERE id = :id LIMIT 1');
+                $row->execute([':id' => $id]);
+                $found = $row->fetch();
+                if (!$found) {
+                    apiError(404, 'FAQ item not found.');
+                }
+                apiJson($mapFaq($found));
+            } catch (Throwable $e) {
+                error_log('Update FAQ error: ' . $e->getMessage());
+                apiError(500, 'Unable to update FAQ item.');
             }
-            apiJson($mapFaq($found));
         }
 
         if ($method === 'DELETE' && $sub === null) {
-            $pdo->prepare('UPDATE faqs SET deleted_at = NOW(), updated_by = :uby WHERE id = :id')->execute([':uby' => $uid, ':id' => $id]);
-            logActivity($pdo, $uid, 'delete', 'faqs', (string) $id, 'Archived FAQ item');
-            apiJson(['ok' => true]);
+            try {
+                $pdo->prepare('UPDATE faqs SET deleted_at = NOW(), updated_by = :uby WHERE id = :id')->execute([':uby' => $uid, ':id' => $id]);
+                logActivity($pdo, $uid, 'delete', 'faqs', (string) $id, 'Archived FAQ item');
+                apiJson(['ok' => true]);
+            } catch (Throwable $e) {
+                error_log('Archive FAQ error: ' . $e->getMessage());
+                apiError(500, 'Unable to archive FAQ item.');
+            }
         }
 
         if ($method === 'POST' && $sub === 'restore') {
-            $pdo->prepare('UPDATE faqs SET deleted_at = NULL, updated_by = :uby WHERE id = :id')->execute([':uby' => $uid, ':id' => $id]);
-            logActivity($pdo, $uid, 'restore', 'faqs', (string) $id, 'Restored FAQ item');
-            $row = $pdo->prepare('SELECT * FROM faqs WHERE id = :id LIMIT 1');
-            $row->execute([':id' => $id]);
-            $found = $row->fetch();
-            if (!$found) {
-                apiError(404, 'FAQ item not found.');
+            try {
+                $pdo->prepare('UPDATE faqs SET deleted_at = NULL, updated_by = :uby WHERE id = :id')->execute([':uby' => $uid, ':id' => $id]);
+                logActivity($pdo, $uid, 'restore', 'faqs', (string) $id, 'Restored FAQ item');
+                $row = $pdo->prepare('SELECT * FROM faqs WHERE id = :id LIMIT 1');
+                $row->execute([':id' => $id]);
+                $found = $row->fetch();
+                if (!$found) {
+                    apiError(404, 'FAQ item not found.');
+                }
+                apiJson($mapFaq($found));
+            } catch (Throwable $e) {
+                error_log('Restore FAQ error: ' . $e->getMessage());
+                apiError(500, 'Unable to restore FAQ item.');
             }
-            apiJson($mapFaq($found));
         }
     }
 
@@ -1986,67 +2030,101 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
     // Estimator Config (Admin labor base rates + DB material formulas + multipliers)
     // -------------------------------------------------------------------------
     if ($root === 'estimator-config') {
-        $pdo->exec(
-            'CREATE TABLE IF NOT EXISTS `estimator_trades` ('
-            . '  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,'
-            . '  `trade_key` VARCHAR(100) NOT NULL,'
-            . '  `label_en` VARCHAR(160) NOT NULL,'
-            . '  `label_am` VARCHAR(160) NOT NULL,'
-            . '  `labor_min_per_day` DECIMAL(12,2) NOT NULL DEFAULT 600.00,'
-            . '  `labor_max_per_day` DECIMAL(12,2) NOT NULL DEFAULT 1000.00,'
-            . '  `base_days` INT NOT NULL DEFAULT 10,'
-            . '  `crew_size` INT NOT NULL DEFAULT 3,'
-            . '  `labor_min_per_sqm` DECIMAL(12,2) NOT NULL DEFAULT 500.00,'
-            . '  `labor_max_per_sqm` DECIMAL(12,2) NOT NULL DEFAULT 800.00,'
-            . "  `labor_billing_mode` VARCHAR(20) NOT NULL DEFAULT 'per_day',"
-            . '  `sort_order` INT NOT NULL DEFAULT 1,'
-            . '  `is_active` TINYINT(1) NOT NULL DEFAULT 1,'
-            . '  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,'
-            . '  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,'
-            . '  `deleted_at` TIMESTAMP NULL DEFAULT NULL,'
-            . '  `created_by` BIGINT UNSIGNED NULL DEFAULT NULL,'
-            . '  `updated_by` BIGINT UNSIGNED NULL DEFAULT NULL,'
-            . '  PRIMARY KEY (`id`),'
-            . '  UNIQUE KEY `uk_estimator_trade_key` (`trade_key`),'
-            . '  KEY `idx_estimator_trades_active` (`deleted_at`, `is_active`, `sort_order`)'
-            . ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
-        );
-
-        // Auto-upgrade any existing estimator_trades table missing new columns
-        $cols = $pdo->query('SHOW COLUMNS FROM estimator_trades')->fetchAll(PDO::FETCH_COLUMN);
-        if (is_array($cols)) {
-            if (!in_array('labor_min_per_day', $cols, true)) {
-                $pdo->exec('ALTER TABLE estimator_trades ADD COLUMN labor_min_per_day DECIMAL(12,2) NOT NULL DEFAULT 600.00 AFTER label_am');
-                $pdo->exec('ALTER TABLE estimator_trades ADD COLUMN labor_max_per_day DECIMAL(12,2) NOT NULL DEFAULT 1000.00 AFTER labor_min_per_day');
-                $pdo->exec('ALTER TABLE estimator_trades ADD COLUMN base_days INT NOT NULL DEFAULT 10 AFTER labor_max_per_day');
-                $pdo->exec('ALTER TABLE estimator_trades ADD COLUMN crew_size INT NOT NULL DEFAULT 3 AFTER base_days');
-            }
-            if (!in_array('labor_min_per_sqm', $cols, true)) {
-                $pdo->exec('ALTER TABLE estimator_trades ADD COLUMN labor_min_per_sqm DECIMAL(12,2) NOT NULL DEFAULT 500.00 AFTER crew_size');
-                $pdo->exec('ALTER TABLE estimator_trades ADD COLUMN labor_max_per_sqm DECIMAL(12,2) NOT NULL DEFAULT 800.00 AFTER labor_min_per_sqm');
-            }
-            if (!in_array('labor_billing_mode', $cols, true)) {
-                $pdo->exec("ALTER TABLE estimator_trades ADD COLUMN labor_billing_mode VARCHAR(20) NOT NULL DEFAULT 'per_day' AFTER labor_max_per_sqm");
+        $estimatorTradesReady = false;
+        try {
+            $pdo->query('SELECT 1 FROM `estimator_trades` LIMIT 1');
+            $estimatorTradesReady = true;
+        } catch (Throwable) {
+            try {
+                $pdo->exec(
+                    'CREATE TABLE IF NOT EXISTS `estimator_trades` ('
+                    . '  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,'
+                    . '  `trade_key` VARCHAR(100) NOT NULL,'
+                    . '  `label_en` VARCHAR(160) NOT NULL,'
+                    . '  `label_am` VARCHAR(160) NOT NULL,'
+                    . '  `labor_min_per_day` DECIMAL(12,2) NOT NULL DEFAULT 600.00,'
+                    . '  `labor_max_per_day` DECIMAL(12,2) NOT NULL DEFAULT 1000.00,'
+                    . '  `base_days` INT NOT NULL DEFAULT 10,'
+                    . '  `crew_size` INT NOT NULL DEFAULT 3,'
+                    . '  `labor_min_per_sqm` DECIMAL(12,2) NOT NULL DEFAULT 500.00,'
+                    . '  `labor_max_per_sqm` DECIMAL(12,2) NOT NULL DEFAULT 800.00,'
+                    . "  `labor_billing_mode` VARCHAR(20) NOT NULL DEFAULT 'per_day',"
+                    . '  `sort_order` INT NOT NULL DEFAULT 1,'
+                    . '  `is_active` TINYINT(1) NOT NULL DEFAULT 1,'
+                    . '  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,'
+                    . '  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,'
+                    . '  `deleted_at` TIMESTAMP NULL DEFAULT NULL,'
+                    . '  `created_by` BIGINT UNSIGNED NULL DEFAULT NULL,'
+                    . '  `updated_by` BIGINT UNSIGNED NULL DEFAULT NULL,'
+                    . '  PRIMARY KEY (`id`),'
+                    . '  UNIQUE KEY `uk_estimator_trade_key` (`trade_key`),'
+                    . '  KEY `idx_estimator_trades_active` (`deleted_at`, `is_active`, `sort_order`)'
+                    . ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+                );
+                $estimatorTradesReady = true;
+            } catch (Throwable $ddlErr) {
+                error_log('Estimator trades table check/create failed: ' . $ddlErr->getMessage());
             }
         }
 
-        $pdo->exec(
-            'CREATE TABLE IF NOT EXISTS `estimator_trade_materials` ('
-            . '  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,'
-            . '  `estimator_trade_id` BIGINT UNSIGNED NOT NULL,'
-            . '  `material_id` BIGINT UNSIGNED NULL DEFAULT NULL,'
-            . "  `category_fallback` VARCHAR(40) NOT NULL DEFAULT 'cement',"
-            . '  `units_per_sqm` DECIMAL(10,4) NOT NULL DEFAULT 1.0000,'
-            . '  `sort_order` INT NOT NULL DEFAULT 1,'
-            . '  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,'
-            . '  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,'
-            . '  PRIMARY KEY (`id`),'
-            . '  KEY `idx_etm_trade` (`estimator_trade_id`, `sort_order`),'
-            . '  KEY `idx_etm_material` (`material_id`),'
-            . '  CONSTRAINT `fk_etm_trade` FOREIGN KEY (`estimator_trade_id`) REFERENCES `estimator_trades` (`id`) ON DELETE CASCADE,'
-            . '  CONSTRAINT `fk_etm_material` FOREIGN KEY (`material_id`) REFERENCES `materials` (`id`) ON DELETE SET NULL'
-            . ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
-        );
+        if (!$estimatorTradesReady) {
+            apiError(500, 'Estimator database tables are missing or inaccessible. Please run database/015_estimator_rates.sql.');
+        }
+
+        // Auto-upgrade any existing estimator_trades table missing new columns (only if permitted)
+        try {
+            $cols = $pdo->query('SHOW COLUMNS FROM estimator_trades')->fetchAll(PDO::FETCH_COLUMN);
+            if (is_array($cols)) {
+                if (!in_array('labor_min_per_day', $cols, true)) {
+                    $pdo->exec('ALTER TABLE estimator_trades ADD COLUMN labor_min_per_day DECIMAL(12,2) NOT NULL DEFAULT 600.00 AFTER label_am');
+                    $pdo->exec('ALTER TABLE estimator_trades ADD COLUMN labor_max_per_day DECIMAL(12,2) NOT NULL DEFAULT 1000.00 AFTER labor_min_per_day');
+                    $pdo->exec('ALTER TABLE estimator_trades ADD COLUMN base_days INT NOT NULL DEFAULT 10 AFTER labor_max_per_day');
+                    $pdo->exec('ALTER TABLE estimator_trades ADD COLUMN crew_size INT NOT NULL DEFAULT 3 AFTER base_days');
+                }
+                if (!in_array('labor_min_per_sqm', $cols, true)) {
+                    $pdo->exec('ALTER TABLE estimator_trades ADD COLUMN labor_min_per_sqm DECIMAL(12,2) NOT NULL DEFAULT 500.00 AFTER crew_size');
+                    $pdo->exec('ALTER TABLE estimator_trades ADD COLUMN labor_max_per_sqm DECIMAL(12,2) NOT NULL DEFAULT 800.00 AFTER labor_min_per_sqm');
+                }
+                if (!in_array('labor_billing_mode', $cols, true)) {
+                    $pdo->exec("ALTER TABLE estimator_trades ADD COLUMN labor_billing_mode VARCHAR(20) NOT NULL DEFAULT 'per_day' AFTER labor_max_per_sqm");
+                }
+            }
+        } catch (Throwable $colErr) {
+            error_log('Estimator column check/upgrade skipped: ' . $colErr->getMessage());
+        }
+
+        $estimatorMaterialsReady = false;
+        try {
+            $pdo->query('SELECT 1 FROM `estimator_trade_materials` LIMIT 1');
+            $estimatorMaterialsReady = true;
+        } catch (Throwable) {
+            try {
+                $pdo->exec(
+                    'CREATE TABLE IF NOT EXISTS `estimator_trade_materials` ('
+                    . '  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,'
+                    . '  `estimator_trade_id` BIGINT UNSIGNED NOT NULL,'
+                    . '  `material_id` BIGINT UNSIGNED NULL DEFAULT NULL,'
+                    . "  `category_fallback` VARCHAR(40) NOT NULL DEFAULT 'cement',"
+                    . '  `units_per_sqm` DECIMAL(10,4) NOT NULL DEFAULT 1.0000,'
+                    . '  `sort_order` INT NOT NULL DEFAULT 1,'
+                    . '  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,'
+                    . '  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,'
+                    . '  PRIMARY KEY (`id`),'
+                    . '  KEY `idx_etm_trade` (`estimator_trade_id`, `sort_order`),'
+                    . '  KEY `idx_etm_material` (`material_id`),'
+                    . '  CONSTRAINT `fk_etm_trade` FOREIGN KEY (`estimator_trade_id`) REFERENCES `estimator_trades` (`id`) ON DELETE CASCADE,'
+                    . '  CONSTRAINT `fk_etm_material` FOREIGN KEY (`material_id`) REFERENCES `materials` (`id`) ON DELETE SET NULL'
+                    . ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+                );
+                $estimatorMaterialsReady = true;
+            } catch (Throwable $ddlErr) {
+                error_log('Estimator trade materials table check/create failed: ' . $ddlErr->getMessage());
+            }
+        }
+
+        if (!$estimatorMaterialsReady) {
+            apiError(500, 'Estimator trade materials table is missing or inaccessible. Please run database/015_estimator_rates.sql.');
+        }
 
         $seedEstimatorIfEmpty = static function () use ($pdo): void {
             $count = (int) $pdo->query('SELECT COUNT(*) FROM estimator_trades WHERE deleted_at IS NULL')->fetchColumn();
@@ -2190,10 +2268,14 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
             ];
         };
 
-        $seedEstimatorIfEmpty();
-
         if ($method === 'GET' && $idStr === null) {
-            apiJson($readFullEstimatorConfig());
+            try {
+                $seedEstimatorIfEmpty();
+                apiJson($readFullEstimatorConfig());
+            } catch (Throwable $e) {
+                error_log('Estimator config read/seed error: ' . $e->getMessage());
+                apiError(500, 'Unable to load estimator configuration.');
+            }
         }
 
         if ($method === 'PUT' && $idStr === null) {
@@ -2248,9 +2330,9 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
                     $isActive = array_key_exists('active', $t) ? (!empty($t['active']) ? 1 : 0) : 1;
 
                     $upsertTrade->execute([
-                        ':tk'     => mb_substr($tradeKey, 0, 100, 'UTF-8'),
-                        ':len'    => mb_substr($labelEn, 0, 160, 'UTF-8'),
-                        ':lam'    => mb_substr($labelAm !== '' ? $labelAm : $labelEn, 0, 160, 'UTF-8'),
+                        ':tk'     => mhfTruncate($tradeKey, 100),
+                        ':len'    => mhfTruncate($labelEn, 160),
+                        ':lam'    => mhfTruncate($labelAm !== '' ? $labelAm : $labelEn, 160),
                         ':lmin_d' => $lMinD,
                         ':lmax_d' => $lMaxD,
                         ':bd'     => $baseDays,
@@ -2264,7 +2346,7 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
                         ':uby'    => $uid,
                     ]);
 
-                    $findTradeId->execute([':tk' => mb_substr($tradeKey, 0, 100, 'UTF-8')]);
+                    $findTradeId->execute([':tk' => mhfTruncate($tradeKey, 100)]);
                     $tid = (int) $findTradeId->fetchColumn();
                     $delRecipes->execute([':tid' => $tid]);
 

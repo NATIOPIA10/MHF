@@ -70,10 +70,12 @@ export default function AdminFaqsPage() {
     setLoading(true);
     try {
       setFaqs(await adminApi.faqs.list(user, showDeleted));
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to load FAQ items.', 'error');
     } finally {
       setLoading(false);
     }
-  }, [showDeleted, user]);
+  }, [showDeleted, showToast, user]);
 
   useEffect(() => {
     void load();
@@ -160,6 +162,8 @@ export default function AdminFaqsPage() {
       showToast('FAQ archived.');
       await load();
       await refreshPublicData();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to archive FAQ.', 'error');
     } finally {
       setDeleting(false);
     }
@@ -167,10 +171,14 @@ export default function AdminFaqsPage() {
 
   const handleRestore = async (row: AdminFaq) => {
     if (!user) return;
-    await adminApi.faqs.restore(user, row.id);
-    showToast('FAQ restored.');
-    await load();
-    await refreshPublicData();
+    try {
+      await adminApi.faqs.restore(user, row.id);
+      showToast('FAQ restored.');
+      await load();
+      await refreshPublicData();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to restore FAQ.', 'error');
+    }
   };
 
   const columns: DataTableColumn<AdminFaq>[] = [

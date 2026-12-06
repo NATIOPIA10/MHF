@@ -11,20 +11,102 @@ if (!defined('MHF_API_ENTRY')) {
     exit('Forbidden');
 }
 
+// Never emit HTML error fragments from JSON API endpoints.
+@ini_set('display_errors', '0');
+@ini_set('display_startup_errors', '0');
+@ini_set('html_errors', '0');
+@ini_set('log_errors', '1');
+
+if (ob_get_level() === 0) {
+    ob_start();
+}
+
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 
-function apiError(int $status, string $message): never
+function mhfTruncate(string $value, int $max): string
 {
-    http_response_code($status);
+    if ($max <= 0) {
+        return '';
+    }
+    if (function_exists('mb_substr')) {
+        return mb_substr($value, 0, $max, 'UTF-8');
+    }
+    return substr($value, 0, $max);
+}
+
+function mhfEmitJsonErrorAndExit(int $status, string $message): never
+{
+    while (ob_get_level() > 0) {
+        @ob_end_clean();
+    }
+    if (!headers_sent()) {
+        http_response_code($status);
+        header('Content-Type: application/json; charset=utf-8');
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    }
     echo json_encode(['error' => $message], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
 
+set_error_handler(static function (int $severity, string $message, string $file, int $line): bool {
+    if (!(error_reporting() & $severity)) {
+        return false;
+    }
+    error_log(sprintf('MHF API PHP error [%d]: %s in %s:%d', $severity, $message, $file, $line));
+    if (in_array($severity, [E_USER_ERROR, E_RECOVERABLE_ERROR], true)) {
+        throw new ErrorException($message, 0, $severity, $file, $line);
+    }
+    return true;
+});
+
+set_exception_handler(static function (Throwable $e): void {
+    error_log(sprintf(
+        'MHF API uncaught %s: %s in %s:%d',
+        $e::class,
+        $e->getMessage(),
+        $e->getFile(),
+        $e->getLine()
+    ));
+    mhfEmitJsonErrorAndExit(500, 'Server error while processing your request.');
+});
+
+register_shutdown_function(static function (): void {
+    $err = error_get_last();
+    if ($err === null) {
+        return;
+    }
+    $fatalTypes = [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR];
+    if (in_array($err['type'], $fatalTypes, true)) {
+        error_log(sprintf(
+            'MHF API fatal error [%d]: %s in %s:%d',
+            $err['type'],
+            $err['message'],
+            $err['file'],
+            $err['line']
+        ));
+        mhfEmitJsonErrorAndExit(500, 'Server encountered an unexpected error.');
+    }
+});
+
+function apiError(int $status, string $message): never
+{
+    mhfEmitJsonErrorAndExit($status, $message);
+}
+
 function apiJson(mixed $data, int $status = 200): never
 {
-    http_response_code($status);
+    while (ob_get_level() > 0) {
+        @ob_end_clean();
+    }
+    if (!headers_sent()) {
+        http_response_code($status);
+        header('Content-Type: application/json; charset=utf-8');
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    }
     echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
@@ -442,7 +524,7 @@ function logActivity(
         ':action'    => $action,
         ':module'    => substr($module, 0, 60),
         ':record_id' => $recordId !== null ? substr($recordId, 0, 64) : null,
-        ':summary'   => mb_substr($summary, 0, 500, 'UTF-8'),
+        ':summary'   => mhfTruncate($summary, 500),
         ':ip'        => getClientIp(),
     ]);
 }

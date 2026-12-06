@@ -44,7 +44,18 @@ function buildApiUrl(route: string, query?: Record<string, string | number | boo
   return `${API_BASE}/index.php?${params.toString()}`;
 }
 
-function parseSafeApiJson(text: string): unknown {
+function extractHtmlErrorSnippet(html: string): string {
+  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const raw = titleMatch ? titleMatch[1] : html;
+  const plain = raw
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!plain) return '';
+  return plain.length > 140 ? `${plain.slice(0, 140)}...` : plain;
+}
+
+function parseSafeApiJson(text: string, status?: number): unknown {
   const trimmed = text.trim();
   if (!trimmed) return {};
   if (trimmed.startsWith('<?php')) {
@@ -53,12 +64,22 @@ function parseSafeApiJson(text: string): unknown {
     );
   }
   if (trimmed.startsWith('<')) {
-    throw new Error('Server returned HTML instead of API JSON.');
+    const snippet = extractHtmlErrorSnippet(trimmed);
+    const statusLabel = status ? ` (HTTP ${status})` : '';
+    throw new Error(
+      snippet
+        ? `Server returned HTML instead of API JSON${statusLabel}: ${snippet}`
+        : `Server returned HTML instead of API JSON${statusLabel}.`,
+    );
   }
   try {
     return JSON.parse(trimmed) as unknown;
   } catch {
-    throw new Error('Invalid JSON response returned by PHP API.');
+    throw new Error(
+      status
+        ? `Invalid JSON response returned by PHP API (HTTP ${status}).`
+        : 'Invalid JSON response returned by PHP API.',
+    );
   }
 }
 
@@ -70,7 +91,7 @@ async function ensureCsrfToken(): Promise<void> {
       credentials: 'include',
     });
     if (res.ok) {
-      const data = parseSafeApiJson(await res.text()) as {csrfToken?: string};
+      const data = parseSafeApiJson(await res.text(), res.status) as {csrfToken?: string};
       if (data.csrfToken) {
         inMemoryCsrfToken = data.csrfToken;
       }
@@ -109,7 +130,7 @@ async function apiRequest<T>(
   });
 
   const text = await response.text();
-  const parsed = parseSafeApiJson(text);
+  const parsed = parseSafeApiJson(text, response.status);
 
   if (!response.ok) {
     const errPayload = parsed as {error?: string};
