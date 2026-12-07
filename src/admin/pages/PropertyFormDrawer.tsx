@@ -352,7 +352,7 @@ export function PropertyFormDrawer({
 
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <div>
-            <label htmlFor="prop-bed" className="mb-1 block text-[11px] font-semibold">
+            <label htmlFor="prop-bed" className="mb-1 block text-xs font-semibold">
               Beds
             </label>
             <input
@@ -366,7 +366,7 @@ export function PropertyFormDrawer({
             />
           </div>
           <div>
-            <label htmlFor="prop-bath" className="mb-1 block text-[11px] font-semibold">
+            <label htmlFor="prop-bath" className="mb-1 block text-xs font-semibold">
               Baths
             </label>
             <input
@@ -380,7 +380,7 @@ export function PropertyFormDrawer({
             />
           </div>
           <div>
-            <label htmlFor="prop-sqm" className="mb-1 block text-[11px] font-semibold">
+            <label htmlFor="prop-sqm" className="mb-1 block text-xs font-semibold">
               Built m²
             </label>
             <input
@@ -393,7 +393,7 @@ export function PropertyFormDrawer({
             />
           </div>
           <div>
-            <label htmlFor="prop-plot" className="mb-1 block text-[11px] font-semibold">
+            <label htmlFor="prop-plot" className="mb-1 block text-xs font-semibold">
               Plot m²
             </label>
             <input
@@ -406,7 +406,7 @@ export function PropertyFormDrawer({
             />
           </div>
           <div>
-            <label htmlFor="prop-floors" className="mb-1 block text-[11px] font-semibold">
+            <label htmlFor="prop-floors" className="mb-1 block text-xs font-semibold">
               Floors
             </label>
             <input
@@ -420,7 +420,7 @@ export function PropertyFormDrawer({
             />
           </div>
           <div>
-            <label htmlFor="prop-parking" className="mb-1 block text-[11px] font-semibold">
+            <label htmlFor="prop-parking" className="mb-1 block text-xs font-semibold">
               Parking Spaces
             </label>
             <input
@@ -433,7 +433,7 @@ export function PropertyFormDrawer({
             />
           </div>
           <div className="col-span-2">
-            <label htmlFor="prop-year" className="mb-1 block text-[11px] font-semibold">
+            <label htmlFor="prop-year" className="mb-1 block text-xs font-semibold">
               Year Built {form.type === 'land' ? '(Optional for land)' : ''}
             </label>
             <input

@@ -142,9 +142,9 @@ export function DataTable<T extends {id: string}>({
         <div className="overflow-x-auto">
           <table className="min-w-full border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-stone-200 bg-stone-50/80 text-xs font-semibold tracking-wide text-stone-600 uppercase dark:border-stone-800 dark:bg-stone-900/70 dark:text-stone-400">
+              <tr className="border-b border-stone-200 bg-stone-50/80 text-xs font-semibold tracking-wider text-stone-600 uppercase dark:border-stone-800 dark:bg-stone-900/70 dark:text-stone-400">
                 {selectable && (
-                  <th className="w-10 px-3 py-3">
+                  <th className="w-10 px-3.5 py-3.5">
                     <input
                       type="checkbox"
                       aria-label="Select all rows on page"
@@ -155,7 +155,7 @@ export function DataTable<T extends {id: string}>({
                   </th>
                 )}
                 {columns.map((col) => (
-                  <th key={col.key} className={`px-4 py-3 whitespace-nowrap ${col.className ?? ''}`}>
+                  <th key={col.key} className={`px-4 py-3.5 whitespace-nowrap ${col.className ?? ''}`}>
                     {col.sortValue ? (
                       <button
                         type="button"
@@ -236,7 +236,7 @@ export function DataTable<T extends {id: string}>({
                     {columns.map((col) => (
                       <td
                         key={col.key}
-                        className={`px-4 py-3 align-middle text-stone-800 dark:text-stone-200 ${col.className ?? ''}`}
+                        className={`px-4 py-3.5 align-middle text-stone-800 dark:text-stone-200 ${col.className ?? ''}`}
                       >
                         {col.render(row)}
                       </td>
@@ -248,7 +248,7 @@ export function DataTable<T extends {id: string}>({
           </table>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-200 bg-stone-50/50 px-4 py-2.5 text-xs text-stone-600 dark:border-stone-800 dark:bg-stone-900/40 dark:text-stone-400">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-200 bg-stone-50/50 px-4 py-3 text-xs text-stone-600 dark:border-stone-800 dark:bg-stone-900/40 dark:text-stone-400">
           <span>
             Showing {sorted.length === 0 ? 0 : (safePage - 1) * pageSize + 1}–
             {Math.min(safePage * pageSize, sorted.length)} of {sorted.length}

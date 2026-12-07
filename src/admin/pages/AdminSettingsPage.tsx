@@ -831,7 +831,7 @@ export default function AdminSettingsPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     <StatusBadge label={entry.status} variant="green" />
-                    <span className="text-[11px] text-stone-400 tabular-nums">
+                    <span className="text-xs text-stone-400 tabular-nums">
                       {new Date(entry.sentAt).toLocaleString()}
                     </span>
                   </div>
@@ -859,7 +859,7 @@ export default function AdminSettingsPage() {
           <div>
             <div className="flex items-center gap-2">
               <Database className="h-4 w-4 text-[#CA8A04] dark:text-[#FACC15]" />
-              <h2 className="font-display text-base font-bold">Data Backup, Restore &amp; Reset</h2>
+              <h2 className="font-display text-lg font-semibold tracking-tight">Data Backup, Restore &amp; Reset</h2>
             </div>
             <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
               {isPhpBackend
@@ -867,7 +867,7 @@ export default function AdminSettingsPage() {
                 : 'Export a local preview snapshot (.json), restore from a saved backup, or reset all browser preview records while keeping admin logins.'}
             </p>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-md border border-stone-200 bg-stone-50 px-2.5 py-1 text-[11px] font-semibold text-stone-600 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300">
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-stone-200 bg-stone-50 px-2.5 py-1 text-xs font-semibold text-stone-600 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300">
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
             <span>Passwords &amp; sessions excluded</span>
           </span>
@@ -884,7 +884,7 @@ export default function AdminSettingsPage() {
                 Exports inquiries, projects, materials, supplier prices, linked companies, properties, promotions, social posts, FAQs, estimator rates, settings, and logs.
               </p>
               {lastBackupSummary && (
-                <p className="rounded-md bg-emerald-50 px-2.5 py-1.5 text-[11px] font-medium text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                <p className="rounded-md bg-emerald-50 px-2.5 py-1.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
                   Exported {lastBackupSummary.totalRecords} records to{' '}
                   <span className="font-semibold">{lastBackupSummary.fileName}</span>.
                 </p>
@@ -908,7 +908,7 @@ export default function AdminSettingsPage() {
                 2. Restore From Backup
               </h3>
               <p className="text-xs leading-relaxed text-stone-500 dark:text-stone-400">
-                Upload a previously exported <code className="font-mono text-[11px]">.json</code> backup file. Restores atomically inside a transaction while keeping active admin accounts intact.
+                Upload a previously exported <code className="font-mono text-xs">.json</code> backup file. Restores atomically inside a transaction while keeping active admin accounts intact.
               </p>
             </div>
             <div>
@@ -1058,7 +1058,7 @@ export default function AdminSettingsPage() {
                 type="button"
                 disabled={exportingBackup}
                 onClick={() => void handleExportBackup()}
-                className="inline-flex items-center gap-1.5 rounded-md border border-red-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-800 hover:bg-red-50 dark:border-red-800 dark:bg-stone-900 dark:text-red-300"
+                className="inline-flex items-center gap-1.5 rounded-md border border-red-300 bg-white px-2.5 py-1 text-xs font-semibold text-red-800 hover:bg-red-50 dark:border-red-800 dark:bg-stone-900 dark:text-red-300"
               >
                 <Download className="h-3 w-3" />
                 <span>{exportingBackup ? 'Downloading...' : 'Download Backup First'}</span>
@@ -1083,7 +1083,7 @@ export default function AdminSettingsPage() {
                 <p className="text-xs font-bold text-stone-900 dark:text-stone-100">
                   Clean Empty Reset
                 </p>
-                <p className="mt-0.5 text-[11px] text-stone-500 dark:text-stone-400">
+                <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
                   Clears all inquiries, properties, projects, materials, prices, suppliers, linked partners, promotions, social posts, FAQs, and resets site settings to blank defaults. Keeps admin logins &amp; standard material categories.
                 </p>
               </div>
@@ -1102,7 +1102,7 @@ export default function AdminSettingsPage() {
                 <p className="text-xs font-bold text-stone-900 dark:text-stone-100">
                   {isPhpBackend ? 'Reset to MHF Company Baseline' : 'Restore Initial Demo Seed'}
                 </p>
-                <p className="mt-0.5 text-[11px] text-stone-500 dark:text-stone-400">
+                <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
                   {isPhpBackend
                     ? 'Clears inquiries, properties, projects, materials, prices, promotions, and logs, while restoring official MHF company profile, 6 finishing services, and 5 linked real estate partners.'
                     : 'Restores the complete initial preview dataset (projects, materials, suppliers, linked companies, properties, FAQs, estimator rates, and sample inquiries).'}

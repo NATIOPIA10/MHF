@@ -26,7 +26,7 @@ const AdminNotFoundPage = lazy(() => import('./pages/AdminNotFoundPage'));
 
 function AdminLoadingFallback() {
   return (
-    <div className="flex min-h-[50vh] items-center justify-center bg-[#FAF9F6] text-xs font-semibold text-stone-500 dark:bg-[#0B0B0A] dark:text-stone-400">
+    <div className="admin-portal flex min-h-[50vh] items-center justify-center bg-[#FAF9F6] text-sm font-medium text-stone-500 dark:bg-[#0B0B0A] dark:text-stone-400">
       Loading admin module...
     </div>
   );

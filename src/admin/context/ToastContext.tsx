@@ -39,7 +39,7 @@ export function ToastProvider({children}: {children: ReactNode}) {
       <div
         aria-live="polite"
         aria-label="Notifications"
-        className="pointer-events-none fixed right-4 bottom-4 z-[90] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2"
+        className="admin-portal pointer-events-none fixed right-4 bottom-4 z-[90] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2"
       >
         {toasts.map((toast) => {
           const Icon =
@@ -59,7 +59,7 @@ export function ToastProvider({children}: {children: ReactNode}) {
             <div
               key={toast.id}
               role="status"
-              className={`pointer-events-auto flex items-start gap-2.5 rounded-xl border px-3.5 py-3 text-xs font-medium shadow-lg backdrop-blur-md ${toneClasses}`}
+              className={`pointer-events-auto flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg backdrop-blur-md ${toneClasses}`}
             >
               <Icon className="mt-0.5 h-4 w-4 shrink-0" />
               <p className="flex-1 leading-relaxed">{toast.message}</p>

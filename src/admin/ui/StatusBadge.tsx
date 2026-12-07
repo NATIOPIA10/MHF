@@ -30,7 +30,7 @@ interface StatusBadgeProps {
 export function StatusBadge({label, variant = 'neutral', className = ''}: StatusBadgeProps) {
   return (
     <span
-      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold tracking-tight whitespace-nowrap ${VARIANT_CLASSES[variant]} ${className}`}
+      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium tracking-tight whitespace-nowrap ${VARIANT_CLASSES[variant]} ${className}`}
     >
       {label}
     </span>

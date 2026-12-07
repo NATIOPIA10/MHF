@@ -73,7 +73,7 @@ export default function AdminPropertiesPage() {
             {r.images[0] ? (
               <img src={r.images[0]} alt={r.title.en} className="h-10 w-14 rounded-md object-cover" />
             ) : (
-              <div className="flex h-10 w-14 items-center justify-center rounded-md bg-stone-200 text-[10px] font-bold dark:bg-stone-800">
+              <div className="flex h-10 w-14 items-center justify-center rounded-md bg-stone-200 text-xs font-semibold dark:bg-stone-800">
                 No img
               </div>
             )}

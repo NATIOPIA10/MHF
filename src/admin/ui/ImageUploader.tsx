@@ -184,8 +184,8 @@ export function ImageUploader({
   return (
     <div className="space-y-2.5">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-stone-800 dark:text-stone-200">{label}</span>
-        <span className="text-[11px] text-stone-500 dark:text-stone-400">
+        <span className="text-sm font-semibold text-stone-800 dark:text-stone-200">{label}</span>
+        <span className="text-xs text-stone-500 tabular-nums dark:text-stone-400">
           {images.length} / {maxImages}
         </span>
       </div>
@@ -209,7 +209,7 @@ export function ImageUploader({
             ? 'Validating & resizing image...'
             : 'Drag & drop JPG, PNG, or WebP files here (max 10 MB)'}
         </p>
-        <p className="mt-0.5 text-[11px] text-stone-500 dark:text-stone-400">
+        <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
           Auto-resized to max 1600px longest side and re-encoded to WebP/JPEG 80%
         </p>
         <button
@@ -233,7 +233,7 @@ export function ImageUploader({
       </div>
 
       {helperText && (
-        <p className="text-[11px] text-stone-500 dark:text-stone-400">{helperText}</p>
+        <p className="text-xs text-stone-500 dark:text-stone-400">{helperText}</p>
       )}
 
       {error && (
@@ -243,7 +243,7 @@ export function ImageUploader({
       )}
 
       {lastStats.length > 0 && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-[11px] text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-200">
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-200">
           {lastStats.map((stat) => (
             <div key={stat.fileName}>
               {stat.fileName}: {formatBytes(stat.originalBytes)} → {formatBytes(stat.outputBytes)}
@@ -271,7 +271,7 @@ export function ImageUploader({
                   className="h-24 w-full object-cover"
                 />
                 {isCover && maxImages > 1 && (
-                  <span className="absolute top-1.5 left-1.5 rounded bg-[#CA8A04] px-1.5 py-0.5 text-[10px] font-bold text-white dark:bg-[#FACC15] dark:text-stone-950">
+                  <span className="absolute top-1.5 left-1.5 rounded bg-[#CA8A04] px-1.5 py-0.5 text-xs font-semibold text-white dark:bg-[#FACC15] dark:text-stone-950">
                     Cover
                   </span>
                 )}

@@ -199,7 +199,7 @@ export default function AdminAdsPage() {
               className="h-10 w-14 shrink-0 rounded-md object-cover"
             />
           ) : (
-            <div className="flex h-10 w-14 shrink-0 items-center justify-center rounded-md bg-stone-200 text-[10px] font-bold text-stone-600 dark:bg-stone-800 dark:text-stone-300">
+            <div className="flex h-10 w-14 shrink-0 items-center justify-center rounded-md bg-stone-200 text-xs font-semibold text-stone-600 dark:bg-stone-800 dark:text-stone-300">
               No img
             </div>
           )}
@@ -413,7 +413,7 @@ export default function AdminAdsPage() {
                     key={preset.url}
                     type="button"
                     onClick={() => setForm({...form, linkUrl: preset.url})}
-                    className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold transition ${
+                    className={`rounded border px-2 py-0.5 text-xs font-medium transition ${
                       form.linkUrl.trim() === preset.url
                         ? 'border-[#CA8A04] bg-amber-50 text-[#92400E] dark:border-[#FACC15] dark:bg-yellow-500/15 dark:text-[#FACC15]'
                         : 'border-stone-300 text-stone-600 hover:border-stone-400 dark:border-stone-700 dark:text-stone-400'
@@ -480,12 +480,12 @@ export default function AdminAdsPage() {
             )}
             <div className="p-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-bold tracking-wider text-[#92400E] uppercase dark:text-[#FACC15]">
+                <span className="text-xs font-semibold tracking-wider text-[#92400E] uppercase dark:text-[#FACC15]">
                   Banner Preview · {form.placement.replace(/_/g, ' ')}
                 </span>
                 <StatusBadge label={previewState} variant={mapStatusVariant(previewState)} />
               </div>
-              <p className="mt-2 font-display text-base font-bold text-stone-900 dark:text-white">
+              <p className="mt-2 font-display text-base font-semibold text-stone-900 dark:text-white">
                 {form.title.en || 'Promo Headline'}
               </p>
               <p className="mt-1 text-xs text-stone-600 dark:text-stone-300">

@@ -144,7 +144,7 @@ export default function AdminInquiriesPage() {
         <div className="max-w-xs">
           <p className="truncate text-xs text-stone-700 dark:text-stone-300">{r.message}</p>
           {(r.materialName || r.propertyTitle) && (
-            <p className="mt-0.5 truncate text-[11px] font-medium text-[#CA8A04] dark:text-[#FACC15]">
+            <p className="mt-0.5 truncate text-xs font-medium text-[#CA8A04] dark:text-[#FACC15]">
               {r.materialName ?? r.propertyTitle}
             </p>
           )}

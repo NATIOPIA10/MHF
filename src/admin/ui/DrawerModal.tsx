@@ -127,11 +127,11 @@ export function Modal({
       >
         <div className="flex items-start justify-between gap-4 border-b border-stone-200 px-5 py-4 dark:border-stone-800">
           <div>
-            <h2 id={titleId} className="font-display text-lg font-bold text-stone-900 dark:text-white">
+            <h2 id={titleId} className="font-display text-xl font-semibold tracking-tight text-stone-900 dark:text-white">
               {title}
             </h2>
             {subtitle && (
-              <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">{subtitle}</p>
+              <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">{subtitle}</p>
             )}
           </div>
           <button
@@ -188,11 +188,11 @@ export function Drawer({
       >
         <div className="flex items-start justify-between gap-4 border-b border-stone-200 px-5 py-4 dark:border-stone-800">
           <div>
-            <h2 id={titleId} className="font-display text-lg font-bold text-stone-900 dark:text-white">
+            <h2 id={titleId} className="font-display text-xl font-semibold tracking-tight text-stone-900 dark:text-white">
               {title}
             </h2>
             {subtitle && (
-              <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">{subtitle}</p>
+              <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">{subtitle}</p>
             )}
           </div>
           <button

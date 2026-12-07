@@ -167,7 +167,7 @@ export default function AdminProjectsPage() {
               className="h-10 w-14 shrink-0 rounded-md object-cover"
             />
           ) : (
-            <div className="flex h-10 w-14 shrink-0 items-center justify-center rounded-md bg-stone-200 text-[10px] font-bold text-stone-600 dark:bg-stone-800 dark:text-stone-300">
+            <div className="flex h-10 w-14 shrink-0 items-center justify-center rounded-md bg-stone-200 text-xs font-semibold text-stone-600 dark:bg-stone-800 dark:text-stone-300">
               No img
             </div>
           )}

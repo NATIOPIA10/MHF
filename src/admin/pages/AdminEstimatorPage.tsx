@@ -298,7 +298,7 @@ export default function AdminEstimatorPage() {
                 <Calculator className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="font-display text-sm font-bold tracking-tight text-stone-900 sm:text-base dark:text-white">
+                <h2 className="font-display text-base font-semibold tracking-tight text-stone-900 sm:text-lg dark:text-white">
                   {adminLang === 'en'
                     ? 'Dual Labor Payment Formula (Per Day & Per m²) + Live DB Materials'
                     : 'ሁለት አይነት የእጅ ዋጋ ስሌት (በቀን እና በካሬ) + ቀጥታ የዳታቤዝ ቁሳቁስ'}
@@ -311,7 +311,7 @@ export default function AdminEstimatorPage() {
               </div>
             </div>
             {dirty && (
-              <span className="inline-flex shrink-0 items-center rounded-lg bg-[#CA8A04] px-3 py-1.5 text-[11px] font-bold text-white shadow-sm dark:bg-[#FACC15] dark:text-stone-950">
+              <span className="inline-flex shrink-0 items-center rounded-lg bg-[#CA8A04] px-3 py-1.5 text-xs font-bold text-white shadow-sm dark:bg-[#FACC15] dark:text-stone-950">
                 {adminLang === 'en' ? 'Unsaved changes' : 'ያልተቀመጠ ለውጥ አለ'}
               </span>
             )}
@@ -329,10 +329,10 @@ export default function AdminEstimatorPage() {
                   {adminLang === 'en' ? '1. Live DB Materials' : '1. ቀጥታ የዳታቤዝ ቁሳቁስ'}
                 </span>
               </div>
-              <div className="mt-2.5 rounded-lg border border-stone-200/80 bg-stone-50 px-3 py-2 font-mono text-[11px] font-semibold text-stone-800 tabular-nums dark:border-stone-800 dark:bg-stone-900/80 dark:text-stone-200">
+              <div className="mt-2.5 rounded-lg border border-stone-200/80 bg-stone-50 px-3 py-2 font-mono text-xs font-semibold text-stone-800 tabular-nums dark:border-stone-800 dark:bg-stone-900/80 dark:text-stone-200">
                 Σ(Units/m² × DB Price) × Multipliers × Area
               </div>
-              <p className="mt-2 text-[11px] leading-relaxed text-stone-500 dark:text-stone-400">
+              <p className="mt-2 text-xs leading-relaxed text-stone-500 dark:text-stone-400">
                 {adminLang === 'en'
                   ? 'Reads live in-stock supplier catalog ETB prices (or category average fallback).'
                   : 'ወቅታዊ የአቅራቢዎችን የብር ዋጋ በቀጥታ ከዳታቤዝ ያነባል።'}
@@ -349,10 +349,10 @@ export default function AdminEstimatorPage() {
                   {adminLang === 'en' ? '2. Labor — Per Day' : '2. የእጅ ዋጋ — በቀን'}
                 </span>
               </div>
-              <div className="mt-2.5 rounded-lg border border-stone-200/80 bg-stone-50 px-3 py-2 font-mono text-[11px] font-semibold text-stone-800 tabular-nums dark:border-stone-800 dark:bg-stone-900/80 dark:text-stone-200">
+              <div className="mt-2.5 rounded-lg border border-stone-200/80 bg-stone-50 px-3 py-2 font-mono text-xs font-semibold text-stone-800 tabular-nums dark:border-stone-800 dark:bg-stone-900/80 dark:text-stone-200">
                 Workdays × Crew Size × ETB/day
               </div>
-              <p className="mt-2 text-[11px] leading-relaxed text-stone-500 dark:text-stone-400">
+              <p className="mt-2 text-xs leading-relaxed text-stone-500 dark:text-stone-400">
                 {adminLang === 'en'
                   ? 'Workdays = Base Days × (Area ÷ 100) × Multipliers, multiplied by crew and daily wage.'
                   : 'የስራ ቀናት በስፋትና በጥራት ደረጃ ተባዝቶ በየቀኑ ክፍያ ይሰላል።'}
@@ -369,10 +369,10 @@ export default function AdminEstimatorPage() {
                   {adminLang === 'en' ? '3. Labor — Per Area (m²)' : '3. የእጅ ዋጋ — በካሬ (m²)'}
                 </span>
               </div>
-              <div className="mt-2.5 rounded-lg border border-stone-200/80 bg-stone-50 px-3 py-2 font-mono text-[11px] font-semibold text-stone-800 tabular-nums dark:border-stone-800 dark:bg-stone-900/80 dark:text-stone-200">
+              <div className="mt-2.5 rounded-lg border border-stone-200/80 bg-stone-50 px-3 py-2 font-mono text-xs font-semibold text-stone-800 tabular-nums dark:border-stone-800 dark:bg-stone-900/80 dark:text-stone-200">
                 ETB/m² × Multipliers × Area
               </div>
-              <p className="mt-2 text-[11px] leading-relaxed text-stone-500 dark:text-stone-400">
+              <p className="mt-2 text-xs leading-relaxed text-stone-500 dark:text-stone-400">
                 {adminLang === 'en'
                   ? 'Contract workmanship priced per m², scaled by property type and finish tier.'
                   : 'በካሬ ሜትር ቋሚ ውል የተመደበ የእጅ ዋጋ በንብረትና ጥራት ደረጃ ተባዝቶ ይሰላል።'}
@@ -389,13 +389,13 @@ export default function AdminEstimatorPage() {
                 ? 'Quick Daily Labor Rate Update (Sample: 600 – 1,000 ETB / day)'
                 : 'ፈጣን የየቀኑ የእጅ ዋጋ ማስተካከያ (ናሙና: 600 – 1,000 ብር / ቀን)'}
             </p>
-            <p className="mt-0.5 text-[11px] text-stone-500 dark:text-stone-400">
+            <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
               Apply a standard daily labor min/max rate across all 6 trades at once, or customize per trade below.
             </p>
           </div>
           <div className="flex flex-wrap items-end gap-2.5">
             <div>
-              <label className="block text-[10px] font-semibold text-stone-500 dark:text-stone-400">
+              <label className="block text-xs font-semibold text-stone-500 dark:text-stone-400">
                 Min (ETB / Day)
               </label>
               <input
@@ -412,7 +412,7 @@ export default function AdminEstimatorPage() {
               />
             </div>
             <div>
-              <label className="block text-[10px] font-semibold text-stone-500 dark:text-stone-400">
+              <label className="block text-xs font-semibold text-stone-500 dark:text-stone-400">
                 Max (ETB / Day)
               </label>
               <input
@@ -449,7 +449,7 @@ export default function AdminEstimatorPage() {
             <div className="flex flex-col gap-4 rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-950">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-display text-base font-bold text-stone-900 dark:text-white">
+                  <h2 className="font-display text-base font-semibold tracking-tight text-stone-900 sm:text-lg dark:text-white">
                     {adminLang === 'en'
                       ? '1. Finishing Trades: Per-Day & Per-m² Labor Rates + Material Formulas'
                       : '1. የስራ ዘርፎች፡ በቀን እና በካሬ የእጅ ዋጋ እና የቁሳቁስ ስሌት'}
@@ -463,7 +463,7 @@ export default function AdminEstimatorPage() {
 
                 {/* Live Combined Total Readout across all visible trades */}
                 <div className="rounded-xl border border-stone-900/15 bg-stone-900 px-4 py-2.5 text-white">
-                  <p className="text-[10px] font-semibold tracking-wider text-stone-400 uppercase">
+                  <p className="text-xs font-semibold tracking-wider text-stone-400 uppercase">
                     {adminLang === 'en'
                       ? `Live Combined Total (${livePreviewTotals.safeArea} m² · ×${(
                           livePreviewTotals.propMultiplier * livePreviewTotals.tierMultiplier
@@ -474,7 +474,7 @@ export default function AdminEstimatorPage() {
                     ETB {formatEtb(livePreviewTotals.totalMin)} –{' '}
                     {formatEtb(livePreviewTotals.totalMax)}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-stone-300 tabular-nums">
+                  <p className="mt-0.5 text-xs text-stone-300 tabular-nums">
                     Mat: {formatEtb(livePreviewTotals.materialsSubtotalMin)}–
                     {formatEtb(livePreviewTotals.materialsSubtotalMax)} · Labor:{' '}
                     {formatEtb(livePreviewTotals.laborSubtotalMin)}–
@@ -486,7 +486,7 @@ export default function AdminEstimatorPage() {
               {/* Live Calculation Parameters */}
               <div className="grid grid-cols-1 gap-3 border-t border-stone-200 pt-3 sm:grid-cols-3 dark:border-stone-800">
                 <div>
-                  <label className="block text-[10px] font-semibold text-stone-500 uppercase dark:text-stone-400">
+                  <label className="block text-xs font-semibold text-stone-500 uppercase dark:text-stone-400">
                     {adminLang === 'en' ? 'Preview Area (m²)' : 'የሙከራ ስፋት (ካሬ)'}
                   </label>
                   <input
@@ -502,7 +502,7 @@ export default function AdminEstimatorPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-semibold text-stone-500 uppercase dark:text-stone-400">
+                  <label className="block text-xs font-semibold text-stone-500 uppercase dark:text-stone-400">
                     {adminLang === 'en' ? 'Preview Property Type' : 'የንብረት አይነት'}
                   </label>
                   <select
@@ -520,7 +520,7 @@ export default function AdminEstimatorPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[10px] font-semibold text-stone-500 uppercase dark:text-stone-400">
+                  <label className="block text-xs font-semibold text-stone-500 uppercase dark:text-stone-400">
                     {adminLang === 'en' ? 'Preview Finish Tier' : 'የጥራት ደረጃ'}
                   </label>
                   <select
@@ -572,7 +572,7 @@ export default function AdminEstimatorPage() {
                       <div className="min-w-0 flex-1 space-y-2">
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                           <div>
-                            <label className="block text-[10px] font-bold tracking-wider text-stone-500 uppercase dark:text-stone-400">
+                            <label className="block text-xs font-bold tracking-wider text-stone-500 uppercase dark:text-stone-400">
                               Trade Label (EN)
                             </label>
                             <input
@@ -588,7 +588,7 @@ export default function AdminEstimatorPage() {
                             />
                           </div>
                           <div>
-                            <label className="block text-[10px] font-bold tracking-wider text-stone-500 uppercase dark:text-stone-400">
+                            <label className="block text-xs font-bold tracking-wider text-stone-500 uppercase dark:text-stone-400">
                               Trade Label (አማርኛ)
                             </label>
                             <input
@@ -624,7 +624,7 @@ export default function AdminEstimatorPage() {
 
                     {/* Admin-Decided Labor Payment Type Selector */}
                     <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-stone-200 bg-stone-50/70 px-3 py-2 dark:border-stone-800 dark:bg-stone-900/50">
-                      <span className="text-[11px] font-bold text-stone-700 dark:text-stone-200">
+                      <span className="text-xs font-bold text-stone-700 dark:text-stone-200">
                         {adminLang === 'en'
                           ? 'Labor Payment Type (Admin Sets)'
                           : 'የእጅ ዋጋ ክፍያ አይነት (በአድሚን የሚወሰን)'}
@@ -647,7 +647,7 @@ export default function AdminEstimatorPage() {
                                   laborBillingMode: modeOpt.value,
                                 }))
                               }
-                              className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition whitespace-nowrap shrink-0 ${
+                              className={`rounded-md px-2.5 py-1 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
                                 isSelected
                                   ? 'bg-[#CA8A04] text-white dark:bg-[#FACC15] dark:text-stone-950'
                                   : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white'
@@ -668,12 +668,12 @@ export default function AdminEstimatorPage() {
                           : 'border-stone-200 dark:border-stone-800'
                       }`}
                     >
-                      <p className="mb-2 text-[11px] font-bold text-stone-700 dark:text-stone-200">
+                      <p className="mb-2 text-xs font-bold text-stone-700 dark:text-stone-200">
                         Per-Day Rate Settings (Daily Wage × Crew × Days)
                       </p>
                       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                         <div>
-                          <label className="block text-[11px] font-semibold text-stone-700 dark:text-stone-300">
+                          <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
                             Labor Min / Day
                           </label>
                           <input
@@ -693,7 +693,7 @@ export default function AdminEstimatorPage() {
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-semibold text-stone-700 dark:text-stone-300">
+                          <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
                             Labor Max / Day
                           </label>
                           <input
@@ -715,7 +715,7 @@ export default function AdminEstimatorPage() {
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-semibold text-stone-700 dark:text-stone-300">
+                          <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
                             Base Days (100 m²)
                           </label>
                           <input
@@ -734,7 +734,7 @@ export default function AdminEstimatorPage() {
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-semibold text-stone-700 dark:text-stone-300">
+                          <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
                             Crew Size (Workers)
                           </label>
                           <input
@@ -763,12 +763,12 @@ export default function AdminEstimatorPage() {
                           : 'border-stone-200 dark:border-stone-800'
                       }`}
                     >
-                      <p className="mb-2 text-[11px] font-bold text-stone-700 dark:text-stone-200">
+                      <p className="mb-2 text-xs font-bold text-stone-700 dark:text-stone-200">
                         Per-Area Contract Rate Settings (ETB / m²)
                       </p>
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-[11px] font-semibold text-stone-700 dark:text-stone-300">
+                          <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
                             Labor Min / m² (ETB)
                           </label>
                           <input
@@ -788,7 +788,7 @@ export default function AdminEstimatorPage() {
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-semibold text-stone-700 dark:text-stone-300">
+                          <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
                             Labor Max / m² (ETB)
                           </label>
                           <input
@@ -815,7 +815,7 @@ export default function AdminEstimatorPage() {
                     {/* Linked Database Materials Recipe */}
                     <div className="mt-4 rounded-lg border border-stone-200 bg-stone-50/70 p-3 dark:border-stone-800 dark:bg-stone-900/50">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-[11px] font-bold text-stone-700 dark:text-stone-200">
+                        <p className="text-xs font-bold text-stone-700 dark:text-stone-200">
                           Linked Database Materials (Units per 1 m²)
                         </p>
                         <button
@@ -833,7 +833,7 @@ export default function AdminEstimatorPage() {
                               ],
                             }))
                           }
-                          className="inline-flex items-center gap-1 rounded-md border border-stone-300 bg-white px-2 py-1 text-[11px] font-semibold text-stone-700 transition hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800"
+                          className="inline-flex items-center gap-1 rounded-md border border-stone-300 bg-white px-2 py-1 text-xs font-semibold text-stone-700 transition hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800"
                         >
                           <Plus className="h-3 w-3" />
                           <span>Add Material</span>
@@ -855,7 +855,7 @@ export default function AdminEstimatorPage() {
                               >
                                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
                                   <div className="sm:col-span-6">
-                                    <label className="block text-[10px] font-semibold text-stone-500 dark:text-stone-400">
+                                    <label className="block text-xs font-semibold text-stone-500 dark:text-stone-400">
                                       DB Material
                                     </label>
                                     <select
@@ -891,7 +891,7 @@ export default function AdminEstimatorPage() {
                                   </div>
 
                                   <div className="sm:col-span-3">
-                                    <label className="block text-[10px] font-semibold text-stone-500 dark:text-stone-400">
+                                    <label className="block text-xs font-semibold text-stone-500 dark:text-stone-400">
                                       Fallback Category
                                     </label>
                                     <select
@@ -921,7 +921,7 @@ export default function AdminEstimatorPage() {
                                   </div>
 
                                   <div className="sm:col-span-2">
-                                    <label className="block text-[10px] font-semibold text-stone-500 dark:text-stone-400">
+                                    <label className="block text-xs font-semibold text-stone-500 dark:text-stone-400">
                                       Units / m²
                                     </label>
                                     <input
@@ -960,7 +960,7 @@ export default function AdminEstimatorPage() {
                                 </div>
 
                                 {linePreview && (
-                                  <p className="mt-1.5 text-[11px] text-stone-500 tabular-nums dark:text-stone-400">
+                                  <p className="mt-1.5 text-xs text-stone-500 tabular-nums dark:text-stone-400">
                                     DB rate:{' '}
                                     <span className="font-semibold text-stone-800 dark:text-stone-200">
                                       ETB {formatEtb(linePreview.minUnitPrice)}–
@@ -1004,7 +1004,7 @@ export default function AdminEstimatorPage() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* Property Multipliers */}
             <div className="rounded-xl border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-950">
-              <h2 className="font-display text-sm font-bold text-stone-900 dark:text-white">
+              <h2 className="font-display text-base font-semibold tracking-tight text-stone-900 dark:text-white">
                 {adminLang === 'en'
                   ? '2. Property Type Multipliers'
                   : '2. የንብረት አይነት ማባዣ'}
@@ -1021,12 +1021,12 @@ export default function AdminEstimatorPage() {
                   >
                     <div className="col-span-8">
                       <p className="text-xs font-bold text-stone-900 dark:text-white">{pm.id}</p>
-                      <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                      <p className="text-xs text-stone-500 dark:text-stone-400">
                         {pm.labelEn} · {pm.labelAm}
                       </p>
                     </div>
                     <div className="col-span-4">
-                      <label className="block text-[10px] font-semibold text-stone-500 dark:text-stone-400">
+                      <label className="block text-xs font-semibold text-stone-500 dark:text-stone-400">
                         Multiplier (×)
                       </label>
                       <input
@@ -1055,7 +1055,7 @@ export default function AdminEstimatorPage() {
 
             {/* Finish Tier Multipliers */}
             <div className="rounded-xl border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-950">
-              <h2 className="font-display text-sm font-bold text-stone-900 dark:text-white">
+              <h2 className="font-display text-base font-semibold tracking-tight text-stone-900 dark:text-white">
                 {adminLang === 'en'
                   ? '3. Finish Specification Tier Multipliers'
                   : '3. የፊኒሺንግ ጥራት ደረጃ ማባዣ'}
@@ -1074,10 +1074,10 @@ export default function AdminEstimatorPage() {
                       <p className="text-xs font-bold text-stone-900 dark:text-white">
                         {tm.labelEn}
                       </p>
-                      <p className="text-[11px] text-stone-500 dark:text-stone-400">{tm.descEn}</p>
+                      <p className="text-xs text-stone-500 dark:text-stone-400">{tm.descEn}</p>
                     </div>
                     <div className="col-span-4">
-                      <label className="block text-[10px] font-semibold text-stone-500 dark:text-stone-400">
+                      <label className="block text-xs font-semibold text-stone-500 dark:text-stone-400">
                         Multiplier (×)
                       </label>
                       <input

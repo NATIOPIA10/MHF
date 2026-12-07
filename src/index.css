@@ -4,6 +4,7 @@
 @theme {
   --font-display: "Bricolage Grotesque", "Noto Sans Ethiopic", system-ui, sans-serif;
   --font-sans: "DM Sans", "Noto Sans Ethiopic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --color-obsidian: #121210;
   --color-alabaster: #FAF9F6;
   --color-gold: #EAB308;
@@ -19,6 +20,50 @@
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
   }
+}
+
+/* Formal institutional typography & crisp legible sizing for the Admin Portal */
+.admin-portal {
+  --font-display: "Plus Jakarta Sans", "Noto Sans Ethiopic", system-ui, sans-serif;
+  --font-sans: "Public Sans", "Noto Sans Ethiopic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.35rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.45rem;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.6rem;
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  letter-spacing: -0.004em;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+.admin-portal h1,
+.admin-portal h2,
+.admin-portal h3,
+.admin-portal h4,
+.admin-portal .font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+}
+
+.admin-portal .font-mono,
+.admin-portal code,
+.admin-portal pre {
+  font-family: var(--font-mono);
+}
+
+.admin-portal table,
+.admin-portal .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-portal input,
+.admin-portal select,
+.admin-portal textarea {
+  font-family: var(--font-sans);
 }
 
 @keyframes marquee-scroll {

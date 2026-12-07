@@ -83,7 +83,7 @@ export default function AdminDashboardPage() {
         actions={
           <div className="flex items-center gap-3">
             {summary?.generatedAt && !loading && (
-              <span className="hidden text-[11px] text-stone-500 sm:inline dark:text-stone-400">
+              <span className="hidden text-xs text-stone-500 tabular-nums sm:inline dark:text-stone-400">
                 {isEn ? 'Updated' : 'የታደሰው'}:{' '}
                 {new Date(summary.generatedAt).toLocaleTimeString([], {
                   hour: '2-digit',
@@ -95,7 +95,7 @@ export default function AdminDashboardPage() {
               type="button"
               onClick={() => void loadDashboard(true)}
               disabled={loading || refreshing}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 shadow-xs transition hover:border-[#CA8A04] hover:text-stone-900 disabled:opacity-50 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-200 dark:hover:border-[#FACC15]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 shadow-xs transition hover:border-[#CA8A04] hover:text-stone-900 disabled:opacity-50 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-200 dark:hover:border-[#FACC15]"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
               <span>{isEn ? 'Refresh' : 'አድስ'}</span>
@@ -107,13 +107,13 @@ export default function AdminDashboardPage() {
       {errorMsg && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-xs font-medium text-red-900 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-900 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200"
         >
           <span>{errorMsg}</span>
           <button
             type="button"
             onClick={() => void loadDashboard(true)}
-            className="rounded-md bg-red-700 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-red-800"
+            className="rounded-md bg-red-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-800"
           >
             {isEn ? 'Retry' : 'እንደገና ሞክር'}
           </button>
@@ -130,10 +130,10 @@ export default function AdminDashboardPage() {
             <span>{isEn ? 'New Inquiries' : 'አዲስ ጥያቄዎች'}</span>
             <MessageSquareText className="h-4 w-4 text-[#CA8A04] dark:text-[#FACC15]" />
           </div>
-          <p className="mt-2 font-display text-3xl font-bold tabular-nums text-stone-900 dark:text-white">
+          <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-stone-900 dark:text-white">
             {loading ? '—' : formatInt(summary?.newInquiriesCount)}
           </p>
-          <p className="mt-1 text-[11px] text-stone-500 dark:text-stone-400">
+          <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
             {isEn
               ? `${formatInt(summary?.unreadInquiriesCount)} unread · ${formatInt(summary?.totalInquiriesCount)} total`
               : `${formatInt(summary?.unreadInquiriesCount)} ያልተነበቡ · ${formatInt(summary?.totalInquiriesCount)} ጠቅላላ`}
@@ -148,10 +148,10 @@ export default function AdminDashboardPage() {
             <span>{isEn ? 'Unanswered >24h' : 'ከ24 ሰዓት በላይ ያልተመለሱ'}</span>
             <Clock className="h-4 w-4 text-amber-600 dark:text-amber-400" />
           </div>
-          <p className="mt-2 font-display text-3xl font-bold tabular-nums text-amber-700 dark:text-amber-400">
+          <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-amber-700 dark:text-amber-400">
             {loading ? '—' : formatInt(summary?.unansweredOver24hCount)}
           </p>
-          <p className="mt-1 text-[11px] text-stone-500 dark:text-stone-400">
+          <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
             {isEn ? 'Open leads needing follow-up' : 'ፈጣን ምላሽ የሚያስፈልጋቸው'}
           </p>
         </Link>
@@ -164,10 +164,10 @@ export default function AdminDashboardPage() {
             <span>{isEn ? 'Active Properties' : 'ንቁ ቤቶች'}</span>
             <Home className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
           </div>
-          <p className="mt-2 font-display text-3xl font-bold tabular-nums text-stone-900 dark:text-white">
+          <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-stone-900 dark:text-white">
             {loading ? '—' : formatInt(summary?.activeListingsCount)}
           </p>
-          <p className="mt-1 text-[11px] text-stone-500 dark:text-stone-400">
+          <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
             {isEn
               ? `${formatInt(summary?.availablePropertiesCount)} available · ${formatInt(summary?.reservedPropertiesCount)} reserved`
               : `${formatInt(summary?.availablePropertiesCount)} የሚሸጡ · ${formatInt(summary?.reservedPropertiesCount)} የተያዙ`}
@@ -182,10 +182,10 @@ export default function AdminDashboardPage() {
             <span>{isEn ? 'Stale Prices (14d+)' : 'ያረጁ ዋጋዎች (14+ ቀን)'}</span>
             <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400" />
           </div>
-          <p className="mt-2 font-display text-3xl font-bold tabular-nums text-red-700 dark:text-red-400">
+          <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-red-700 dark:text-red-400">
             {loading ? '—' : formatInt(summary?.stalePricesCount)}
           </p>
-          <p className="mt-1 text-[11px] text-stone-500 dark:text-stone-400">
+          <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
             {isEn
               ? `Out of ${formatInt(summary?.activePricesCount)} supplier quotes`
               : `ከ${formatInt(summary?.activePricesCount)} የአቅራቢ ዋጋዎች`}
@@ -200,10 +200,10 @@ export default function AdminDashboardPage() {
             <span>{isEn ? 'Live Promos / Ads' : 'ንቁ ማስታወቂያዎች'}</span>
             <Megaphone className="h-4 w-4 text-sky-600 dark:text-sky-400" />
           </div>
-          <p className="mt-2 font-display text-3xl font-bold tabular-nums text-stone-900 dark:text-white">
+          <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-stone-900 dark:text-white">
             {loading ? '—' : formatInt(summary?.activeAdsCount)}
           </p>
-          <p className="mt-1 text-[11px] text-stone-500 dark:text-stone-400">
+          <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
             {isEn ? 'Active within schedule window' : 'በጊዜ ሰሌዳ ውስጥ ንቁ የሆኑ'}
           </p>
         </Link>
@@ -216,14 +216,14 @@ export default function AdminDashboardPage() {
             to="/admin/projects"
             className="rounded-xl border border-stone-200 bg-white p-3.5 shadow-xs transition hover:border-[#CA8A04] dark:border-stone-800 dark:bg-stone-950 dark:hover:border-[#FACC15]"
           >
-            <div className="flex items-center justify-between text-[11px] font-semibold text-stone-500 dark:text-stone-400">
+            <div className="flex items-center justify-between text-xs font-semibold text-stone-500 dark:text-stone-400">
               <span>{isEn ? 'Finishing Projects' : 'የፊኒሺንግ ፕሮጀክቶች'}</span>
               <FolderKanban className="h-3.5 w-3.5 text-[#CA8A04] dark:text-[#FACC15]" />
             </div>
-            <p className="mt-1.5 font-display text-xl font-bold tabular-nums text-stone-900 dark:text-white">
+            <p className="mt-1.5 font-display text-xl font-semibold tabular-nums text-stone-900 dark:text-white">
               {loading ? '—' : formatInt(summary?.publishedProjectsCount)}
             </p>
-            <p className="mt-0.5 text-[11px] text-stone-500 dark:text-stone-400">
+            <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
               {isEn
                 ? `${formatInt(summary?.draftProjectsCount)} draft`
                 : `${formatInt(summary?.draftProjectsCount)} ረቂቅ`}
@@ -234,7 +234,7 @@ export default function AdminDashboardPage() {
             to="/admin/properties"
             className="rounded-xl border border-stone-200 bg-white p-3.5 shadow-xs transition hover:border-[#CA8A04] dark:border-stone-800 dark:bg-stone-950 dark:hover:border-[#FACC15]"
           >
-            <div className="flex items-center justify-between text-[11px] font-semibold text-stone-500 dark:text-stone-400">
+            <div className="flex items-center justify-between text-xs font-semibold text-stone-500 dark:text-stone-400">
               <span>{isEn ? 'Active Portfolio' : 'ንቁ የቤቶች ዋጋ'}</span>
               <TrendingUp className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
             </div>
@@ -243,7 +243,7 @@ export default function AdminDashboardPage() {
                 ? '—'
                 : formatPrice(summary?.activePropertyPortfolioETB ?? 0, adminLang)}
             </p>
-            <p className="mt-0.5 text-[11px] text-stone-500 dark:text-stone-400">
+            <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
               {isEn
                 ? `${formatInt(summary?.soldPropertiesCount)} sold properties`
                 : `${formatInt(summary?.soldPropertiesCount)} የተሸጡ ቤቶች`}
@@ -254,14 +254,14 @@ export default function AdminDashboardPage() {
             to="/admin/materials"
             className="rounded-xl border border-stone-200 bg-white p-3.5 shadow-xs transition hover:border-[#CA8A04] dark:border-stone-800 dark:bg-stone-950 dark:hover:border-[#FACC15]"
           >
-            <div className="flex items-center justify-between text-[11px] font-semibold text-stone-500 dark:text-stone-400">
+            <div className="flex items-center justify-between text-xs font-semibold text-stone-500 dark:text-stone-400">
               <span>{isEn ? 'Materials Catalog' : 'የቁሳቁስ ዝርዝር'}</span>
               <Boxes className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
             </div>
-            <p className="mt-1.5 font-display text-xl font-bold tabular-nums text-stone-900 dark:text-white">
+            <p className="mt-1.5 font-display text-xl font-semibold tabular-nums text-stone-900 dark:text-white">
               {loading ? '—' : formatInt(summary?.publishedMaterialsCount)}
             </p>
-            <p className="mt-0.5 text-[11px] text-stone-500 dark:text-stone-400">
+            <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
               {isEn
                 ? `${formatInt(summary?.activePricesCount)} live quotes`
                 : `${formatInt(summary?.activePricesCount)} የዋጋ ተመኖች`}
@@ -272,11 +272,11 @@ export default function AdminDashboardPage() {
             to="/admin/suppliers"
             className="rounded-xl border border-stone-200 bg-white p-3.5 shadow-xs transition hover:border-[#CA8A04] dark:border-stone-800 dark:bg-stone-950 dark:hover:border-[#FACC15]"
           >
-            <div className="flex items-center justify-between text-[11px] font-semibold text-stone-500 dark:text-stone-400">
+            <div className="flex items-center justify-between text-xs font-semibold text-stone-500 dark:text-stone-400">
               <span>{isEn ? 'Suppliers & Partners' : 'አቅራቢዎች እና አጋሮች'}</span>
               <Handshake className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
             </div>
-            <p className="mt-1.5 font-display text-xl font-bold tabular-nums text-stone-900 dark:text-white">
+            <p className="mt-1.5 font-display text-xl font-semibold tabular-nums text-stone-900 dark:text-white">
               {loading
                 ? '—'
                 : formatInt(
@@ -284,7 +284,7 @@ export default function AdminDashboardPage() {
                       (summary?.publishedPartnersCount ?? 0),
                   )}
             </p>
-            <p className="mt-0.5 text-[11px] text-stone-500 dark:text-stone-400">
+            <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
               {isEn
                 ? `${formatInt(summary?.publishedSuppliersCount)} suppliers · ${formatInt(summary?.publishedPartnersCount)} partners`
                 : `${formatInt(summary?.publishedSuppliersCount)} አቅራቢ · ${formatInt(summary?.publishedPartnersCount)} አጋር`}
@@ -295,14 +295,14 @@ export default function AdminDashboardPage() {
             to="/admin/social"
             className="rounded-xl border border-stone-200 bg-white p-3.5 shadow-xs transition hover:border-[#CA8A04] dark:border-stone-800 dark:bg-stone-950 dark:hover:border-[#FACC15]"
           >
-            <div className="flex items-center justify-between text-[11px] font-semibold text-stone-500 dark:text-stone-400">
+            <div className="flex items-center justify-between text-xs font-semibold text-stone-500 dark:text-stone-400">
               <span>{isEn ? 'Social Reels' : 'ማህበራዊ ቪዲዮዎች'}</span>
               <Share2 className="h-3.5 w-3.5 text-violet-600 dark:text-violet-400" />
             </div>
-            <p className="mt-1.5 font-display text-xl font-bold tabular-nums text-stone-900 dark:text-white">
+            <p className="mt-1.5 font-display text-xl font-semibold tabular-nums text-stone-900 dark:text-white">
               {loading ? '—' : formatInt(summary?.publishedSocialPostsCount)}
             </p>
-            <p className="mt-0.5 text-[11px] text-stone-500 dark:text-stone-400">
+            <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
               {isEn ? 'Published on homepage' : 'በዋናው ገጽ ላይ የታተሙ'}
             </p>
           </Link>
@@ -312,14 +312,14 @@ export default function AdminDashboardPage() {
               to="/admin/settings"
               className="rounded-xl border border-stone-200 bg-white p-3.5 shadow-xs transition hover:border-[#CA8A04] dark:border-stone-800 dark:bg-stone-950 dark:hover:border-[#FACC15]"
             >
-              <div className="flex items-center justify-between text-[11px] font-semibold text-stone-500 dark:text-stone-400">
+              <div className="flex items-center justify-between text-xs font-semibold text-stone-500 dark:text-stone-400">
                 <span>{isEn ? 'Track Record' : 'የድርጅቱ ልምድ'}</span>
                 <Award className="h-3.5 w-3.5 text-[#CA8A04] dark:text-[#FACC15]" />
               </div>
-              <p className="mt-1.5 font-display text-xl font-bold tabular-nums text-stone-900 dark:text-white">
+              <p className="mt-1.5 font-display text-xl font-semibold tabular-nums text-stone-900 dark:text-white">
                 {loading ? '—' : `${summary?.companyStats.yearsExperience ?? 0}+ yrs`}
               </p>
-              <p className="mt-0.5 text-[11px] text-stone-500 dark:text-stone-400">
+              <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
                 {isEn
                   ? `${formatInt(summary?.companyStats.projectsCompleted)} completed · ${formatInt(summary?.companyStats.happyClients)} clients`
                   : `${formatInt(summary?.companyStats.projectsCompleted)} የተጠናቀቁ · ${formatInt(summary?.companyStats.happyClients)} ደንበኞች`}
@@ -327,14 +327,14 @@ export default function AdminDashboardPage() {
             </Link>
           ) : (
             <div className="rounded-xl border border-stone-200 bg-white p-3.5 shadow-xs dark:border-stone-800 dark:bg-stone-950">
-              <div className="flex items-center justify-between text-[11px] font-semibold text-stone-500 dark:text-stone-400">
+              <div className="flex items-center justify-between text-xs font-semibold text-stone-500 dark:text-stone-400">
                 <span>{isEn ? 'Track Record' : 'የድርጅቱ ልምድ'}</span>
                 <Award className="h-3.5 w-3.5 text-[#CA8A04] dark:text-[#FACC15]" />
               </div>
-              <p className="mt-1.5 font-display text-xl font-bold tabular-nums text-stone-900 dark:text-white">
+              <p className="mt-1.5 font-display text-xl font-semibold tabular-nums text-stone-900 dark:text-white">
                 {loading ? '—' : `${summary?.companyStats.yearsExperience ?? 0}+ yrs`}
               </p>
-              <p className="mt-0.5 text-[11px] text-stone-500 dark:text-stone-400">
+              <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
                 {isEn
                   ? `${formatInt(summary?.companyStats.projectsCompleted)} completed · ${formatInt(summary?.companyStats.happyClients)} clients`
                   : `${formatInt(summary?.companyStats.projectsCompleted)} የተጠናቀቁ · ${formatInt(summary?.companyStats.happyClients)} ደንበኞች`}
@@ -350,7 +350,7 @@ export default function AdminDashboardPage() {
         <section className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs lg:col-span-5 dark:border-stone-800 dark:bg-stone-950">
           <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h2 className="font-display text-base font-bold text-stone-900 dark:text-white">
+              <h2 className="font-display text-lg font-semibold tracking-tight text-stone-900 dark:text-white">
                 {chartRange === 'weekly'
                   ? isEn
                     ? 'Inquiries per Week'
@@ -369,7 +369,7 @@ export default function AdminDashboardPage() {
             <div
               role="group"
               aria-label={isEn ? 'Chart timeframe' : 'የሰንጠረዥ ጊዜ'}
-              className="inline-flex rounded-lg border border-stone-200 bg-stone-50 p-0.5 text-[11px] font-semibold dark:border-stone-800 dark:bg-stone-900"
+              className="inline-flex rounded-lg border border-stone-200 bg-stone-50 p-0.5 text-xs font-semibold dark:border-stone-800 dark:bg-stone-900"
             >
               <button
                 type="button"
@@ -448,7 +448,7 @@ export default function AdminDashboardPage() {
                       x={x + barWidth / 2}
                       y={y - 6}
                       textAnchor="middle"
-                      className="fill-stone-700 text-[11px] font-bold dark:fill-stone-200"
+                      className="fill-stone-700 text-xs font-semibold dark:fill-stone-200"
                     >
                       {pt.count}
                     </text>
@@ -456,7 +456,7 @@ export default function AdminDashboardPage() {
                       x={x + barWidth / 2}
                       y={170}
                       textAnchor="middle"
-                      className="fill-stone-500 text-[10px] font-medium dark:fill-stone-400"
+                      className="fill-stone-500 text-xs font-medium dark:fill-stone-400"
                     >
                       {pt.label}
                     </text>
@@ -469,7 +469,7 @@ export default function AdminDashboardPage() {
           {/* Pipeline by Status & Type */}
           <div className="mt-4 space-y-3 border-t border-stone-200 pt-4 dark:border-stone-800">
             <div>
-              <p className="mb-2 text-[11px] font-bold tracking-wider text-stone-400 uppercase dark:text-stone-500">
+              <p className="mb-2 text-xs font-semibold tracking-wider text-stone-500 uppercase dark:text-stone-400">
                 {isEn ? 'Pipeline Status' : 'የጥያቄዎች ሁኔታ'}
               </p>
               <div className="grid grid-cols-5 gap-1.5 text-center">
@@ -484,12 +484,12 @@ export default function AdminDashboardPage() {
                 ).map(([key, label]) => (
                   <div
                     key={key}
-                    className="rounded-lg border border-stone-200 bg-stone-50 px-1.5 py-1.5 dark:border-stone-800 dark:bg-stone-900"
+                    className="rounded-lg border border-stone-200 bg-stone-50 px-1.5 py-2 dark:border-stone-800 dark:bg-stone-900"
                   >
-                    <p className="text-[10px] font-medium text-stone-500 dark:text-stone-400">
+                    <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
                       {label}
                     </p>
-                    <p className="mt-0.5 font-display text-sm font-bold tabular-nums text-stone-900 dark:text-white">
+                    <p className="mt-0.5 font-display text-sm font-semibold tabular-nums text-stone-900 dark:text-white">
                       {loading ? '—' : formatInt(summary?.inquiriesByStatus[key])}
                     </p>
                   </div>
@@ -497,7 +497,7 @@ export default function AdminDashboardPage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-500 dark:text-stone-400">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500 dark:text-stone-400">
               <span>
                 {isEn ? 'By type:' : 'በአይነት:'}{' '}
                 <strong className="text-stone-800 dark:text-stone-200">
@@ -525,7 +525,7 @@ export default function AdminDashboardPage() {
         <section className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs lg:col-span-7 dark:border-stone-800 dark:bg-stone-950">
           <div className="mb-4 flex items-center justify-between">
             <div>
-              <h2 className="font-display text-base font-bold text-stone-900 dark:text-white">
+              <h2 className="font-display text-lg font-semibold tracking-tight text-stone-900 dark:text-white">
                 {isEn ? 'Latest Inquiries' : 'የቅርብ ጊዜ ጥያቄዎች'}
               </h2>
               <p className="text-xs text-stone-500 dark:text-stone-400">
@@ -574,7 +574,7 @@ export default function AdminDashboardPage() {
                       <p
                         className={`truncate text-sm ${
                           !inq.read
-                            ? 'font-bold text-stone-950 dark:text-white'
+                            ? 'font-semibold text-stone-950 dark:text-white'
                             : 'font-medium text-stone-800 dark:text-stone-200'
                         }`}
                       >
@@ -582,7 +582,7 @@ export default function AdminDashboardPage() {
                       </p>
                       <StatusBadge label={inq.type.replace('_', ' ')} variant="neutral" />
                       {inq.phone && (
-                        <span className="text-[11px] text-stone-400 tabular-nums">{inq.phone}</span>
+                        <span className="text-xs text-stone-500 tabular-nums dark:text-stone-400">{inq.phone}</span>
                       )}
                     </div>
                     <p className="mt-0.5 truncate text-xs text-stone-500 dark:text-stone-400">
@@ -595,7 +595,7 @@ export default function AdminDashboardPage() {
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     <StatusBadge label={inq.status} variant={mapStatusVariant(inq.status)} />
-                    <span className="text-[10px] text-stone-400 tabular-nums">
+                    <span className="text-xs text-stone-400 tabular-nums">
                       {inq.createdAt.slice(0, 10)}
                     </span>
                   </div>
@@ -609,7 +609,7 @@ export default function AdminDashboardPage() {
       {/* Recent Activity */}
       <section className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs dark:border-stone-800 dark:bg-stone-950">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-display text-base font-bold text-stone-900 dark:text-white">
+          <h2 className="font-display text-lg font-semibold tracking-tight text-stone-900 dark:text-white">
             {isEn ? 'Recent Activity' : 'የቅርብ ጊዜ እንቅስቃሴዎች'}
           </h2>
           {can('activity:view') && (
@@ -624,13 +624,13 @@ export default function AdminDashboardPage() {
         </div>
 
         {!loading && (summary?.recentActivity ?? []).length === 0 ? (
-          <p className="rounded-lg border border-dashed border-stone-200 py-6 text-center text-xs text-stone-500 dark:border-stone-800 dark:text-stone-400">
+          <p className="rounded-lg border border-dashed border-stone-200 py-6 text-center text-sm text-stone-500 dark:border-stone-800 dark:text-stone-400">
             {isEn
               ? 'No admin activity recorded yet.'
               : 'እስካሁን ምንም የአስተዳደር እንቅስቃሴ አልተመዘገበም።'}
           </p>
         ) : (
-          <ul className="divide-y divide-stone-200 text-xs dark:divide-stone-800">
+          <ul className="divide-y divide-stone-200 text-sm dark:divide-stone-800">
             {(summary?.recentActivity ?? []).map((act) => (
               <li key={act.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                 <div className="flex flex-wrap items-center gap-2">
@@ -640,7 +640,7 @@ export default function AdminDashboardPage() {
                   </span>
                   <span className="text-stone-600 dark:text-stone-300">{act.summary}</span>
                 </div>
-                <span className="text-[11px] text-stone-400 tabular-nums">
+                <span className="text-xs text-stone-400 tabular-nums">
                   {new Date(act.createdAt).toLocaleString()}
                 </span>
               </li>

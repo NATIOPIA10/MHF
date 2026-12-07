@@ -34,13 +34,13 @@ export function BilingualField({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-stone-800 dark:text-stone-200">
+        <span className="text-sm font-semibold text-stone-800 dark:text-stone-200">
           {label}
           {requiredEn && <span className="ml-1 text-red-600 dark:text-red-400">*</span>}
         </span>
 
         {/* Mobile EN/AM switcher */}
-        <div className="inline-flex rounded-md border border-stone-300 p-0.5 text-[11px] font-semibold md:hidden dark:border-stone-700">
+        <div className="inline-flex rounded-md border border-stone-300 p-0.5 text-xs font-semibold md:hidden dark:border-stone-700">
           <button
             type="button"
             onClick={() => setMobileTab('en')}
@@ -70,7 +70,7 @@ export function BilingualField({
         <div className={mobileTab === 'en' ? 'block' : 'hidden md:block'}>
           <label
             htmlFor={`${baseId}-en`}
-            className="mb-1 block text-[11px] font-medium text-stone-500 dark:text-stone-400"
+            className="mb-1 block text-xs font-medium text-stone-500 dark:text-stone-400"
           >
             English (EN)
           </label>
@@ -100,7 +100,7 @@ export function BilingualField({
         <div className={mobileTab === 'am' ? 'block' : 'hidden md:block'}>
           <label
             htmlFor={`${baseId}-am`}
-            className="mb-1 block text-[11px] font-medium text-stone-500 dark:text-stone-400"
+            className="mb-1 block text-xs font-medium text-stone-500 dark:text-stone-400"
           >
             Amharic (አማርኛ)
           </label>
@@ -127,7 +127,7 @@ export function BilingualField({
       </div>
 
       {amMissing && (
-        <p className="text-[11px] text-amber-700 dark:text-amber-400">
+        <p className="text-xs text-amber-700 dark:text-amber-400">
           Amharic is blank — public Amharic mode will fall back to English until filled.
         </p>
       )}

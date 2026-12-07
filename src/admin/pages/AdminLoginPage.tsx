@@ -80,11 +80,11 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col justify-between bg-[#FAF9F6] px-4 py-8 text-stone-900 dark:bg-[#0B0B0A] dark:text-stone-100">
+    <div className="admin-portal flex min-h-screen flex-col justify-between bg-[#FAF9F6] px-4 py-8 text-stone-900 dark:bg-[#0B0B0A] dark:text-stone-100">
       <div className="mx-auto flex w-full max-w-md items-center justify-between">
         <Link
           to="/"
-          className="text-xs font-semibold text-stone-600 transition hover:text-[#CA8A04] dark:text-stone-400 dark:hover:text-[#FACC15]"
+          className="text-sm font-medium text-stone-600 transition hover:text-[#CA8A04] dark:text-stone-400 dark:hover:text-[#FACC15]"
         >
           ← Back to public website
         </Link>
@@ -99,15 +99,15 @@ export default function AdminLoginPage() {
       </div>
 
       <div className="mx-auto my-8 w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-xl sm:p-8 dark:border-stone-800 dark:bg-stone-950">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-stone-200 bg-[#FAF9F6] dark:border-stone-800 dark:bg-stone-900">
+        <div className="flex items-center gap-3.5">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-stone-200 bg-[#FAF9F6] dark:border-stone-800 dark:bg-stone-900">
             <BrandLogoMark className="h-7 w-7 shrink-0" />
           </div>
           <div>
-            <h1 className="font-display text-xl font-bold text-stone-900 dark:text-white">
+            <h1 className="font-display text-xl font-semibold tracking-tight text-stone-900 dark:text-white">
               Modern Home Finishing
             </h1>
-            <p className="text-xs text-stone-500 dark:text-stone-400">
+            <p className="text-sm text-stone-500 dark:text-stone-400">
               Admin Portal Sign In
             </p>
           </div>
@@ -213,7 +213,7 @@ export default function AdminLoginPage() {
 
             {demoOpen && (
               <div className="mt-2.5 space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-stone-900/70">
-                <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                <p className="text-xs text-stone-500 dark:text-stone-400">
                   Use one-click demo sign-in to test Owner vs. Editor permissions without storing plaintext passwords in source code:
                 </p>
                 {demoAccounts.map((acc) => (
@@ -231,7 +231,7 @@ export default function AdminLoginPage() {
                           variant={acc.role === 'owner' ? 'gold' : 'blue'}
                         />
                       </div>
-                      <p className="truncate text-[11px] text-stone-500 dark:text-stone-400">
+                      <p className="truncate text-xs text-stone-500 dark:text-stone-400">
                         {acc.email}
                       </p>
                     </div>
@@ -239,7 +239,7 @@ export default function AdminLoginPage() {
                       <button
                         type="button"
                         onClick={() => setEmail(acc.email)}
-                        className="rounded border border-stone-300 px-2 py-1 text-[11px] font-medium text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
+                        className="rounded border border-stone-300 px-2.5 py-1 text-xs font-medium text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
                       >
                         Fill email
                       </button>
@@ -247,7 +247,7 @@ export default function AdminLoginPage() {
                         type="button"
                         disabled={submitting}
                         onClick={() => void handleDemoSignIn(acc.id)}
-                        className="rounded bg-[#CA8A04] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#A16207] dark:bg-[#FACC15] dark:text-stone-950"
+                        className="rounded bg-[#CA8A04] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#A16207] dark:bg-[#FACC15] dark:text-stone-950"
                       >
                         Demo sign-in
                       </button>
@@ -260,7 +260,7 @@ export default function AdminLoginPage() {
         )}
       </div>
 
-      <p className="text-center text-[11px] text-stone-500 dark:text-stone-400">
+      <p className="text-center text-xs text-stone-500 dark:text-stone-400">
         Modern Home Finishing · Addis Ababa {isPhpBackend ? 'Admin Portal' : 'Admin Prototype'}
       </p>
     </div>

@@ -176,10 +176,10 @@ export function AdminLayout() {
           </div>
           {(!collapsed || isMobile) && (
             <div className="min-w-0">
-              <p className="truncate font-display text-sm font-bold text-stone-900 dark:text-white">
+              <p className="truncate font-display text-base font-semibold tracking-tight text-stone-900 dark:text-white">
                 MHF Admin
               </p>
-              <p className="truncate text-[10px] font-medium text-stone-500 dark:text-stone-400">
+              <p className="truncate text-xs font-medium text-stone-500 dark:text-stone-400">
                 Modern Home Finishing
               </p>
             </div>
@@ -217,7 +217,7 @@ export function AdminLayout() {
           return (
             <div key={group.titleEn}>
               {(!collapsed || isMobile) && (
-                <p className="mb-1.5 px-2.5 text-[10px] font-bold tracking-wider text-stone-400 uppercase dark:text-stone-500">
+                <p className="mb-2 px-2.5 text-xs font-semibold tracking-wider text-stone-500 uppercase dark:text-stone-400">
                   {adminLang === 'en' ? group.titleEn : group.titleAm}
                 </p>
               )}
@@ -238,10 +238,10 @@ export function AdminLayout() {
                         onClick={() => isMobile && setMobileMenuOpen(false)}
                         title={adminLang === 'en' ? item.labelEn : item.labelAm}
                         className={({isActive}) =>
-                          `flex items-center justify-between gap-2.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition ${
+                          `flex items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-sm transition ${
                             isActive
-                              ? 'bg-[#CA8A04]/15 text-[#92400E] dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
-                              : 'text-stone-700 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-900'
+                              ? 'bg-[#CA8A04]/15 font-semibold text-[#92400E] dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
+                              : 'font-medium text-stone-700 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-900'
                           }`
                         }
                       >
@@ -255,7 +255,7 @@ export function AdminLayout() {
                         </span>
                         {badgeCount > 0 && (!collapsed || isMobile) && (
                           <span
-                            className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                            className={`rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${
                               item.badgeKey === 'stale'
                                 ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300'
                                 : 'bg-[#CA8A04] text-white dark:bg-[#FACC15] dark:text-stone-950'
@@ -279,9 +279,9 @@ export function AdminLayout() {
           to="/"
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center justify-center gap-2 rounded-lg border border-stone-200 px-3 py-2 text-xs font-semibold text-stone-700 transition hover:bg-stone-100 dark:border-stone-800 dark:text-stone-300 dark:hover:bg-stone-900"
+          className="flex items-center justify-center gap-2 rounded-lg border border-stone-200 px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-100 dark:border-stone-800 dark:text-stone-300 dark:hover:bg-stone-900"
         >
-          <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+          <ExternalLink className="h-4 w-4 shrink-0" />
           {(!collapsed || isMobile) && <span>Public Website</span>}
         </Link>
       </div>
@@ -289,11 +289,11 @@ export function AdminLayout() {
   );
 
   return (
-    <div className="flex min-h-screen bg-[#FAF9F6] text-stone-900 dark:bg-[#0B0B0A] dark:text-stone-100">
+    <div className="admin-portal flex min-h-screen bg-[#FAF9F6] text-stone-900 dark:bg-[#0B0B0A] dark:text-stone-100">
       {/* Desktop Sidebar */}
       <aside
         className={`hidden shrink-0 border-r border-stone-200 bg-white transition-all duration-200 lg:block dark:border-stone-800 dark:bg-stone-950 ${
-          collapsed ? 'w-16' : 'w-64'
+          collapsed ? 'w-16' : 'w-68'
         }`}
       >
         <div className="sticky top-0 h-screen">{renderNavContent(false)}</div>
@@ -318,9 +318,9 @@ export function AdminLayout() {
         {!isPhpBackend && (
           <div
             role="note"
-            className="flex items-center justify-center gap-2 border-b border-amber-300/70 bg-amber-50 px-3 py-1.5 text-center text-[11px] font-medium text-amber-950 dark:border-amber-800/50 dark:bg-amber-950/50 dark:text-amber-200"
+            className="flex items-center justify-center gap-2 border-b border-amber-300/70 bg-amber-50 px-3 py-2 text-center text-xs font-medium text-amber-950 dark:border-amber-800/50 dark:bg-amber-950/50 dark:text-amber-200"
           >
-            <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
+            <ShieldAlert className="h-4 w-4 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
             <span>
               Demo mode: data is stored in this browser only. Connect PHP + MySQL for live database storage.
             </span>
@@ -328,7 +328,7 @@ export function AdminLayout() {
         )}
 
         {/* Topbar */}
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-stone-200 bg-white/90 px-4 py-3 backdrop-blur-md sm:px-6 dark:border-stone-800 dark:bg-stone-950/90">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-stone-200 bg-white/90 px-4 py-3.5 backdrop-blur-md sm:px-6 dark:border-stone-800 dark:bg-stone-950/90">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
@@ -338,15 +338,15 @@ export function AdminLayout() {
             >
               <Menu className="h-4 w-4" />
             </button>
-            <p className="truncate font-display text-base font-bold text-stone-900 dark:text-white">
+            <p className="truncate font-display text-lg font-semibold tracking-tight text-stone-900 dark:text-white">
               {pageTitle}
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             {user && (
-              <div className="hidden items-center gap-2 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 sm:flex dark:border-stone-800 dark:bg-stone-900">
-                <span className="max-w-[140px] truncate text-xs font-semibold text-stone-800 dark:text-stone-200">
+              <div className="hidden items-center gap-2 rounded-lg border border-stone-200 bg-stone-50 px-3 py-1.5 sm:flex dark:border-stone-800 dark:bg-stone-900">
+                <span className="max-w-[150px] truncate text-xs font-semibold text-stone-800 dark:text-stone-200">
                   {user.name}
                 </span>
                 <StatusBadge
@@ -360,7 +360,7 @@ export function AdminLayout() {
               type="button"
               onClick={() => setAdminLang(adminLang === 'en' ? 'am' : 'en')}
               aria-label="Toggle admin language"
-              className="rounded-lg border border-stone-200 px-2.5 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-100 dark:border-stone-800 dark:text-stone-200 dark:hover:bg-stone-900"
+              className="rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-stone-700 transition hover:bg-stone-100 dark:border-stone-800 dark:text-stone-200 dark:hover:bg-stone-900"
             >
               {adminLang === 'en' ? 'EN / አማ' : 'አማ / EN'}
             </button>
@@ -378,7 +378,7 @@ export function AdminLayout() {
               type="button"
               onClick={() => void handleLogout()}
               aria-label="Sign out"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 px-2.5 py-1.5 text-xs font-semibold text-stone-700 transition hover:border-red-300 hover:bg-red-50 hover:text-red-700 dark:border-stone-800 dark:text-stone-200 dark:hover:border-red-900/60 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-stone-700 transition hover:border-red-300 hover:bg-red-50 hover:text-red-700 dark:border-stone-800 dark:text-stone-200 dark:hover:border-red-900/60 dark:hover:bg-red-950/40 dark:hover:text-red-300"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Sign out</span>

@@ -156,7 +156,7 @@ export default function AdminSocialPage() {
               href={r.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[11px] text-stone-500 hover:text-[#CA8A04] dark:text-stone-400"
+              className="inline-flex items-center gap-1 text-xs text-stone-500 hover:text-[#CA8A04] dark:text-stone-400"
             >
               <span className="max-w-[220px] truncate">{r.url}</span>
               <ExternalLink className="h-3 w-3" />

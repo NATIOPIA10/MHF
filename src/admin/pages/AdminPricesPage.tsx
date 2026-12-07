@@ -218,7 +218,7 @@ export default function AdminPricesPage() {
             type="button"
             disabled={savingMatId === r.material.id || !r.priceInput}
             onClick={() => void handleSaveRow(r)}
-            className="inline-flex items-center gap-1 rounded-lg bg-[#CA8A04] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#A16207] disabled:opacity-40 dark:bg-[#FACC15] dark:text-stone-950"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#CA8A04] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#A16207] disabled:opacity-40 dark:bg-[#FACC15] dark:text-stone-950"
           >
             <Save className="h-3 w-3" />
             <span>{savingMatId === r.material.id ? '...' : 'Save'}</span>
