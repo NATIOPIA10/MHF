@@ -13,7 +13,7 @@ import {
   useApiLoadingStatus,
   useMapsLibrary,
 } from '@vis.gl/react-google-maps';
-import {Clock, ExternalLink, MapPin, Navigation, Phone, Search} from 'lucide-react';
+import {Clock, ExternalLink, Mail, MapPin, Navigation, Phone, Search} from 'lucide-react';
 import {useAppContext} from '../context/AppContext';
 
 interface OfficeLocationSectionProps {
@@ -95,7 +95,7 @@ function EmbeddedOfficeMapFrame({
           href={directionsHref}
           target="_blank"
           rel="noopener noreferrer"
-          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-xl bg-[#141413] px-3.5 py-2 text-xs font-medium text-white shadow-md transition-colors hover:bg-stone-800 dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-xl border border-[#0284C7]/60 bg-[#141413]/90 px-3.5 py-2 text-xs font-semibold text-[#7DD3FC] shadow-md backdrop-blur-md transition-colors hover:border-[#38BDF8] hover:bg-[#0284C7] hover:text-white"
         >
           <span>{lang === 'en' ? 'Open Map' : 'ካርታ ክፈት'}</span>
           <ExternalLink className="h-3.5 w-3.5" />
@@ -112,6 +112,7 @@ function OfficeLocationLayout({
   hoursDisplay,
   phoneDisplay,
   phoneRaw,
+  emailDisplay,
   gmDisplay,
   directionsHref,
   searchSlot,
@@ -123,6 +124,7 @@ function OfficeLocationLayout({
   hoursDisplay: string;
   phoneDisplay: string;
   phoneRaw: string;
+  emailDisplay?: string;
   gmDisplay: string;
   directionsHref: string;
   searchSlot?: ReactNode;
@@ -147,7 +149,7 @@ function OfficeLocationLayout({
               : `${gmDisplay ? `ከ${gmDisplay} እና ከቡድናችን ጋር` : 'ከቡድናችን ጋር'} በአካል በመገናኘት ስለ ፊኒሺንግ ስራዎ ይመካከሩ።`}
           </p>
 
-          <div className="mt-6 divide-y divide-stone-900/10 rounded-2xl border border-stone-900/10 bg-gradient-to-b from-white/80 to-white/60 p-6 backdrop-blur-md dark:divide-white/10 dark:border-white/10 dark:from-white/[0.06] dark:to-white/[0.025]">
+          <div className="mt-6 divide-y divide-stone-900/10 rounded-2xl border border-stone-900/10 bg-white/80 p-6 shadow-sm backdrop-blur-md dark:divide-white/10 dark:border-white/15 dark:bg-white/[0.04]">
             <div className="flex items-start gap-3.5 pb-4">
               <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#CA8A04]/15 text-[#A16207] dark:bg-[#FACC15]/15 dark:text-[#FACC15]">
                 <MapPin className="h-5 w-5" />
@@ -182,7 +184,7 @@ function OfficeLocationLayout({
             )}
 
             {phoneDisplay && (
-              <div className="flex items-start gap-3.5 pt-4">
+              <div className="flex items-start gap-3.5 py-4 last:pb-0">
                 <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#CA8A04]/15 text-[#A16207] dark:bg-[#FACC15]/15 dark:text-[#FACC15]">
                   <Phone className="h-5 w-5" />
                 </div>
@@ -199,6 +201,25 @@ function OfficeLocationLayout({
                 </div>
               </div>
             )}
+
+            {emailDisplay && (
+              <div className="mt-2 flex items-start gap-3.5 rounded-xl bg-[#E0F2FE]/65 p-3 dark:bg-[#38BDF8]/[0.12]">
+                <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0284C7] text-white dark:bg-[#38BDF8] dark:text-[#0B0B0A]">
+                  <Mail className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[#0369A1] dark:text-[#7DD3FC]">
+                    {lang === 'en' ? 'Official Email' : 'ኦፊሴላዊ ኢሜይል'}
+                  </p>
+                  <a
+                    href={`mailto:${emailDisplay}`}
+                    className="mt-1 inline-block text-sm font-semibold text-[#141413] break-all transition-colors hover:text-[#0284C7] dark:text-white dark:hover:text-[#38BDF8]"
+                  >
+                    {emailDisplay}
+                  </a>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -211,7 +232,7 @@ function OfficeLocationLayout({
             rel="noopener noreferrer"
             className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#141413] px-5 py-3 text-sm font-medium text-white transition-all duration-150 hover:bg-stone-800 sm:w-auto dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
           >
-            <Navigation className="h-4 w-4" />
+            <Navigation className="h-4 w-4 text-[#38BDF8] dark:text-[#0369A1]" />
             <span>{lang === 'en' ? 'Get Directions on Google Maps' : 'በጎግል ካርታ አቅጣጫ ይመልከቱ'}</span>
             <ExternalLink className="h-3.5 w-3.5 opacity-80" />
           </a>
@@ -220,7 +241,7 @@ function OfficeLocationLayout({
 
       {/* Right: Interactive Map */}
       <div className="lg:col-span-7">
-        <div className="relative h-[380px] w-full overflow-hidden rounded-2xl border border-stone-900/15 bg-white/50 backdrop-blur-md sm:h-[460px] lg:h-full lg:min-h-[480px] dark:border-white/15 dark:bg-white/[0.04]">
+        <div className="relative h-[380px] w-full overflow-hidden rounded-2xl border border-stone-900/15 bg-white/50 shadow-sm backdrop-blur-md transition-colors hover:border-[#CA8A04]/70 sm:h-[460px] lg:h-full lg:min-h-[480px] dark:border-white/15 dark:bg-white/[0.04] dark:hover:border-[#FACC15]/70">
           {mapSlot}
         </div>
       </div>
@@ -421,6 +442,7 @@ function OfficeMapInner({
     (lang === 'en' ? 'Mon – Sat · 8:30 AM – 6:00 PM' : 'ሰኞ – ቅዳሜ · ከጠዋቱ 2:30 – ምሽቱ 12:00');
   const phoneDisplay = brand.phoneDisplay?.trim() || '+251 960 131 020';
   const phoneRaw = brand.phoneRaw?.trim() || '+251960131020';
+  const emailDisplay = brand.email?.trim() || '';
   const gmDisplay = (lang === 'en' ? brand.generalManagerEn : brand.generalManagerAm)?.trim() ?? '';
   const officeName = officePlace?.name || 'MODERN HOME FINISHING';
 
@@ -544,6 +566,7 @@ function OfficeMapInner({
       hoursDisplay={hoursDisplay}
       phoneDisplay={phoneDisplay}
       phoneRaw={phoneRaw}
+      emailDisplay={emailDisplay}
       gmDisplay={gmDisplay}
       directionsHref={directionsHref}
       searchSlot={searchSlot}
@@ -565,6 +588,7 @@ function OfficeFallbackLocation({lang}: {lang: 'en' | 'am'}) {
     (lang === 'en' ? 'Mon – Sat · 8:30 AM – 6:00 PM' : 'ሰኞ – ቅዳሜ · ከጠዋቱ 2:30 – ምሽቱ 12:00');
   const phoneDisplay = brand.phoneDisplay?.trim() || '+251 960 131 020';
   const phoneRaw = brand.phoneRaw?.trim() || '+251960131020';
+  const emailDisplay = brand.email?.trim() || '';
   const gmDisplay = (lang === 'en' ? brand.generalManagerEn : brand.generalManagerAm)?.trim() ?? '';
   const officeName = 'MODERN HOME FINISHING';
 
@@ -580,6 +604,7 @@ function OfficeFallbackLocation({lang}: {lang: 'en' | 'am'}) {
       hoursDisplay={hoursDisplay}
       phoneDisplay={phoneDisplay}
       phoneRaw={phoneRaw}
+      emailDisplay={emailDisplay}
       gmDisplay={gmDisplay}
       directionsHref={directionsHref}
       mapSlot={

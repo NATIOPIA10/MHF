@@ -287,7 +287,7 @@ export function Navbar({onRequestQuote}: NavbarProps) {
           aria-expanded={isOpen}
           aria-controls={menuId}
           onClick={() => setOpenDesktopMenu((prev) => (prev === category.id ? null : category.id))}
-          className={`relative inline-flex items-center gap-1.5 text-sm font-medium transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer after:absolute after:-bottom-1 after:left-0 after:h-[1.5px] after:bg-[#CA8A04] after:transition-all after:duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04] dark:after:bg-[#FACC15] ${
+          className={`relative inline-flex items-center gap-1.5 text-sm font-medium transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer after:absolute after:-bottom-1 after:left-0 after:h-[1.5px] after:bg-gradient-to-r after:from-[#CA8A04] after:to-[#FACC15] after:transition-all after:duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04] dark:after:from-[#FACC15] dark:after:to-[#FDE047] ${
             isActive || isOpen
               ? 'text-[#141413] after:w-full dark:text-white'
               : 'text-stone-600 after:w-0 hover:text-[#141413] hover:after:w-full dark:text-stone-400 dark:hover:text-white'
@@ -312,7 +312,7 @@ export function Navbar({onRequestQuote}: NavbarProps) {
               transition={{duration: 0.15, ease: [0.16, 1, 0.3, 1]}}
               className={`absolute top-full z-50 w-72 pt-3 ${alignRight ? 'right-0' : 'left-0'}`}
             >
-              <div className="rounded-xl border border-stone-900/10 bg-[#FAF9F6]/95 p-1.5 shadow-xl shadow-stone-900/10 backdrop-blur-xl dark:border-white/15 dark:bg-[#141413]/95 dark:shadow-black/50">
+              <div className="rounded-xl border border-stone-900/10 bg-[#FAF9F6]/95 p-1.5 shadow-xl shadow-stone-900/10 backdrop-blur-xl dark:border-white/15 dark:bg-[#141413]/95 dark:shadow-black/60">
                 {category.items.map((item) => {
                   const Icon = item.icon;
                   const itemActive = isItemActive(item);
@@ -334,14 +334,14 @@ export function Navbar({onRequestQuote}: NavbarProps) {
                       className={`group flex items-start gap-3 rounded-lg px-3 py-2.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#CA8A04] ${
                         itemActive
                           ? 'bg-[#CA8A04]/12 dark:bg-[#FACC15]/12'
-                          : 'hover:bg-stone-900/5 dark:hover:bg-white/[0.06]'
+                          : 'hover:bg-stone-100/85 dark:hover:bg-white/[0.06]'
                       }`}
                     >
                       <span
                         className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors ${
                           itemActive
                             ? 'border-[#CA8A04]/40 bg-[#CA8A04]/15 text-[#A16207] dark:border-[#FACC15]/40 dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
-                            : 'border-stone-900/10 bg-white/80 text-stone-600 group-hover:border-[#CA8A04]/35 group-hover:text-[#A16207] dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-300 dark:group-hover:border-[#FACC15]/35 dark:group-hover:text-[#FACC15]'
+                            : 'border-stone-900/10 bg-stone-900/[0.04] text-stone-700 group-hover:border-[#0284C7]/45 group-hover:bg-[#E0F2FE]/70 group-hover:text-[#0369A1] dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-300 dark:group-hover:border-[#38BDF8]/40 dark:group-hover:bg-[#38BDF8]/15 dark:group-hover:text-[#7DD3FC]'
                         }`}
                       >
                         <Icon className="h-4 w-4" aria-hidden="true" />
@@ -372,7 +372,7 @@ export function Navbar({onRequestQuote}: NavbarProps) {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-stone-900/10 bg-[#FAF9F6]/45 backdrop-blur-xl transition-colors duration-200 dark:border-white/10 dark:bg-[#0D0D0C]/45">
+    <header className="sticky top-0 z-40 border-b border-stone-900/10 bg-[#FAF9F6]/65 backdrop-blur-xl transition-colors duration-200 dark:border-white/15 dark:bg-[#0D0D0C]/65">
       <div className="flex h-16 w-full items-center justify-between gap-2 px-3 sm:gap-8 sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
         {/* Zone 1: Single-line brand mark */}
         <Link
@@ -397,13 +397,21 @@ export function Navbar({onRequestQuote}: NavbarProps) {
             to="/properties"
             aria-current={isPropertiesRoute ? 'page' : undefined}
             onClick={() => setOpenDesktopMenu(null)}
-            className={`relative text-sm font-medium transition-colors duration-150 whitespace-nowrap shrink-0 after:absolute after:-bottom-1 after:left-0 after:h-[1.5px] after:bg-[#CA8A04] after:transition-all after:duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04] dark:after:bg-[#FACC15] ${
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-sm font-semibold transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0284C7] ${
               isPropertiesRoute
-                ? 'text-[#141413] after:w-full dark:text-white'
-                : 'text-stone-600 after:w-0 hover:text-[#141413] hover:after:w-full dark:text-stone-400 dark:hover:text-white'
+                ? 'border-[#CA8A04]/70 bg-[#CA8A04]/15 text-[#92400E] dark:border-[#FACC15]/70 dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
+                : 'border-stone-900/15 bg-white/55 text-[#141413] hover:border-[#0284C7]/60 hover:bg-[#E0F2FE]/55 hover:text-[#0369A1] dark:border-white/15 dark:bg-white/[0.04] dark:text-stone-100 dark:hover:border-[#38BDF8]/60 dark:hover:bg-[#38BDF8]/12 dark:hover:text-[#7DD3FC]'
             }`}
           >
-            {lang === 'en' ? 'Houses for Sale' : 'ቤቶች ለሽያጭ'}
+            <Building2
+              className={`h-3.5 w-3.5 shrink-0 ${
+                isPropertiesRoute
+                  ? 'text-[#A16207] dark:text-[#FACC15]'
+                  : 'text-[#0284C7] dark:text-[#38BDF8]'
+              }`}
+              aria-hidden="true"
+            />
+            <span>{lang === 'en' ? 'Houses for Sale' : 'ቤቶች ለሽያጭ'}</span>
           </Link>
 
           {renderCategoryDropdown(categories[2], true)}
@@ -448,11 +456,11 @@ export function Navbar({onRequestQuote}: NavbarProps) {
             type="button"
             onClick={toggleTheme}
             aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-stone-900/10 bg-white/55 px-2.5 text-xs font-medium text-[#141413] backdrop-blur-md transition-colors hover:border-stone-400 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-100 dark:hover:border-white/30"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-stone-900/10 bg-white/60 px-2.5 text-xs font-medium text-[#141413] backdrop-blur-md transition-colors hover:border-[#CA8A04]/60 hover:text-[#A16207] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-100 dark:hover:border-[#FACC15]/60 dark:hover:text-[#FACC15]"
           >
             {theme === 'light' ? (
               <>
-                <Moon className="h-3.5 w-3.5" />
+                <Moon className="h-3.5 w-3.5 text-[#0284C7]" />
                 <span className="hidden sm:inline">{lang === 'en' ? 'Dark' : 'ጨለማ'}</span>
               </>
             ) : (
@@ -576,13 +584,21 @@ export function Navbar({onRequestQuote}: NavbarProps) {
                 to="/properties"
                 aria-current={isPropertiesRoute ? 'page' : undefined}
                 onClick={() => setMobileOpen(false)}
-                className={`rounded-xl border px-3.5 py-2.5 text-base font-medium transition-colors ${
+                className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-base font-semibold transition-colors ${
                   isPropertiesRoute
-                    ? 'border-[#CA8A04]/30 bg-[#CA8A04]/15 text-[#A16207] dark:border-[#FACC15]/30 dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
-                    : 'border-stone-900/10 bg-white/55 text-[#141413] hover:bg-stone-100 dark:border-white/10 dark:bg-white/[0.03] dark:text-stone-100 dark:hover:bg-stone-800/70'
+                    ? 'border-[#CA8A04]/70 bg-[#CA8A04]/15 text-[#92400E] dark:border-[#FACC15]/70 dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
+                    : 'border-stone-900/15 bg-white/65 text-[#141413] hover:border-[#0284C7]/60 hover:bg-[#E0F2FE]/55 hover:text-[#0369A1] dark:border-white/15 dark:bg-white/[0.04] dark:text-stone-100 dark:hover:border-[#38BDF8]/60 dark:hover:bg-[#38BDF8]/12 dark:hover:text-[#7DD3FC]'
                 }`}
               >
-                {lang === 'en' ? 'Houses for Sale' : 'ቤቶች ለሽያጭ'}
+                <span>{lang === 'en' ? 'Houses for Sale' : 'ቤቶች ለሽያጭ'}</span>
+                <Building2
+                  className={`h-4 w-4 shrink-0 ${
+                    isPropertiesRoute
+                      ? 'text-[#A16207] dark:text-[#FACC15]'
+                      : 'text-[#0284C7] dark:text-[#38BDF8]'
+                  }`}
+                  aria-hidden="true"
+                />
               </Link>
 
               {categories.slice(2).map((category) => {

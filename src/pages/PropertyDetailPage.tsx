@@ -437,7 +437,7 @@ export function PropertyDetailPage() {
           type="button"
           onClick={handleShare}
           aria-live="polite"
-          className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-stone-900/15 bg-white/75 px-3.5 py-2 text-xs font-semibold text-[#141413] transition-colors hover:border-[#CA8A04] hover:bg-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-100 dark:hover:border-[#FACC15]"
+          className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[#0284C7]/35 bg-white/80 px-3.5 py-2 text-xs font-semibold text-[#0369A1] transition-colors hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7] dark:border-[#38BDF8]/35 dark:bg-white/[0.06] dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
         >
           {shareCopied ? (
             <>
@@ -446,7 +446,7 @@ export function PropertyDetailPage() {
             </>
           ) : (
             <>
-              <Share2 className="h-4 w-4 text-[#CA8A04] dark:text-[#FACC15]" aria-hidden="true" />
+              <Share2 className="h-4 w-4" aria-hidden="true" />
               <span>{lang === 'en' ? 'Share' : 'አጋራ'}</span>
             </>
           )}
@@ -475,7 +475,7 @@ export function PropertyDetailPage() {
             <div
               onTouchStart={(e) => handleTouchStart(e.changedTouches[0].clientX)}
               onTouchEnd={(e) => handleTouchEnd(e.changedTouches[0].clientX)}
-              className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-stone-900/10 bg-stone-200 dark:border-white/10 dark:bg-stone-900"
+              className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-stone-900/12 bg-stone-200 shadow-sm dark:border-white/15 dark:bg-stone-900"
             >
               <AnimatePresence mode="wait">
                 {activePhoto ? (
@@ -548,9 +548,9 @@ export function PropertyDetailPage() {
                     type="button"
                     onClick={() => setLightboxOpen(true)}
                     aria-label={lang === 'en' ? 'Open full-screen gallery' : 'ፎቶውን በሙሉ ስክሪን ክፈት'}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-black/75 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-black cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-white/20 bg-black/75 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-black cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
                   >
-                    <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Maximize2 className="h-3.5 w-3.5 text-[#38BDF8]" aria-hidden="true" />
                     <span>{lang === 'en' ? 'Full screen' : 'ሙሉ ስክሪን'}</span>
                   </button>
                 </div>
@@ -571,7 +571,7 @@ export function PropertyDetailPage() {
                       aria-current={isActive ? 'true' : undefined}
                       className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-xl border-2 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] ${
                         isActive
-                          ? 'border-[#CA8A04] shadow-sm dark:border-[#FACC15]'
+                          ? 'border-[#CA8A04] shadow-[0_0_14px_rgba(202,138,4,0.28)] dark:border-[#FACC15]'
                           : 'border-transparent opacity-65 hover:opacity-100'
                       }`}
                     >
@@ -629,7 +629,7 @@ export function PropertyDetailPage() {
                 {formatPrice(property.priceETB, lang)}
               </p>
               {property.priceNegotiable && (
-                <span className="rounded-md bg-[#CA8A04]/15 px-2.5 py-0.5 text-xs font-semibold text-[#A16207] dark:bg-[#FACC15]/15 dark:text-[#FACC15]">
+                <span className="rounded-md border border-[#0284C7]/25 bg-[#E0F2FE]/80 px-2.5 py-0.5 text-xs font-bold text-[#0369A1] dark:border-[#38BDF8]/30 dark:bg-[#38BDF8]/15 dark:text-[#7DD3FC]">
                   {lang === 'en' ? 'Price negotiable' : 'ዋጋው ድርድር አለው'}
                 </span>
               )}
@@ -648,18 +648,28 @@ export function PropertyDetailPage() {
               {lang === 'en' ? 'Key Facts' : 'ዋና ዋና መረጃዎች'}
             </h2>
             <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {keyFacts.map((fact) => {
+              {keyFacts.map((fact, idx) => {
                 const Icon = fact.icon;
+                const isSkyValue = idx === 3 || idx === 8;
                 return (
                   <div
                     key={fact.label}
                     className="rounded-xl border border-stone-900/10 bg-white/75 p-4 dark:border-white/10 dark:bg-white/[0.03]"
                   >
-                    <div className="flex items-center gap-2 text-xs font-medium text-stone-500 dark:text-stone-400">
-                      <Icon className="h-4 w-4 text-[#CA8A04] dark:text-[#FACC15]" aria-hidden="true" />
+                    <div className="flex items-center gap-2 text-xs font-medium text-stone-600 dark:text-stone-400">
+                      <Icon
+                        className="h-4 w-4 text-[#CA8A04] dark:text-[#FACC15]"
+                        aria-hidden="true"
+                      />
                       <span>{fact.label}</span>
                     </div>
-                    <p className="mt-1.5 font-display text-base font-semibold text-[#141413] tabular-nums dark:text-white">
+                    <p
+                      className={`mt-1.5 font-display text-base font-semibold tabular-nums ${
+                        isSkyValue
+                          ? 'text-[#0369A1] dark:text-[#7DD3FC]'
+                          : 'text-[#141413] dark:text-white'
+                      }`}
+                    >
                       {fact.value}
                     </p>
                   </div>
@@ -716,7 +726,7 @@ export function PropertyDetailPage() {
                 href={mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-lg border border-stone-900/20 bg-white px-4 py-2.5 text-xs font-semibold text-[#141413] transition-colors hover:border-[#CA8A04] hover:text-[#A16207] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15] dark:hover:text-[#FACC15]"
+                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-lg border border-[#0284C7]/45 bg-[#E0F2FE]/55 px-4 py-2.5 text-xs font-semibold text-[#0369A1] transition-colors hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7] dark:border-[#38BDF8]/40 dark:bg-[#38BDF8]/12 dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
               >
                 <span>
                   {lang === 'en' ? 'Open in Google Maps' : 'በGoogle ካርታ ይክፈቱ'}
@@ -729,7 +739,7 @@ export function PropertyDetailPage() {
 
         {/* Right Column: Sticky Contact Card */}
         <aside className="lg:sticky lg:top-24 lg:col-span-4">
-          <div className="rounded-2xl border border-stone-900/15 bg-white/85 p-6 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-white/[0.05]">
+          <div className="rounded-2xl border border-[#CA8A04]/35 bg-white/85 p-6 shadow-sm backdrop-blur-md dark:border-[#FACC15]/30 dark:bg-white/[0.04]">
             <p className="text-xs font-semibold tracking-widest text-[#A16207] uppercase dark:text-[#FACC15]">
               {lang === 'en' ? 'Property Inquiry' : 'የንብረት ጥያቄ'}
             </p>
@@ -776,7 +786,7 @@ export function PropertyDetailPage() {
 
               <a
                 href={`tel:${brand.phoneRaw}`}
-                className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg border border-stone-900/20 bg-white px-5 py-3 text-sm font-semibold text-[#141413] transition-colors hover:border-[#CA8A04] hover:text-[#A16207] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15] dark:hover:text-[#FACC15]"
+                className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg border border-stone-900/15 bg-white px-5 py-3 text-sm font-semibold text-[#141413] transition-colors hover:border-[#CA8A04] hover:text-[#A16207] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15] dark:hover:text-[#FACC15]"
               >
                 <Phone className="h-4 w-4 text-[#CA8A04] dark:text-[#FACC15]" aria-hidden="true" />
                 <span className="tabular-nums">
@@ -805,7 +815,7 @@ export function PropertyDetailPage() {
             </h2>
             <Link
               to="/properties"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#A16207] hover:underline dark:text-[#FACC15]"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#0284C7]/45 bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-[#0369A1] transition-colors hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white dark:border-[#38BDF8]/40 dark:bg-white/[0.05] dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
             >
               <span>{lang === 'en' ? 'View all listings' : 'ሁሉንም ይመልከቱ'}</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -824,7 +834,7 @@ export function PropertyDetailPage() {
                 <Link
                   key={item.id}
                   to={`/properties/${item.id}`}
-                  className="group overflow-hidden rounded-2xl border border-stone-900/10 bg-white/75 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CA8A04]/60 hover:bg-white hover:shadow-md dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-[#FACC15]/55 dark:hover:bg-white/[0.08]"
+                  className="group overflow-hidden rounded-2xl border border-stone-900/10 bg-white/80 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CA8A04]/60 hover:bg-white hover:shadow-[0_14px_34px_rgba(202,138,4,0.12)] dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-[#FACC15]/60 dark:hover:bg-white/[0.08]"
                 >
                   <div className="relative aspect-[16/10] w-full overflow-hidden bg-stone-200 dark:bg-stone-900">
                     {item.images[0] ? (

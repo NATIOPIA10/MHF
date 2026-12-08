@@ -9,12 +9,20 @@
   --color-alabaster: #FAF9F6;
   --color-gold: #EAB308;
   --color-gold-deep: #CA8A04;
+  --color-sky-brand: #38BDF8;
+  --color-sky-soft: #7DD3FC;
+  --color-sky-deep: #0284C7;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+  }
+
+  ::selection {
+    background-color: rgba(56, 189, 248, 0.28);
+    color: inherit;
   }
 
   h1, h2, h3, h4, .font-display {

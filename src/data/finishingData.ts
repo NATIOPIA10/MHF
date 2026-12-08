@@ -114,7 +114,7 @@ export const BRAND_INFO = {
   youtubeChannelUrl: 'https://www.youtube.com/@modernfinishing2026',
   phoneDisplay: '+251 960 131 020',
   phoneRaw: '+251960131020',
-  email: 'natnaeltsedeke7@gmail.com',
+  email: 'Modernhomefinishing27@gmail.com',
   officeAddressEn: 'Addis Ababa, opposite Lebu Medhane Alem',
   officeAddressAm: 'አዲስ አበባ፣ ለቡ መድኃኔዓለም ፊት ለፊት',
   officeHoursEn: 'Mon – Sat · 8:30 AM – 6:00 PM',

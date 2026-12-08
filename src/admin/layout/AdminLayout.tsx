@@ -171,7 +171,7 @@ export function AdminLayout() {
           onClick={() => isMobile && setMobileMenuOpen(false)}
           className="flex items-center gap-2.5 overflow-hidden"
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-stone-200 bg-[#FAF9F6] dark:border-stone-800 dark:bg-stone-900">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-stone-200 bg-stone-50 dark:border-stone-800 dark:bg-stone-900">
             <BrandLogoMark className="h-6 w-6 shrink-0" />
           </div>
           {(!collapsed || isMobile) && (
@@ -179,7 +179,7 @@ export function AdminLayout() {
               <p className="truncate font-display text-base font-semibold tracking-tight text-stone-900 dark:text-white">
                 MHF Admin
               </p>
-              <p className="truncate text-xs font-medium text-stone-500 dark:text-stone-400">
+              <p className="truncate text-xs font-medium text-[#0284C7] dark:text-[#38BDF8]">
                 Modern Home Finishing
               </p>
             </div>
@@ -279,9 +279,9 @@ export function AdminLayout() {
           to="/"
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center justify-center gap-2 rounded-lg border border-stone-200 px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-100 dark:border-stone-800 dark:text-stone-300 dark:hover:bg-stone-900"
+          className="flex items-center justify-center gap-2 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm font-semibold text-stone-800 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200 dark:hover:border-[#38BDF8] dark:hover:bg-[#38BDF8]/15 dark:hover:text-[#7DD3FC]"
         >
-          <ExternalLink className="h-4 w-4 shrink-0" />
+          <ExternalLink className="h-4 w-4 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" />
           {(!collapsed || isMobile) && <span>Public Website</span>}
         </Link>
       </div>
@@ -360,7 +360,7 @@ export function AdminLayout() {
               type="button"
               onClick={() => setAdminLang(adminLang === 'en' ? 'am' : 'en')}
               aria-label="Toggle admin language"
-              className="rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-stone-700 transition hover:bg-stone-100 dark:border-stone-800 dark:text-stone-200 dark:hover:bg-stone-900"
+              className="rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-stone-700 transition hover:border-[#CA8A04] hover:text-[#A16207] dark:border-stone-800 dark:text-stone-200 dark:hover:border-[#FACC15] dark:hover:text-[#FACC15]"
             >
               {adminLang === 'en' ? 'EN / አማ' : 'አማ / EN'}
             </button>
@@ -369,9 +369,9 @@ export function AdminLayout() {
               type="button"
               onClick={toggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-              className="rounded-lg border border-stone-200 p-2 text-stone-700 transition hover:bg-stone-100 dark:border-stone-800 dark:text-stone-200 dark:hover:bg-stone-900"
+              className="rounded-lg border border-stone-200 p-2 text-stone-700 transition hover:border-[#0284C7] hover:text-[#0284C7] dark:border-stone-800 dark:text-stone-200 dark:hover:border-[#38BDF8] dark:hover:text-[#38BDF8]"
             >
-              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              {theme === 'dark' ? <Sun className="h-4 w-4 text-[#FACC15]" /> : <Moon className="h-4 w-4 text-[#0284C7]" />}
             </button>
 
             <button

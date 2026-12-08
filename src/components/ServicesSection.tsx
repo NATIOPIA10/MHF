@@ -32,10 +32,11 @@ export function ServicesSection({lang, onSelectService}: ServicesSectionProps) {
     >
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
         <div className="lg:sticky lg:top-24 lg:col-span-4 lg:self-start">
-          <p className="text-xs font-medium tracking-wide text-[#A16207] dark:text-[#FACC15]">
-            {lang === 'en'
-              ? `Services Offered${countLabel}`
-              : `የሚሰጡ አገልግሎቶች${countLabel}`}
+          <p className="text-xs font-semibold tracking-wide text-[#A16207] dark:text-[#FACC15]">
+            <span>{lang === 'en' ? 'Services Offered' : 'የሚሰጡ አገልግሎቶች'}</span>
+            {countLabel && (
+              <span className="text-[#0284C7] dark:text-[#38BDF8]">{countLabel}</span>
+            )}
           </p>
           <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#141413] sm:text-4xl [text-wrap:balance] dark:text-white">
             {lang === 'en'
@@ -50,7 +51,7 @@ export function ServicesSection({lang, onSelectService}: ServicesSectionProps) {
 
           {/* Leadership Card (strictly from DB team_members / company_profile when PHP is active) */}
           {(gmName || gmPhoto) && (
-            <figure className="mt-7 overflow-hidden rounded-2xl border border-stone-900/10 bg-white/65 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]">
+            <figure className="mt-7 overflow-hidden rounded-2xl border border-stone-900/10 bg-white/75 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-white/[0.04]">
               {gmPhoto && (
                 <div className="relative aspect-[4/4.2] w-full overflow-hidden bg-stone-200 dark:bg-stone-900">
                   <img
@@ -118,7 +119,7 @@ export function ServicesSection({lang, onSelectService}: ServicesSectionProps) {
                   delay: index * 0.05,
                   ease: [0.16, 1, 0.3, 1],
                 }}
-                className="group flex flex-col justify-between gap-4 py-6 sm:flex-row sm:items-start sm:gap-8"
+                className="group -mx-3 flex flex-col justify-between gap-4 rounded-xl px-3 py-6 transition-colors hover:bg-stone-900/[0.03] sm:flex-row sm:items-start sm:gap-8 dark:hover:bg-white/[0.03]"
               >
                 <div className="flex items-start gap-4 sm:gap-6">
                   <span className="font-display text-lg font-semibold text-[#A16207] tabular-nums dark:text-[#FACC15]">
@@ -139,7 +140,7 @@ export function ServicesSection({lang, onSelectService}: ServicesSectionProps) {
                       </p>
                     )}
                     {(service.priceFrom != null || service.priceTo != null) && (
-                      <p className="mt-2 text-xs font-semibold text-[#A16207] tabular-nums dark:text-[#FACC15]">
+                      <p className="mt-2.5 inline-block rounded-lg border border-[#0284C7]/25 bg-[#0EA5E9]/10 px-2.5 py-1 text-xs font-semibold text-[#0369A1] tabular-nums dark:border-[#38BDF8]/30 dark:bg-[#38BDF8]/12 dark:text-[#7DD3FC]">
                         {service.priceFrom != null && service.priceTo != null
                           ? `${service.priceFrom.toLocaleString()} – ${service.priceTo.toLocaleString()} ETB`
                           : service.priceFrom != null
@@ -154,7 +155,7 @@ export function ServicesSection({lang, onSelectService}: ServicesSectionProps) {
                 <button
                   type="button"
                   onClick={() => onSelectService(service.title)}
-                  className="inline-flex items-center gap-1.5 self-start rounded-lg border border-stone-900/15 bg-white/55 px-3.5 py-2 text-xs font-medium text-[#141413] backdrop-blur-md transition-all duration-150 hover:border-[#141413] hover:bg-[#141413] hover:text-white whitespace-nowrap shrink-0 sm:mt-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.04] dark:text-stone-100 dark:hover:border-[#FACC15] dark:hover:bg-[#FACC15] dark:hover:text-[#141413]"
+                  className="inline-flex items-center gap-1.5 self-start rounded-lg border border-stone-900/20 bg-white/80 px-3.5 py-2 text-xs font-semibold text-[#141413] backdrop-blur-md transition-all duration-150 hover:border-[#141413] hover:bg-[#141413] hover:text-white whitespace-nowrap shrink-0 sm:mt-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/20 dark:bg-white/[0.05] dark:text-stone-100 dark:hover:border-[#FACC15] dark:hover:bg-[#FACC15] dark:hover:text-[#141413]"
                 >
                   <span>{lang === 'en' ? 'Inquire' : 'ይጠይቁ'}</span>
                   <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />

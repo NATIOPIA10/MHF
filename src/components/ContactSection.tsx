@@ -1,5 +1,5 @@
 import {type FormEvent, useEffect, useRef, useState} from 'react';
-import {AlertCircle, CheckCircle2, Phone, Send} from 'lucide-react';
+import {AlertCircle, CheckCircle2, Mail, Phone, Send} from 'lucide-react';
 import {AnimatePresence, motion} from 'motion/react';
 import {useAppContext} from '../context/AppContext';
 import {submitPublicInquiryToPhp} from '../admin/api/phpApi';
@@ -303,6 +303,21 @@ export function ContactSection({
                 </div>
               )}
 
+              {brand.email?.trim() && (
+                <div className="rounded-xl border border-[#0284C7]/35 bg-[#E0F2FE]/65 p-3.5 dark:border-[#38BDF8]/35 dark:bg-[#38BDF8]/[0.12]">
+                  <p className="text-xs font-semibold text-[#0369A1] dark:text-[#7DD3FC]">
+                    {lang === 'en' ? 'Official Email' : 'ኦፊሴላዊ ኢሜይል'}
+                  </p>
+                  <a
+                    href={`mailto:${brand.email.trim()}`}
+                    className="mt-1 inline-flex items-center gap-2 text-sm font-semibold text-[#141413] break-all transition-colors hover:text-[#0284C7] dark:text-white dark:hover:text-[#38BDF8]"
+                  >
+                    <Mail className="h-4 w-4 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" />
+                    <span>{brand.email.trim()}</span>
+                  </a>
+                </div>
+              )}
+
               {hasEnabledSocials && (
                 <div>
                   <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
@@ -355,7 +370,7 @@ export function ContactSection({
 
         {/* Right column: Interactive Inquiry Form */}
         <div className="lg:col-span-7">
-          <div className="rounded-2xl border border-stone-900/10 bg-white/60 p-6 backdrop-blur-md sm:p-8 dark:border-white/10 dark:bg-white/[0.04]">
+          <div className="rounded-2xl border border-stone-900/10 bg-white/75 p-6 shadow-sm backdrop-blur-md sm:p-8 dark:border-white/15 dark:bg-white/[0.04]">
             <AnimatePresence mode="wait">
               {submittedRef ? (
                 <motion.div
@@ -384,12 +399,12 @@ export function ContactSection({
                       : 'የፊኒሺንግ ጥያቄዎ ተዘጋጅቷል። ለፈጣን ምላሽ ከታች ባለው ስልክ ቁጥር በመደወል የማጣቀሻ ቁጥርዎን ማሳወቅ ይችላሉ።'}
                   </p>
 
-                  <div className="mt-6 rounded-xl border border-stone-900/10 bg-white/50 p-4 text-sm backdrop-blur-sm dark:border-white/10 dark:bg-white/[0.03]">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-3 dark:border-stone-800">
-                      <span className="text-stone-500 dark:text-stone-400">
+                  <div className="mt-6 rounded-xl border border-[#0284C7]/45 bg-[#E0F2FE]/70 p-4 text-sm backdrop-blur-sm dark:border-[#38BDF8]/45 dark:bg-[#38BDF8]/[0.14]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#0284C7]/20 pb-3 dark:border-[#38BDF8]/20">
+                      <span className="text-stone-700 dark:text-stone-200">
                         {lang === 'en' ? 'Reference Code' : 'የማጣቀሻ ቁጥር'}
                       </span>
-                      <span className="font-mono font-semibold text-[#141413] tabular-nums dark:text-white">
+                      <span className="font-mono font-bold text-[#0369A1] tabular-nums dark:text-[#7DD3FC]">
                         {submittedRef}
                       </span>
                     </div>
@@ -628,7 +643,7 @@ export function ContactSection({
                   )}
 
                   <div className="flex flex-col items-start justify-between gap-4 pt-1 sm:flex-row sm:items-center">
-                    <p className="text-xs text-stone-500 dark:text-stone-400">
+                    <p className="rounded-lg border border-[#0284C7]/25 bg-[#0EA5E9]/10 px-3 py-1.5 text-xs font-semibold text-[#0369A1] dark:border-[#38BDF8]/30 dark:bg-[#38BDF8]/12 dark:text-[#7DD3FC]">
                       {lang === 'en'
                         ? 'Free site measurement & material guidance included.'
                         : 'ነጻ የቦታ ልኬት እና የማቴሪያል ምክር ያካትታል።'}

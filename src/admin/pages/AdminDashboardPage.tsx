@@ -95,7 +95,7 @@ export default function AdminDashboardPage() {
               type="button"
               onClick={() => void loadDashboard(true)}
               disabled={loading || refreshing}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 shadow-xs transition hover:border-[#CA8A04] hover:text-stone-900 disabled:opacity-50 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-200 dark:hover:border-[#FACC15]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 shadow-xs transition hover:border-[#CA8A04] hover:text-[#A16207] disabled:opacity-50 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200 dark:hover:border-[#FACC15] dark:hover:text-[#FACC15]"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
               <span>{isEn ? 'Refresh' : 'አድስ'}</span>
@@ -158,11 +158,11 @@ export default function AdminDashboardPage() {
 
         <Link
           to="/admin/properties"
-          className="rounded-xl border border-stone-200 bg-white p-4 shadow-xs transition hover:border-[#CA8A04] dark:border-stone-800 dark:bg-stone-950 dark:hover:border-[#FACC15]"
+          className="rounded-xl border border-stone-200 bg-white p-4 shadow-xs transition hover:border-[#0284C7] dark:border-stone-800 dark:bg-stone-950 dark:hover:border-[#38BDF8]"
         >
           <div className="flex items-center justify-between text-xs font-semibold text-stone-500 dark:text-stone-400">
             <span>{isEn ? 'Active Properties' : 'ንቁ ቤቶች'}</span>
-            <Home className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            <Home className="h-4 w-4 text-[#0284C7] dark:text-[#38BDF8]" />
           </div>
           <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-stone-900 dark:text-white">
             {loading ? '—' : formatInt(summary?.activeListingsCount)}
@@ -198,7 +198,7 @@ export default function AdminDashboardPage() {
         >
           <div className="flex items-center justify-between text-xs font-semibold text-stone-500 dark:text-stone-400">
             <span>{isEn ? 'Live Promos / Ads' : 'ንቁ ማስታወቂያዎች'}</span>
-            <Megaphone className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+            <Megaphone className="h-4 w-4 text-[#CA8A04] dark:text-[#FACC15]" />
           </div>
           <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-stone-900 dark:text-white">
             {loading ? '—' : formatInt(summary?.activeAdsCount)}
@@ -270,11 +270,11 @@ export default function AdminDashboardPage() {
 
           <Link
             to="/admin/suppliers"
-            className="rounded-xl border border-stone-200 bg-white p-3.5 shadow-xs transition hover:border-[#CA8A04] dark:border-stone-800 dark:bg-stone-950 dark:hover:border-[#FACC15]"
+            className="rounded-xl border border-stone-200 bg-white p-3.5 shadow-xs transition hover:border-[#0284C7] dark:border-stone-800 dark:bg-stone-950 dark:hover:border-[#38BDF8]"
           >
             <div className="flex items-center justify-between text-xs font-semibold text-stone-500 dark:text-stone-400">
               <span>{isEn ? 'Suppliers & Partners' : 'አቅራቢዎች እና አጋሮች'}</span>
-              <Handshake className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
+              <Handshake className="h-3.5 w-3.5 text-[#0284C7] dark:text-[#38BDF8]" />
             </div>
             <p className="mt-1.5 font-display text-xl font-semibold tabular-nums text-stone-900 dark:text-white">
               {loading
@@ -369,15 +369,15 @@ export default function AdminDashboardPage() {
             <div
               role="group"
               aria-label={isEn ? 'Chart timeframe' : 'የሰንጠረዥ ጊዜ'}
-              className="inline-flex rounded-lg border border-stone-200 bg-stone-50 p-0.5 text-xs font-semibold dark:border-stone-800 dark:bg-stone-900"
+              className="inline-flex rounded-lg border border-stone-200 bg-stone-100 p-0.5 text-xs font-semibold dark:border-stone-800 dark:bg-stone-900"
             >
               <button
                 type="button"
                 onClick={() => setChartRange('weekly')}
                 className={`rounded-md px-2.5 py-1 transition ${
                   chartRange === 'weekly'
-                    ? 'bg-white text-stone-900 shadow-xs dark:bg-stone-800 dark:text-white'
-                    : 'text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white'
+                    ? 'bg-[#141413] text-white shadow-xs dark:bg-[#FACC15] dark:text-[#141413]'
+                    : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white'
                 }`}
               >
                 {isEn ? '6 Weeks' : '6 ሳምንት'}
@@ -387,8 +387,8 @@ export default function AdminDashboardPage() {
                 onClick={() => setChartRange('daily')}
                 className={`rounded-md px-2.5 py-1 transition ${
                   chartRange === 'daily'
-                    ? 'bg-white text-stone-900 shadow-xs dark:bg-stone-800 dark:text-white'
-                    : 'text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white'
+                    ? 'bg-[#141413] text-white shadow-xs dark:bg-[#FACC15] dark:text-[#141413]'
+                    : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white'
                 }`}
               >
                 {isEn ? '7 Days' : '7 ቀናት'}
@@ -440,7 +440,9 @@ export default function AdminDashboardPage() {
                       rx={pt.count > 0 ? 6 : 1}
                       className={
                         pt.count > 0
-                          ? 'fill-[#CA8A04] dark:fill-[#FACC15]'
+                          ? idx === arr.length - 1
+                            ? 'fill-[#0284C7] dark:fill-[#38BDF8]'
+                            : 'fill-[#CA8A04] dark:fill-[#FACC15]'
                           : 'fill-stone-200 dark:fill-stone-800'
                       }
                     />
@@ -568,7 +570,7 @@ export default function AdminDashboardPage() {
                       {!inq.read && (
                         <span
                           title={isEn ? 'Unread' : 'ያልተነበበ'}
-                          className="h-2 w-2 shrink-0 rounded-full bg-[#CA8A04] dark:bg-[#FACC15]"
+                          className="h-2 w-2 shrink-0 rounded-full bg-[#0284C7] dark:bg-[#38BDF8]"
                         />
                       )}
                       <p
@@ -615,7 +617,7 @@ export default function AdminDashboardPage() {
           {can('activity:view') && (
             <Link
               to="/admin/activity"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#CA8A04] hover:underline dark:text-[#FACC15]"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#0284C7] hover:underline dark:text-[#38BDF8]"
             >
               <span>{isEn ? 'Full log' : 'ሙሉ መዝገብ'}</span>
               <ArrowRight className="h-3.5 w-3.5" />

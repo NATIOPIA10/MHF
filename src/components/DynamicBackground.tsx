@@ -133,8 +133,8 @@ export function DynamicBackground() {
     return () => window.removeEventListener('pointermove', handlePointerMove);
   }, [prefersReducedMotion, pointerX, pointerY]);
 
-  const lightCursorGlow = useMotionTemplate`radial-gradient(640px circle at ${smoothPointerX}% ${smoothPointerY}%, rgba(250, 204, 21, 0.14), rgba(255, 250, 238, 0.08) 45%, transparent 75%)`;
-  const darkCursorGlow = useMotionTemplate`radial-gradient(640px circle at ${smoothPointerX}% ${smoothPointerY}%, rgba(250, 204, 21, 0.10), rgba(180, 130, 45, 0.05) 45%, transparent 75%)`;
+  const lightCursorGlow = useMotionTemplate`radial-gradient(680px circle at ${smoothPointerX}% ${smoothPointerY}%, rgba(250, 204, 21, 0.14), rgba(56, 189, 248, 0.11) 44%, transparent 76%)`;
+  const darkCursorGlow = useMotionTemplate`radial-gradient(680px circle at ${smoothPointerX}% ${smoothPointerY}%, rgba(250, 204, 21, 0.12), rgba(56, 189, 248, 0.09) 44%, transparent 76%)`;
 
   const currentScene = scenes[sceneIndex % Math.max(1, scenes.length)];
 
@@ -190,7 +190,7 @@ export function DynamicBackground() {
         </motion.div>
       )}
 
-      {/* Layer 2: Breathing warm sunlight & indirect LED architectural cove glows */}
+      {/* Layer 2: Breathing golden sunlight & balanced architectural light-blue cove glows */}
       {!prefersReducedMotion && (
         <>
           <motion.div
@@ -198,10 +198,10 @@ export function DynamicBackground() {
               x: ['-6%', '8%', '-6%'],
               y: ['-4%', '7%', '-4%'],
               scale: [1, 1.12, 1],
-              opacity: [0.42, 0.62, 0.42],
+              opacity: [0.46, 0.68, 0.46],
             }}
             transition={{duration: 18, repeat: Infinity, ease: 'easeInOut'}}
-            className="absolute -top-[18%] -left-[12%] h-[62vh] w-[62vw] rounded-full bg-[radial-gradient(circle,rgba(254,240,138,0.45)_0%,rgba(253,230,138,0.14)_48%,transparent_75%)] blur-3xl will-change-transform dark:bg-[radial-gradient(circle,rgba(250,204,21,0.16)_0%,rgba(161,98,7,0.08)_48%,transparent_75%)]"
+            className="absolute -top-[18%] -left-[12%] h-[62vh] w-[62vw] rounded-full bg-[radial-gradient(circle,rgba(254,240,138,0.52)_0%,rgba(250,204,21,0.18)_48%,transparent_75%)] blur-3xl will-change-transform dark:bg-[radial-gradient(circle,rgba(250,204,21,0.20)_0%,rgba(161,98,7,0.10)_48%,transparent_75%)]"
           />
 
           <motion.div
@@ -209,11 +209,13 @@ export function DynamicBackground() {
               x: ['7%', '-7%', '7%'],
               y: ['6%', '-5%', '6%'],
               scale: [1.06, 0.96, 1.06],
-              opacity: [0.35, 0.55, 0.35],
+              opacity: [0.38, 0.56, 0.38],
             }}
             transition={{duration: 22, repeat: Infinity, ease: 'easeInOut'}}
-            className="absolute -right-[14%] -bottom-[16%] h-[65vh] w-[65vw] rounded-full bg-[radial-gradient(circle,rgba(255,248,231,0.55)_0%,rgba(234,179,8,0.16)_46%,transparent_76%)] blur-3xl will-change-transform dark:bg-[radial-gradient(circle,rgba(202,138,4,0.15)_0%,rgba(120,80,25,0.08)_48%,transparent_76%)]"
+            className="absolute -right-[12%] -bottom-[14%] h-[66vh] w-[66vw] rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.26)_0%,rgba(234,179,8,0.22)_50%,transparent_76%)] blur-3xl will-change-transform dark:bg-[radial-gradient(circle,rgba(56,189,248,0.14)_0%,rgba(202,138,4,0.12)_50%,transparent_76%)]"
           />
+
+          <div className="absolute -top-[16%] right-[4%] h-[44vh] w-[44vw] rounded-full bg-[radial-gradient(circle,rgba(125,211,252,0.24)_0%,rgba(56,189,248,0.08)_48%,transparent_75%)] blur-3xl dark:bg-[radial-gradient(circle,rgba(56,189,248,0.12)_0%,rgba(14,165,233,0.04)_48%,transparent_75%)]" />
         </>
       )}
 

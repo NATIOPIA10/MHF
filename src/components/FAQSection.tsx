@@ -77,11 +77,11 @@ export function FAQSection({lang, onRequestConsultation}: FAQSectionProps) {
               : 'የቦታ ጉብኝት ከማዘዝዎ በፊት ስለ የሥራ ጊዜ ሰሌዳ፣ የቁሳቁስ አቅርቦትና ጥራት እንዲሁም በደረጃ የተከፋፈለ የክፍያ ሥርዓታችን ማወቅ የሚገባዎት መረጃ።'}
           </p>
 
-          <div className="mt-7 rounded-2xl border border-stone-900/10 bg-white/70 p-5 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]">
-            <p className="text-xs font-semibold text-[#A16207] dark:text-[#FACC15]">
+          <div className="mt-7 rounded-2xl border border-[#CA8A04]/25 bg-white/80 p-5 shadow-sm backdrop-blur-md dark:border-[#FACC15]/25 dark:bg-white/[0.04]">
+            <p className="text-xs font-semibold tracking-wide text-[#A16207] dark:text-[#FACC15]">
               {lang === 'en' ? 'Need a project-specific answer?' : 'ለፕሮጀክትዎ የተለየ መረጃ ይፈልጋሉ?'}
             </p>
-            <p className="mt-1.5 text-sm leading-relaxed text-stone-600 dark:text-stone-300">
+            <p className="mt-1.5 text-sm leading-relaxed text-stone-700 dark:text-stone-300">
               {lang === 'en'
                 ? 'Share your property type and floor area so our engineering team can prepare an exact BoQ and schedule.'
                 : 'የቤትዎን አይነትና ስፋት ያጋሩን፤ የምህንድስና ቡድናችን ትክክለኛ የBoQ ዋጋና የጊዜ ሰሌዳ ያዘጋጅልዎታል።'}
@@ -95,7 +95,7 @@ export function FAQSection({lang, onRequestConsultation}: FAQSectionProps) {
                   className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#141413] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-stone-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] whitespace-nowrap shrink-0 dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
                 >
                   <span>{lang === 'en' ? 'Ask Engineering Team' : 'የምህንድስና ቡድኑን ይጠይቁ'}</span>
-                  <ArrowDownRight className="h-4 w-4" />
+                  <ArrowDownRight className="h-4 w-4 text-[#FACC15] dark:text-[#141413]" />
                 </button>
               ) : (
                 <a
@@ -103,14 +103,14 @@ export function FAQSection({lang, onRequestConsultation}: FAQSectionProps) {
                   className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#141413] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-stone-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] whitespace-nowrap shrink-0 dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
                 >
                   <span>{lang === 'en' ? 'Ask Engineering Team' : 'የምህንድስና ቡድኑን ይጠይቁ'}</span>
-                  <ArrowDownRight className="h-4 w-4" />
+                  <ArrowDownRight className="h-4 w-4 text-[#FACC15] dark:text-[#141413]" />
                 </a>
               )}
 
               {brand.phoneRaw && brand.phoneDisplay && (
                 <a
                   href={`tel:${brand.phoneRaw}`}
-                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-stone-900/15 bg-white/80 px-4 py-2.5 text-sm font-medium text-[#141413] tabular-nums transition-colors hover:border-[#CA8A04] hover:text-[#A16207] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] whitespace-nowrap shrink-0 dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:hover:border-[#FACC15] dark:hover:text-[#FACC15]"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-stone-900/15 bg-white px-4 py-2.5 text-sm font-semibold text-[#141413] tabular-nums transition-colors hover:border-[#CA8A04] hover:text-[#A16207] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] whitespace-nowrap shrink-0 dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15] dark:hover:text-[#FACC15]"
                 >
                   <Phone className="h-4 w-4 text-[#CA8A04] dark:text-[#FACC15]" />
                   <span>{brand.phoneDisplay}</span>
@@ -196,7 +196,13 @@ export function FAQSection({lang, onRequestConsultation}: FAQSectionProps) {
                       className="flex min-h-[64px] w-full items-start justify-between gap-4 py-5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] sm:gap-6 sm:py-6"
                     >
                       <div className="flex min-w-0 items-start gap-4 sm:gap-6">
-                        <span className="mt-1 shrink-0 font-display text-sm font-semibold text-stone-400 tabular-nums transition-colors group-hover:text-[#A16207] dark:text-stone-500 dark:group-hover:text-[#FACC15]">
+                        <span
+                          className={`mt-1 shrink-0 font-display text-sm font-semibold tabular-nums transition-colors ${
+                            isOpen
+                              ? 'text-[#CA8A04] dark:text-[#FACC15]'
+                              : 'text-stone-400 group-hover:text-[#CA8A04] dark:text-stone-500 dark:group-hover:text-[#FACC15]'
+                          }`}
+                        >
                           {numberLabel}
                         </span>
                         <div className="min-w-0">
@@ -213,8 +219,8 @@ export function FAQSection({lang, onRequestConsultation}: FAQSectionProps) {
                         aria-hidden="true"
                         className={`mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors ${
                           isOpen
-                            ? 'border-[#141413] bg-[#141413] text-white dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
-                            : 'border-stone-900/15 bg-white/75 text-[#141413] group-hover:border-[#CA8A04] group-hover:text-[#A16207] dark:border-white/15 dark:bg-white/[0.04] dark:text-stone-200 dark:group-hover:border-[#FACC15] dark:group-hover:text-[#FACC15]'
+                            ? 'border-[#141413] bg-[#141413] text-[#FACC15] dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
+                            : 'border-stone-900/15 bg-white/70 text-[#141413] group-hover:border-[#CA8A04] group-hover:text-[#A16207] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-200 dark:group-hover:border-[#FACC15] dark:group-hover:text-[#FACC15]'
                         }`}
                       >
                         <ChevronDown
@@ -245,7 +251,7 @@ export function FAQSection({lang, onRequestConsultation}: FAQSectionProps) {
                             {(highlightText.trim().length > 0 || item.actionType !== 'none') && (
                               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pt-1">
                                 {highlightText.trim().length > 0 && (
-                                  <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
+                                  <p className="rounded-lg border border-[#0284C7]/25 bg-[#0EA5E9]/10 px-3 py-1.5 text-xs font-semibold text-[#0369A1] dark:border-[#38BDF8]/30 dark:bg-[#38BDF8]/12 dark:text-[#7DD3FC]">
                                     {highlightText}
                                   </p>
                                 )}
@@ -253,7 +259,7 @@ export function FAQSection({lang, onRequestConsultation}: FAQSectionProps) {
                                 {item.actionType === 'materials' && (
                                   <Link
                                     to="/materials"
-                                    className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[#A16207] transition-colors hover:text-[#141413] whitespace-nowrap shrink-0 dark:text-[#FACC15] dark:hover:text-white"
+                                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#0284C7]/35 bg-[#E0F2FE]/60 px-3 py-1.5 text-xs font-semibold text-[#0369A1] transition-colors hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white whitespace-nowrap shrink-0 dark:border-[#38BDF8]/35 dark:bg-[#38BDF8]/12 dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
                                   >
                                     <span>
                                       {lang === 'en'
@@ -268,7 +274,7 @@ export function FAQSection({lang, onRequestConsultation}: FAQSectionProps) {
                                   <button
                                     type="button"
                                     onClick={onRequestConsultation}
-                                    className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[#A16207] transition-colors hover:text-[#141413] whitespace-nowrap shrink-0 dark:text-[#FACC15] dark:hover:text-white"
+                                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#0284C7]/35 bg-[#E0F2FE]/60 px-3 py-1.5 text-xs font-semibold text-[#0369A1] transition-colors hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white whitespace-nowrap shrink-0 dark:border-[#38BDF8]/35 dark:bg-[#38BDF8]/12 dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
                                   >
                                     <span>
                                       {lang === 'en' ? 'Request project estimate' : 'የዋጋ ግምት ይጠይቁ'}

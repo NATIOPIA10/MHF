@@ -220,7 +220,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
         {/* Left Column: Configurator */}
         <div className="lg:col-span-7">
-          <p className="text-xs font-medium tracking-wide text-[#A16207] dark:text-[#FACC15]">
+          <p className="text-xs font-semibold tracking-wide text-[#0284C7] dark:text-[#38BDF8]">
             {lang === 'en'
               ? 'Database-Driven Interactive Estimator'
               : 'ቀጥታ ከዳታቤዝ የሚሰላ የወጪ ማስያ'}
@@ -236,7 +236,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
               : 'የቁሳቁስ ወጪ ቀጥታ ከአቅራቢዎች ዳታቤዝ ወቅታዊ ዋጋ ሲነበብ የእጅ ዋጋው ደግሞ በቀን ክፍያ (Per Day) ወይም በካሬ ሜትር (Per m²) ተመን ይሰላል።'}
           </p>
 
-          <div className="mt-8 space-y-6 rounded-2xl border border-stone-900/10 bg-white/75 p-5 backdrop-blur-md sm:p-7 dark:border-white/10 dark:bg-white/[0.04]">
+          <div className="mt-8 space-y-6 rounded-2xl border border-stone-900/12 bg-white/80 p-5 shadow-sm backdrop-blur-md sm:p-7 dark:border-white/12 dark:bg-white/[0.04]">
             {/* 1. Property Type */}
             <div>
               <span className="block text-xs font-semibold text-stone-700 dark:text-stone-200">
@@ -402,7 +402,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                         : activeTrades.map((t) => t.id),
                     )
                   }
-                  className="text-xs font-semibold text-[#A16207] transition-colors hover:text-[#141413] dark:text-[#FACC15] dark:hover:text-white"
+                  className="text-xs font-semibold text-[#0284C7] transition-colors hover:text-[#141413] dark:text-[#38BDF8] dark:hover:text-white"
                 >
                   {selectedTrades.length === activeTrades.length
                     ? lang === 'en'
@@ -465,10 +465,10 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
 
         {/* Right Column: Live Estimate Summary */}
         <div className="lg:col-span-5">
-          <div className="rounded-2xl border border-stone-900/15 bg-[#141413] p-6 text-white shadow-xl sm:p-7 lg:sticky lg:top-24 lg:self-start dark:border-white/15 dark:bg-white/[0.06]">
+          <div className="rounded-2xl border border-[#FACC15]/40 bg-[#141413] p-6 text-white shadow-[0_24px_60px_rgba(0,0,0,0.30)] sm:p-7 lg:sticky lg:top-24 lg:self-start dark:border-[#FACC15]/40 dark:bg-[#111316]">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold text-[#FACC15]">
+                <p className="text-xs font-semibold tracking-wide text-[#7DD3FC]">
                   {lang === 'en'
                     ? 'Live Database Cost Estimate'
                     : 'ቀጥታ ከዳታቤዝ የተሰላ ግምት'}
@@ -523,7 +523,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                         : `ETB ${formatEtb(calculation.perSqmMin)} – ${formatEtb(calculation.perSqmMax)} / ካሬ ሜትር`}
                     </span>
                     <span aria-hidden="true">·</span>
-                    <span>
+                    <span className="font-semibold text-[#7DD3FC]">
                       {lang === 'en'
                         ? `Est. ${calculation.minDays}–${calculation.maxDays} days`
                         : `ግምታዊ ${calculation.minDays}–${calculation.maxDays} ቀናት`}
@@ -532,8 +532,8 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
 
                   {/* Materials vs Labor Separation */}
                   <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    <div className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2">
-                      <p className="text-[11px] font-medium text-stone-400">
+                    <div className="rounded-lg border border-[#38BDF8]/30 bg-[#38BDF8]/[0.10] px-3 py-2.5">
+                      <p className="text-[11px] font-semibold text-[#7DD3FC]">
                         {lang === 'en' ? 'Materials (DB Prices)' : 'ቁሳቁስ (የዳታቤዝ ዋጋ)'}
                       </p>
                       <p className="mt-0.5 text-xs font-bold text-white tabular-nums">
@@ -544,8 +544,8 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                             : 'በደንበኛው የሚቀርብ (0)'}
                       </p>
                     </div>
-                    <div className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2">
-                      <p className="text-[11px] font-medium text-stone-400">
+                    <div className="rounded-lg border border-[#FACC15]/25 bg-[#FACC15]/[0.06] px-3 py-2">
+                      <p className="text-[11px] font-medium text-stone-300">
                         {activeLaborSummaryMode === 'per_day'
                           ? lang === 'en'
                             ? 'Labor (Per-Day Rate)'
@@ -602,7 +602,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                         </p>
                         <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
                           <div
-                            className="h-full rounded-full bg-[#FACC15]"
+                            className="h-full rounded-full bg-gradient-to-r from-[#FACC15] to-[#38BDF8]"
                             style={{width: `${sharePct}%`}}
                           />
                         </div>
@@ -617,7 +617,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                     <button
                       type="button"
                       onClick={() => setShowMaterialBreakdown((prev) => !prev)}
-                      className="flex w-full items-center justify-between text-xs font-semibold text-stone-300 transition-colors hover:text-[#FACC15]"
+                      className="flex w-full items-center justify-between text-xs font-semibold text-[#7DD3FC] transition-colors hover:text-[#38BDF8]"
                     >
                       <span>
                         {lang === 'en'
@@ -680,7 +680,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
 
                   <Link
                     to="/materials"
-                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-white/15 px-4 py-2 text-xs font-medium text-stone-200 transition-colors hover:border-white/35 hover:text-white whitespace-nowrap shrink-0"
+                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#38BDF8]/45 bg-[#38BDF8]/10 px-4 py-2 text-xs font-semibold text-[#7DD3FC] transition-colors hover:border-[#38BDF8] hover:bg-[#38BDF8] hover:text-[#0B0B0A] whitespace-nowrap shrink-0"
                   >
                     <span>
                       {lang === 'en'

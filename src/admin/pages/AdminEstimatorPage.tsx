@@ -290,9 +290,9 @@ export default function AdminEstimatorPage() {
 
       {/* Live Formula Summary + Quick Bulk Daily Rate Card */}
       <div className="mb-6 space-y-4">
-        <div className="overflow-hidden rounded-2xl border border-stone-900/12 bg-white shadow-sm dark:border-stone-800 dark:bg-stone-950">
+        <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm dark:border-stone-800 dark:bg-stone-950">
           {/* Card Top Bar */}
-          <div className="flex flex-col gap-3 border-b border-stone-200/80 bg-gradient-to-r from-amber-50/90 via-white to-stone-50/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-stone-800 dark:from-[#FACC15]/[0.08] dark:via-stone-950 dark:to-stone-900/60">
+          <div className="flex flex-col gap-3 border-b border-stone-200/80 bg-stone-50/75 px-5 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-stone-800 dark:bg-stone-900/60">
             <div className="flex items-center gap-3.5">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#141413] text-[#FACC15] shadow-sm dark:bg-[#FACC15] dark:text-[#141413]">
                 <Calculator className="h-5 w-5" />
@@ -321,18 +321,18 @@ export default function AdminEstimatorPage() {
           <div className="grid grid-cols-1 divide-y divide-stone-200/80 md:grid-cols-3 md:divide-x md:divide-y-0 dark:divide-stone-800">
             {/* 1. Live DB Materials */}
             <div className="p-4 sm:p-5">
-              <div className="flex items-center gap-2 text-xs font-bold text-stone-900 dark:text-white">
-                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-amber-100 text-[#A16207] dark:bg-[#FACC15]/15 dark:text-[#FACC15]">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#0369A1] dark:text-[#7DD3FC]">
+                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#0284C7] text-white dark:bg-[#38BDF8] dark:text-[#0B0B0A]">
                   <Layers className="h-3.5 w-3.5" />
                 </span>
                 <span>
                   {adminLang === 'en' ? '1. Live DB Materials' : '1. ቀጥታ የዳታቤዝ ቁሳቁስ'}
                 </span>
               </div>
-              <div className="mt-2.5 rounded-lg border border-stone-200/80 bg-stone-50 px-3 py-2 font-mono text-xs font-semibold text-stone-800 tabular-nums dark:border-stone-800 dark:bg-stone-900/80 dark:text-stone-200">
+              <div className="mt-2.5 rounded-lg border border-[#0284C7]/25 bg-[#E0F2FE]/45 px-3 py-2 font-mono text-xs font-semibold text-[#0369A1] tabular-nums dark:border-[#38BDF8]/25 dark:bg-[#38BDF8]/10 dark:text-[#7DD3FC]">
                 Σ(Units/m² × DB Price) × Multipliers × Area
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-stone-500 dark:text-stone-400">
+              <p className="mt-2 text-xs leading-relaxed text-stone-600 dark:text-stone-400">
                 {adminLang === 'en'
                   ? 'Reads live in-stock supplier catalog ETB prices (or category average fallback).'
                   : 'ወቅታዊ የአቅራቢዎችን የብር ዋጋ በቀጥታ ከዳታቤዝ ያነባል።'}
@@ -342,7 +342,7 @@ export default function AdminEstimatorPage() {
             {/* 2. Per-Day Labor */}
             <div className="p-4 sm:p-5">
               <div className="flex items-center gap-2 text-xs font-bold text-stone-900 dark:text-white">
-                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-200">
+                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-amber-100 text-[#A16207] dark:bg-[#FACC15]/15 dark:text-[#FACC15]">
                   <Clock className="h-3.5 w-3.5" />
                 </span>
                 <span>
@@ -362,7 +362,7 @@ export default function AdminEstimatorPage() {
             {/* 3. Per-m² Labor */}
             <div className="p-4 sm:p-5">
               <div className="flex items-center gap-2 text-xs font-bold text-stone-900 dark:text-white">
-                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-200">
+                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#141413] text-white dark:bg-white/15 dark:text-stone-100">
                   <Ruler className="h-3.5 w-3.5" />
                 </span>
                 <span>
@@ -462,8 +462,8 @@ export default function AdminEstimatorPage() {
                 </div>
 
                 {/* Live Combined Total Readout across all visible trades */}
-                <div className="rounded-xl border border-stone-900/15 bg-stone-900 px-4 py-2.5 text-white">
-                  <p className="text-xs font-semibold tracking-wider text-stone-400 uppercase">
+                <div className="rounded-xl border border-[#FACC15]/50 bg-[#141413] px-4 py-2.5 text-white shadow-sm">
+                  <p className="text-xs font-semibold tracking-wider text-stone-300 uppercase">
                     {adminLang === 'en'
                       ? `Live Combined Total (${livePreviewTotals.safeArea} m² · ×${(
                           livePreviewTotals.propMultiplier * livePreviewTotals.tierMultiplier
@@ -475,9 +475,11 @@ export default function AdminEstimatorPage() {
                     {formatEtb(livePreviewTotals.totalMax)}
                   </p>
                   <p className="mt-0.5 text-xs text-stone-300 tabular-nums">
-                    Mat: {formatEtb(livePreviewTotals.materialsSubtotalMin)}–
-                    {formatEtb(livePreviewTotals.materialsSubtotalMax)} · Labor:{' '}
-                    {formatEtb(livePreviewTotals.laborSubtotalMin)}–
+                    <span className="text-[#7DD3FC]">
+                      Mat: {formatEtb(livePreviewTotals.materialsSubtotalMin)}–
+                      {formatEtb(livePreviewTotals.materialsSubtotalMax)}
+                    </span>{' '}
+                    · Labor: {formatEtb(livePreviewTotals.laborSubtotalMin)}–
                     {formatEtb(livePreviewTotals.laborSubtotalMax)}
                   </p>
                 </div>
@@ -813,9 +815,9 @@ export default function AdminEstimatorPage() {
                     </div>
 
                     {/* Linked Database Materials Recipe */}
-                    <div className="mt-4 rounded-lg border border-stone-200 bg-stone-50/70 p-3 dark:border-stone-800 dark:bg-stone-900/50">
+                    <div className="mt-4 rounded-lg border border-stone-200 bg-stone-50/70 p-3 dark:border-stone-800 dark:bg-stone-900/40">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-xs font-bold text-stone-700 dark:text-stone-200">
+                        <p className="text-xs font-bold text-stone-800 dark:text-stone-100">
                           Linked Database Materials (Units per 1 m²)
                         </p>
                         <button
@@ -833,7 +835,7 @@ export default function AdminEstimatorPage() {
                               ],
                             }))
                           }
-                          className="inline-flex items-center gap-1 rounded-md border border-stone-300 bg-white px-2 py-1 text-xs font-semibold text-stone-700 transition hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800"
+                          className="inline-flex items-center gap-1 rounded-md border border-[#0284C7]/35 bg-white px-2.5 py-1 text-xs font-semibold text-[#0369A1] transition hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white dark:border-[#38BDF8]/30 dark:bg-stone-950 dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
                         >
                           <Plus className="h-3 w-3" />
                           <span>Add Material</span>
@@ -967,7 +969,7 @@ export default function AdminEstimatorPage() {
                                       {formatEtb(linePreview.maxUnitPrice)}
                                     </span>{' '}
                                     /{linePreview.unitEn} × {rec.unitsPerSqm} ={' '}
-                                    <span className="font-semibold text-[#92400E] dark:text-[#FACC15]">
+                                    <span className="font-semibold text-[#0284C7] dark:text-[#7DD3FC]">
                                       ETB {formatEtb(linePreview.minCostPerSqm)}–
                                       {formatEtb(linePreview.maxCostPerSqm)} / m²
                                     </span>
@@ -981,9 +983,12 @@ export default function AdminEstimatorPage() {
                     </div>
 
                     {/* Live Calculated Trade Total Bar */}
-                    <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-stone-900 px-3.5 py-2.5 text-xs text-white dark:bg-stone-900">
+                    <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#141413] px-3.5 py-2.5 text-xs text-white dark:bg-stone-900">
                       <span className="text-stone-300 tabular-nums">
-                        {safeArea} m² Live → Mat: ETB {formatEtb(refMatMin)}–{formatEtb(refMatMax)}{' '}
+                        {safeArea} m² Live →{' '}
+                        <span className="text-[#7DD3FC]">
+                          Mat: ETB {formatEtb(refMatMin)}–{formatEtb(refMatMax)}
+                        </span>{' '}
                         ·{' '}
                         {liveLabor.effectiveLaborMode === 'per_sqm'
                           ? `Labor (Per m²: ${formatEtb(trade.laborMinPerSqm)}–${formatEtb(trade.laborMaxPerSqm)}/m² × ${combinedMultiplier.toFixed(2)}): ETB ${formatEtb(refLaborMin)}–${formatEtb(refLaborMax)}`

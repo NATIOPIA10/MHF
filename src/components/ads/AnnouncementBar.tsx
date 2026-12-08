@@ -99,7 +99,7 @@ export function AnnouncementBar({lang}: AnnouncementBarProps) {
               setIsFocused(false);
             }
           }}
-          className="relative z-40 overflow-hidden border-b border-stone-900/10 bg-[#141413] text-stone-100 dark:border-[#FACC15]/20 dark:bg-[#191815]"
+          className="relative z-40 overflow-hidden border-b border-white/15 bg-[#141413] text-stone-100"
         >
           <div className="mx-auto flex w-full items-center justify-between gap-2 px-3 py-2 sm:gap-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
             <div className="flex min-w-0 flex-1 items-center justify-center">
@@ -112,12 +112,12 @@ export function AnnouncementBar({lang}: AnnouncementBarProps) {
                   transition={{duration: prefersReducedMotion ? 0 : 0.25}}
                   className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-center text-xs sm:text-[13px]"
                 >
-                  <span className="rounded border border-white/20 px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-stone-300 uppercase">
+                  <span className="rounded border border-white/25 bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-stone-200 uppercase">
                     {getAdLabel(lang)}
                   </span>
 
                   {currentAd.badge?.[lang] && (
-                    <span className="rounded bg-[#CA8A04] px-2 py-0.5 text-[11px] font-semibold text-white dark:bg-[#FACC15] dark:text-[#141413]">
+                    <span className="rounded bg-[#38BDF8] px-2 py-0.5 text-[11px] font-bold text-[#0B0B0A] shadow-sm">
                       {currentAd.badge[lang]}
                     </span>
                   )}
@@ -127,10 +127,10 @@ export function AnnouncementBar({lang}: AnnouncementBarProps) {
                   <AdCtaLink
                     ad={currentAd}
                     lang={lang}
-                    className="inline-flex items-center gap-1 font-semibold text-[#FACC15] underline-offset-4 hover:text-yellow-300 hover:underline whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
+                    className="inline-flex items-center gap-1 font-semibold text-[#FACC15] underline-offset-4 hover:text-white hover:underline whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
                   >
                     <span>{currentAd.ctaLabel[lang]}</span>
-                    <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#FACC15]" aria-hidden="true" />
                   </AdCtaLink>
                 </motion.div>
               </AnimatePresence>
@@ -142,7 +142,7 @@ export function AnnouncementBar({lang}: AnnouncementBarProps) {
               aria-label={
                 lang === 'en' ? 'Dismiss announcement' : 'ማስታወቂያውን ዝጋ'
               }
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-stone-300 transition-colors hover:bg-white/10 hover:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-stone-400 transition-colors hover:bg-white/10 hover:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>

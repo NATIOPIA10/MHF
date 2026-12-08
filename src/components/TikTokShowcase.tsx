@@ -117,22 +117,24 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
   return (
     <section
       id="reels"
-      className="relative overflow-hidden border-y border-stone-900/15 bg-[#11100E]/86 py-16 text-white backdrop-blur-xl sm:py-24 dark:border-white/10 dark:bg-[#090908]/78"
+      className="relative overflow-hidden border-y border-white/10 bg-[#11100E]/88 py-16 text-white backdrop-blur-xl sm:py-24 dark:border-white/10 dark:bg-[#090908]/82"
     >
-      {/* Warm architectural ambient lamp glow behind spatial reel stage */}
+      {/* Golden Yellow & Light Blue ambient architectural stage glow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(234,179,8,0.14)_0%,rgba(120,82,25,0.06)_42%,transparent_72%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_30%_40%,rgba(234,179,8,0.20)_0%,transparent_58%),radial-gradient(ellipse_at_70%_52%,rgba(56,189,248,0.14)_0%,transparent_60%)]"
       />
 
       <div className="relative z-10 w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
         {/* Clean Editorial Header */}
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-xs font-semibold tracking-widest text-[#FACC15]">
-            {brand.handle || brand.name}
-            {brand.followers
-              ? ` · ${brand.followers} ${lang === 'en' ? 'Followers' : 'ተከታዮች'}`
-              : ''}
+            <span>{brand.handle || brand.name}</span>
+            {brand.followers && (
+              <span className="text-[#7DD3FC]">
+                {` · ${brand.followers} ${lang === 'en' ? 'Followers' : 'ተከታዮች'}`}
+              </span>
+            )}
           </p>
           <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-white sm:text-4xl [text-wrap:balance]">
             {lang === 'en'
@@ -167,16 +169,16 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
           className="relative mx-auto mt-10 flex h-[485px] w-full max-w-[1380px] items-center justify-center select-none sm:h-[545px] lg:h-[580px]"
         >
           {/* Floating Left Vertical Glass Utility Strip */}
-          <div className="absolute top-1/2 left-1 z-40 hidden -translate-y-1/2 flex-col items-center gap-1.5 rounded-full border border-white/20 bg-white/10 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.4)] backdrop-blur-2xl md:flex lg:left-4">
+          <div className="absolute top-1/2 left-1 z-40 hidden -translate-y-1/2 flex-col items-center gap-1.5 rounded-full border border-white/15 bg-black/50 p-1.5 shadow-xl backdrop-blur-2xl md:flex lg:left-4">
             <button
               type="button"
               onClick={() => void handleCopyReelLink(activeReel)}
               aria-label={lang === 'en' ? 'Copy reel link' : 'የቪዲዮ ሊንክ ቅዳ'}
               title={lang === 'en' ? 'Copy link' : 'ሊንክ ቅዳ'}
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-stone-200 transition-colors hover:bg-white/15 hover:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FACC15]"
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-stone-200 transition-colors hover:bg-[#38BDF8]/20 hover:text-[#7DD3FC] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#38BDF8]"
             >
               {copiedId === activeReel.id ? (
-                <Check className="h-4 w-4 text-[#FACC15]" />
+                <Check className="h-4 w-4 text-[#38BDF8]" />
               ) : (
                 <Link2 className="h-4 w-4" />
               )}
@@ -187,7 +189,7 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
               onClick={() => toggleLike(activeReel.id)}
               aria-label={lang === 'en' ? 'Like active reel' : 'ቪዲዮውን ውደድ'}
               aria-pressed={isActiveLiked}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-stone-200 transition-colors hover:bg-white/15 hover:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FACC15]"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-stone-200 transition-colors hover:bg-[#38BDF8]/20 hover:text-[#7DD3FC] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#38BDF8]"
             >
               <Heart
                 className={`h-4 w-4 transition-colors ${
@@ -203,7 +205,7 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                 rel="noopener noreferrer"
                 aria-label={lang === 'en' ? `Visit ${brand.handle || brand.name} on TikTok` : 'የቲክቶክ ገጻችንን ይጎብኙ'}
                 title={brand.handle ? `TikTok · ${brand.handle}` : 'TikTok'}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full text-stone-200 transition-colors hover:bg-white/15 hover:text-[#FACC15] focus-visible:outline-2 focus-visible:outline-[#FACC15]"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full text-stone-200 transition-colors hover:bg-[#38BDF8]/20 hover:text-[#7DD3FC] focus-visible:outline-2 focus-visible:outline-[#38BDF8]"
               >
                 <TikTokIcon className="h-4 w-4" />
               </a>
@@ -216,7 +218,7 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                 rel="noopener noreferrer"
                 aria-label={lang === 'en' ? `Join Telegram ${brand.telegramDisplay}` : 'የቴሌግራም ቻናላችንን ይቀላቀሉ'}
                 title={brand.telegramDisplay ? `Telegram · ${brand.telegramDisplay}` : 'Telegram'}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full text-stone-200 transition-colors hover:bg-white/15 hover:text-[#FACC15] focus-visible:outline-2 focus-visible:outline-[#FACC15]"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full text-stone-200 transition-colors hover:bg-[#38BDF8]/20 hover:text-[#7DD3FC] focus-visible:outline-2 focus-visible:outline-[#38BDF8]"
               >
                 <TelegramIcon className="h-4 w-4" />
               </a>
@@ -280,10 +282,10 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                       stepReel(offset);
                     }
                   }}
-                  className={`group absolute flex h-[465px] w-[285px] flex-col overflow-hidden rounded-[24px] border backdrop-blur-2xl will-change-transform sm:h-[525px] sm:w-[335px] lg:h-[565px] lg:w-[375px] ${
+                  className={`group absolute flex h-[465px] w-[285px] flex-col overflow-hidden rounded-[24px] backdrop-blur-2xl will-change-transform sm:h-[525px] sm:w-[335px] lg:h-[565px] lg:w-[375px] ${
                     isCenter
-                      ? 'border-white/30 bg-black/55 shadow-[0_32px_90px_rgba(0,0,0,0.62)]'
-                      : 'cursor-pointer border-white/20 bg-black/45 shadow-[0_20px_50px_rgba(0,0,0,0.45)]'
+                      ? 'border-2 border-[#FACC15]/80 bg-black/60 shadow-[0_32px_90px_rgba(234,179,8,0.20)]'
+                      : 'cursor-pointer border border-white/20 bg-black/45 shadow-[0_20px_50px_rgba(0,0,0,0.45)]'
                   }`}
                 >
                   {isCenter ? (
@@ -372,7 +374,7 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                               e.stopPropagation();
                               setExpandedReel(reel);
                             }}
-                            className="pointer-events-auto justify-self-center inline-flex h-8 items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3.5 text-xs font-medium text-white backdrop-blur-xl transition-colors hover:bg-white/25 cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
+                            className="pointer-events-auto justify-self-center inline-flex h-8 items-center gap-1.5 rounded-full border border-[#38BDF8]/60 bg-black/55 px-3.5 text-xs font-semibold text-[#7DD3FC] shadow-md backdrop-blur-xl transition-colors hover:border-[#38BDF8] hover:bg-[#38BDF8] hover:text-[#0B0B0A] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#38BDF8]"
                           >
                             <Maximize2 className="h-3.5 w-3.5" />
                             <span>{lang === 'en' ? 'Expand' : 'አስፋ'}</span>
@@ -408,7 +410,7 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                         </p>
 
                         <div className="mt-3.5 flex items-center gap-1.5 text-[11px] text-stone-300">
-                          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#FACC15]" />
+                          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#38BDF8]" />
                           <span className="truncate">
                             {reel.location} · {lang === 'en' ? reel.category : reel.categoryAm}
                           </span>
@@ -452,7 +454,7 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
 
         {/* Floating Frosted-Glass Bottom Control Dock */}
         <div className="mt-6 flex flex-col items-center justify-center">
-          <div className="flex w-full max-w-[440px] items-center justify-between gap-2.5 rounded-full border border-white/20 bg-white/10 p-2 shadow-[0_20px_55px_rgba(0,0,0,0.45)] backdrop-blur-2xl sm:gap-3">
+          <div className="flex w-full max-w-[440px] items-center justify-between gap-2.5 rounded-full border border-white/15 bg-black/50 p-2 shadow-[0_20px_55px_rgba(0,0,0,0.45)] backdrop-blur-2xl sm:gap-3">
             <button
               type="button"
               onClick={() => stepReel(-1)}
@@ -523,7 +525,7 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                   aria-label={`Select reel ${idx + 1}: ${reel.title}`}
                   onClick={() => jumpToReel(idx)}
                   className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
-                    active ? 'w-6 bg-white' : 'w-1.5 bg-white/35 hover:bg-white/65'
+                    active ? 'w-6 bg-[#FACC15]' : 'w-1.5 bg-white/35 hover:bg-white/65'
                   }`}
                 />
               );
@@ -554,7 +556,7 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                   exit={{opacity: 0, scale: 0.97, y: 10}}
                   transition={{duration: 0.25, ease: EASE_SMOOTH}}
                   onClick={(e) => e.stopPropagation()}
-                  className="relative grid max-h-[90dvh] w-full max-w-4xl grid-cols-1 overflow-y-auto rounded-3xl border border-white/20 bg-[#121210] text-white shadow-2xl md:grid-cols-12 md:overflow-hidden"
+                  className="relative grid max-h-[90dvh] w-full max-w-4xl grid-cols-1 overflow-y-auto rounded-3xl border border-[#FACC15]/35 bg-[#121210] text-white shadow-2xl md:grid-cols-12 md:overflow-hidden"
                 >
               <button
                 type="button"
@@ -601,7 +603,7 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
 
               <div className="flex flex-col justify-between p-6 sm:p-8 md:col-span-6">
                 <div>
-                  <p className="text-xs font-medium text-[#FACC15]">
+                  <p className="text-xs font-medium text-[#7DD3FC]">
                     {lang === 'en' ? expandedReel.category : expandedReel.categoryAm}
                   </p>
                   <h3 className="mt-2 font-display text-2xl font-semibold tracking-tight text-white">
@@ -612,7 +614,7 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                   </p>
                   {expandedReel.location && (
                     <p className="mt-4 flex items-center gap-1.5 text-xs text-stone-400">
-                      <MapPin className="h-3.5 w-3.5 text-[#FACC15]" />
+                      <MapPin className="h-3.5 w-3.5 text-[#38BDF8]" />
                       <span>{expandedReel.location}</span>
                     </p>
                   )}

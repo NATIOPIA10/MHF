@@ -228,7 +228,7 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
           <button
             type="button"
             onClick={() => openLightboxForProject(activeProject)}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-stone-900/25 bg-white/85 px-5 py-2 text-xs font-semibold text-[#141413] transition-all duration-200 hover:border-[#141413] hover:bg-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/25 dark:bg-white/[0.06] dark:text-white dark:hover:border-white/60 dark:hover:bg-white/12"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#0284C7]/45 bg-white/80 px-5 py-2 text-xs font-semibold text-[#0369A1] transition-all duration-200 hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7] dark:border-[#38BDF8]/40 dark:bg-white/[0.06] dark:text-[#7DD3FC] dark:hover:border-[#38BDF8] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
           >
             <span>{lang === 'en' ? 'View More' : 'ሁሉንም ይመልከቱ'}</span>
             <ArrowRight className="h-3.5 w-3.5" />
@@ -282,10 +282,10 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
           }}
           className="relative mx-auto mt-10 flex h-[385px] w-full max-w-[1440px] items-center justify-center select-none sm:h-[445px] lg:h-[490px]"
         >
-        {/* Warm ambient radial spotlight halo centered behind active card */}
+        {/* Warm gold & balanced light-blue radial spotlight halo centered behind active card */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-1/2 h-[340px] w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(234,179,8,0.28)_0%,rgba(202,138,4,0.12)_44%,transparent_72%)] blur-2xl sm:h-[420px] sm:w-[460px] dark:bg-[radial-gradient(circle,rgba(250,204,21,0.22)_0%,rgba(161,98,7,0.10)_46%,transparent_74%)]"
+          className="pointer-events-none absolute top-1/2 left-1/2 h-[350px] w-[380px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(234,179,8,0.28)_0%,rgba(56,189,248,0.16)_52%,transparent_76%)] blur-2xl sm:h-[440px] sm:w-[490px] dark:bg-[radial-gradient(circle,rgba(250,204,21,0.22)_0%,rgba(56,189,248,0.14)_52%,transparent_76%)]"
         />
 
         <AnimatePresence initial={false} custom={slideDirection}>
@@ -369,8 +369,8 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
                 }}
                 className={`group absolute h-[355px] w-[240px] cursor-pointer overflow-hidden rounded-[22px] bg-[#141413] will-change-transform focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04] sm:h-[410px] sm:w-[275px] lg:h-[450px] lg:w-[305px] ${
                   isCenter
-                    ? 'border border-white/25 shadow-[0_28px_80px_rgba(0,0,0,0.52)]'
-                    : 'border border-white/12 shadow-[0_18px_45px_rgba(0,0,0,0.32)]'
+                    ? 'border-2 border-[#CA8A04]/85 shadow-[0_28px_80px_rgba(234,179,8,0.22)] dark:border-[#FACC15]/85'
+                    : 'border border-white/15 shadow-[0_18px_45px_rgba(0,0,0,0.32)]'
                 }`}
               >
                 <ProjectImage
@@ -395,14 +395,18 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
                     <Layers className="h-3.5 w-3.5" />
                   </span>
 
-                  <span className="text-base font-bold tracking-tight text-white tabular-nums drop-shadow-sm sm:text-lg">
+                  <span
+                    className={`text-base font-bold tracking-tight tabular-nums drop-shadow-sm sm:text-lg ${
+                      isCenter ? 'text-[#7DD3FC]' : 'text-white'
+                    }`}
+                  >
                     {project.area}
                   </span>
                 </div>
 
                 {/* Expand affordance hint on hover for center card */}
                 {isCenter && (
-                  <span className="pointer-events-none absolute top-1/2 left-1/2 inline-flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-black/45 text-white opacity-0 backdrop-blur-md transition-all duration-200 group-hover:scale-105 group-hover:opacity-100">
+                  <span className="pointer-events-none absolute top-1/2 left-1/2 inline-flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-[#FACC15]/60 bg-black/70 text-[#FACC15] opacity-0 shadow-lg backdrop-blur-md transition-all duration-200 group-hover:scale-105 group-hover:opacity-100">
                     <Maximize2 className="h-4 w-4" />
                   </span>
                 )}
@@ -432,7 +436,7 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
             onClick={() => stepSlide(-1)}
             disabled={total < 2}
             aria-label="Previous project slide"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-stone-900/25 bg-white/80 text-[#141413] transition-all duration-150 hover:border-[#141413] hover:bg-white active:scale-95 disabled:opacity-40 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/25 dark:bg-white/[0.06] dark:text-white dark:hover:border-white/60 dark:hover:bg-white/12"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-stone-900/15 bg-white/85 text-[#141413] transition-all duration-150 hover:border-[#CA8A04] hover:bg-amber-50 hover:text-[#A16207] active:scale-95 disabled:opacity-40 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15] dark:hover:bg-[#FACC15]/15 dark:hover:text-[#FACC15]"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
@@ -442,7 +446,7 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
             onClick={() => stepSlide(1)}
             disabled={total < 2}
             aria-label="Next project slide"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-stone-900/25 bg-white/80 text-[#141413] transition-all duration-150 hover:border-[#141413] hover:bg-white active:scale-95 disabled:opacity-40 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/25 dark:bg-white/[0.06] dark:text-white dark:hover:border-white/60 dark:hover:bg-white/12"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-stone-900/15 bg-white/85 text-[#141413] transition-all duration-150 hover:border-[#CA8A04] hover:bg-amber-50 hover:text-[#A16207] active:scale-95 disabled:opacity-40 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15] dark:hover:bg-[#FACC15]/15 dark:hover:text-[#FACC15]"
           >
             <ArrowRight className="h-4 w-4" />
           </button>
@@ -454,11 +458,11 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
           </span>
           {activeProject && (
             <>
-              <span aria-hidden="true">·</span>
+              <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">·</span>
               <button
                 type="button"
                 onClick={() => openLightboxForProject(activeProject)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-stone-900/20 bg-white/80 px-4 py-1.5 text-xs font-semibold text-[#A16207] transition-all duration-150 hover:border-[#141413] hover:bg-white hover:text-[#141413] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/20 dark:bg-white/[0.06] dark:text-[#FACC15] dark:hover:border-[#FACC15] dark:hover:text-white"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#0284C7]/45 bg-white/80 px-4 py-1.5 text-xs font-semibold text-[#0369A1] transition-all duration-150 hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7] dark:border-[#38BDF8]/40 dark:bg-white/[0.06] dark:text-[#7DD3FC] dark:hover:border-[#38BDF8] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
               >
                 <span>{lang === 'en' ? 'Inspect full details' : 'ዝርዝሩን ይመልከቱ'}</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
@@ -492,7 +496,7 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
                   exit={{opacity: 0, scale: 0.97, y: 10}}
                   transition={{duration: 0.26, ease: EASE_SMOOTH}}
                   onClick={(e) => e.stopPropagation()}
-                  className="relative flex max-h-[90dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-white/20 bg-[#121210] text-white shadow-2xl"
+                  className="relative flex max-h-[90dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-[#FACC15]/35 bg-[#121210] text-white shadow-2xl"
                 >
                   <button
                     type="button"

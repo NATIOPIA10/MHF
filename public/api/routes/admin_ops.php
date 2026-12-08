@@ -2333,7 +2333,7 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                 } else {
                     $baselineSettings = [
                         ['contact_phone',              '+251 960 131 020',                                         'contact'],
-                        ['contact_email',              '',                                                         'contact'],
+                        ['contact_email',              'Modernhomefinishing27@gmail.com',                           'contact'],
                         ['office_address_en',          'Addis Ababa, opposite Lebu Medhane Alem',                  'contact'],
                         ['office_address_am',          'አዲስ አበባ፣ ለቡ መድኃኔዓለም ፊት ለፊት',                           'contact'],
                         ['working_hours_en',           'Mon – Sat · 8:30 AM – 6:00 PM',                            'contact'],
@@ -2367,7 +2367,7 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                         ['social_facebook_enabled',    '1',                                                        'social'],
                         ['social_youtube_url',         'https://www.youtube.com/@modernfinishing2026',             'social'],
                         ['social_youtube_enabled',     '1',                                                        'social'],
-                        ['alert_recipient_email',      '',                                                         'notifications'],
+                        ['alert_recipient_email',      'Modernhomefinishing27@gmail.com',                           'notifications'],
                         ['alert_from_name',            'Modern Home Finishing - Tilahun Building Contractor',      'notifications'],
                         ['stale_price_days',           '14',                                                       'pricing'],
                     ];

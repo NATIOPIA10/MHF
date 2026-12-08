@@ -52,7 +52,7 @@ export function SocialLinks({
             rel="noopener noreferrer"
             aria-label={accessibleLabel}
             title={accessibleLabel}
-            className={`inline-flex ${buttonSizeClasses} shrink-0 items-center justify-center rounded-full border border-stone-900/15 bg-white/75 text-[#141413] backdrop-blur-md transition-all duration-150 motion-reduce:transition-none motion-safe:hover:scale-105 hover:border-[#CA8A04] hover:bg-[#CA8A04] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-100 dark:hover:border-[#FACC15] dark:hover:bg-[#FACC15] dark:hover:text-[#141413] dark:focus-visible:outline-[#FACC15]`}
+            className={`inline-flex ${buttonSizeClasses} shrink-0 items-center justify-center rounded-full border border-stone-900/15 bg-white/75 text-[#141413] backdrop-blur-md transition-all duration-150 motion-reduce:transition-none motion-safe:hover:scale-105 hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-200 dark:hover:border-[#38BDF8] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A] dark:focus-visible:outline-[#38BDF8]`}
           >
             <Icon className={iconSizeClasses} />
           </a>

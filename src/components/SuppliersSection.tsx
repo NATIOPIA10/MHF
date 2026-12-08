@@ -3,6 +3,7 @@ import {createPortal} from 'react-dom';
 import {Link} from 'react-router-dom';
 import {
   ArrowRight,
+  CheckCircle2,
   ExternalLink,
   Globe,
   Mail,
@@ -465,7 +466,7 @@ function SupplierDetailModal({
               type="button"
               onClick={onClose}
               aria-label={lang === 'en' ? 'Close supplier details' : 'ዝርዝሩን ዝጋ'}
-              className="absolute top-4 right-4 inline-flex h-10 w-10 items-center justify-center rounded-full border border-stone-900/15 bg-white/80 text-[#141413] transition-colors hover:border-[#141413] hover:bg-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.08] dark:text-white dark:hover:border-[#FACC15]"
+              className="absolute top-4 right-4 inline-flex h-10 w-10 items-center justify-center rounded-full border border-stone-900/15 bg-white text-[#141413] transition-colors hover:border-[#141413] hover:bg-stone-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-200 dark:hover:border-white/40 dark:hover:bg-white/15"
             >
               <X className="h-5 w-5" />
             </button>
@@ -528,11 +529,11 @@ function SupplierDetailModal({
                   {(lang === 'en' ? supplier.materials.en : supplier.materials.am).map((material) => (
                     <li
                       key={material}
-                      className="flex items-center gap-2 rounded-lg border border-stone-900/10 bg-white/70 px-3 py-2 text-xs font-medium text-[#141413] dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-200"
+                      className="flex items-center gap-2 rounded-lg border border-stone-900/10 bg-white/75 px-3 py-2 text-xs font-medium text-[#141413] dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-200"
                     >
-                      <span
+                      <CheckCircle2
                         aria-hidden="true"
-                        className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#CA8A04] dark:bg-[#FACC15]"
+                        className="h-3.5 w-3.5 shrink-0 text-[#CA8A04] dark:text-[#FACC15]"
                       />
                       <span>{material}</span>
                     </li>
@@ -547,7 +548,7 @@ function SupplierDetailModal({
                 {supplier.phone && (
                   <a
                     href={`tel:${supplier.phone.replace(/\s+/g, '')}`}
-                    className="flex items-center gap-2.5 rounded-xl border border-stone-900/10 bg-white/70 px-3.5 py-2.5 text-xs font-medium text-[#141413] transition-colors hover:border-[#CA8A04] dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-[#FACC15]"
+                    className="flex items-center gap-2.5 rounded-xl border border-stone-900/10 bg-white/75 px-3.5 py-2.5 text-xs font-medium text-[#141413] transition-colors hover:border-[#CA8A04] dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-[#FACC15]"
                   >
                     <Phone className="h-4 w-4 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
                     <span className="tabular-nums">{supplier.phone}</span>
@@ -557,15 +558,15 @@ function SupplierDetailModal({
                 {supplier.email && (
                   <a
                     href={`mailto:${supplier.email}`}
-                    className="flex items-center gap-2.5 rounded-xl border border-stone-900/10 bg-white/70 px-3.5 py-2.5 text-xs font-medium text-[#141413] transition-colors hover:border-[#CA8A04] dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-[#FACC15]"
+                    className="flex items-center gap-2.5 rounded-xl border border-[#0284C7]/30 bg-[#E0F2FE]/55 px-3.5 py-2.5 text-xs font-semibold text-[#0369A1] transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE] dark:border-[#38BDF8]/30 dark:bg-[#38BDF8]/10 dark:text-[#7DD3FC] dark:hover:border-[#38BDF8]"
                   >
-                    <Mail className="h-4 w-4 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
+                    <Mail className="h-4 w-4 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" />
                     <span className="truncate">{supplier.email}</span>
                   </a>
                 )}
 
                 {(supplier.address.en || supplier.address.am) && (
-                  <div className="flex items-center gap-2.5 rounded-xl border border-stone-900/10 bg-white/70 px-3.5 py-2.5 text-xs font-medium text-stone-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-300">
+                  <div className="flex items-center gap-2.5 rounded-xl border border-stone-900/10 bg-white/75 px-3.5 py-2.5 text-xs font-medium text-stone-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-300">
                     <MapPin className="h-4 w-4 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
                     <span>{lang === 'en' ? supplier.address.en : supplier.address.am}</span>
                   </div>
@@ -576,13 +577,13 @@ function SupplierDetailModal({
                     href={supplier.website}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center justify-between gap-2 rounded-xl border border-stone-900/10 bg-white/70 px-3.5 py-2.5 text-xs font-medium text-[#141413] transition-colors hover:border-[#CA8A04] dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-[#FACC15]"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-[#0284C7]/30 bg-[#E0F2FE]/55 px-3.5 py-2.5 text-xs font-semibold text-[#0369A1] transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE] dark:border-[#38BDF8]/30 dark:bg-[#38BDF8]/10 dark:text-[#7DD3FC] dark:hover:border-[#38BDF8]"
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
-                      <Globe className="h-4 w-4 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
+                      <Globe className="h-4 w-4 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" />
                       <span className="truncate">{supplier.website.replace(/^https?:\/\//, '')}</span>
                     </span>
-                    <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-70" />
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" />
                   </a>
                 )}
               </div>
@@ -715,7 +716,7 @@ export function SuppliersSection({lang, onRequestPrice}: SuppliersSectionProps) 
                   ? 'Search by company or material...'
                   : 'በድርጅት ስም ወይም በማቴሪያል ይፈልጉ...'
               }
-              className="min-h-[44px] w-full rounded-xl border border-stone-900/15 bg-white/65 py-2.5 pr-4 pl-10 text-base text-[#141413] backdrop-blur-md outline-none transition-colors placeholder:text-stone-400 focus:border-[#141413] sm:text-sm dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-stone-500 dark:focus:border-[#FACC15]"
+              className="min-h-[44px] w-full rounded-xl border border-stone-900/15 bg-white/80 py-2.5 pr-4 pl-10 text-base text-[#141413] backdrop-blur-md outline-none transition-colors placeholder:text-stone-400 focus:border-[#141413] sm:text-sm dark:border-white/15 dark:bg-white/[0.05] dark:text-white dark:placeholder:text-stone-500 dark:focus:border-[#FACC15]"
             />
           </div>
         </div>
@@ -805,10 +806,10 @@ export function SuppliersSection({lang, onRequestPrice}: SuppliersSectionProps) 
                 }}
                 title={name}
                 aria-label={`${name} — ${lang === 'en' ? 'Open company description' : 'የድርጅቱን መግለጫ ክፈት'}`}
-                className={`group flex min-h-[144px] items-center justify-center rounded-2xl border p-6 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CA8A04]/60 hover:shadow-md cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CA8A04] dark:hover:border-[#FACC15]/55 dark:focus-visible:ring-[#FACC15] ${
+                className={`group flex min-h-[144px] items-center justify-center rounded-2xl border p-6 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CA8A04] hover:shadow-[0_12px_28px_rgba(202,138,4,0.14)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CA8A04] dark:hover:border-[#FACC15] dark:focus-visible:ring-[#FACC15] ${
                   supplier.logo
-                    ? 'border-stone-900/10 bg-white/95 hover:bg-white dark:border-white/15 dark:bg-white/95 dark:hover:bg-white'
-                    : 'border-stone-900/10 bg-white/60 hover:bg-white/90 dark:border-white/10 dark:bg-white/[0.04] dark:hover:bg-white/[0.08]'
+                    ? 'border-stone-900/12 bg-white/95 hover:bg-white dark:border-white/15 dark:bg-white/95 dark:hover:bg-white'
+                    : 'border-stone-900/10 bg-white/80 hover:bg-white dark:border-white/12 dark:bg-white/[0.04] dark:hover:bg-white/[0.08]'
                 }`}
               >
                 <SupplierLogoMark supplier={supplier} size="md" lang={lang} />
@@ -855,7 +856,7 @@ export function FeaturedSuppliersStrip({lang, onRequestPrice}: FeaturedSuppliers
   return (
     <section
       aria-label={lang === 'en' ? 'Our linked companies' : 'አጋር ድርጅቶቻችን'}
-      className="w-full border-t border-stone-900/10 bg-white/45 px-4 py-10 backdrop-blur-md sm:px-8 lg:px-12 xl:px-16 2xl:px-20 dark:border-white/10 dark:bg-white/[0.02]"
+      className="w-full border-t border-stone-900/10 bg-white/55 px-4 py-10 backdrop-blur-md sm:px-8 lg:px-12 xl:px-16 2xl:px-20 dark:border-white/10 dark:bg-white/[0.02]"
     >
       <div className="flex flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -864,7 +865,7 @@ export function FeaturedSuppliersStrip({lang, onRequestPrice}: FeaturedSuppliers
           </p>
           <Link
             to="/partners"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#A16207] transition-colors hover:text-[#141413] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CA8A04] focus-visible:ring-offset-4 dark:text-[#FACC15] dark:hover:text-white"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#0284C7]/45 bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-[#0369A1] shadow-sm transition-colors hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284C7] focus-visible:ring-offset-4 dark:border-[#38BDF8]/40 dark:bg-white/[0.05] dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
           >
             <span>{lang === 'en' ? 'View all' : 'ሁሉንም ይመልከቱ'}</span>
             <ArrowRight className="h-3.5 w-3.5" />
@@ -886,10 +887,10 @@ export function FeaturedSuppliersStrip({lang, onRequestPrice}: FeaturedSuppliers
                 }}
                 title={name}
                 aria-label={`${name} — ${lang === 'en' ? 'Open company description' : 'የድርጅቱን መግለጫ ክፈት'}`}
-                className={`group inline-flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border p-3 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CA8A04] hover:shadow-md sm:h-24 sm:w-24 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CA8A04] focus-visible:ring-offset-2 dark:hover:border-[#FACC15] dark:focus-visible:ring-[#FACC15] dark:focus-visible:ring-offset-[#141413] ${
+                className={`group inline-flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 p-3 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CA8A04] hover:shadow-[0_10px_24px_rgba(202,138,4,0.18)] sm:h-24 sm:w-24 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CA8A04] focus-visible:ring-offset-2 dark:hover:border-[#FACC15] dark:focus-visible:ring-[#FACC15] dark:focus-visible:ring-offset-[#141413] ${
                   hasLogo
                     ? 'border-stone-900/15 bg-white/95 hover:bg-white dark:border-white/20 dark:bg-white/95 dark:hover:bg-white'
-                    : 'border-[#CA8A04]/30 bg-white/80 hover:bg-white dark:border-[#FACC15]/30 dark:bg-white/[0.05] dark:hover:bg-white/[0.1]'
+                    : 'border-stone-900/15 bg-white/90 hover:bg-white dark:border-white/20 dark:bg-white/[0.06] dark:hover:bg-white/[0.12]'
                 }`}
               >
                 <SupplierLogoMark supplier={supplier} size="circle" lang={lang} />

@@ -273,8 +273,8 @@ export function PropertiesPage() {
             ? 'Curated villas, apartments, condominiums, plots, and commercial spaces across Addis Ababa — including turnkey residences finished by MHF.'
             : 'በአዲስ አበባ የተመረጡ ቪላዎች፣ አፓርትመንቶች፣ ኮንዶሚኒየሞች፣ ቦታዎች እና የንግድ ህንጻዎች — በMHF የተጠናቀቁ ዘመናዊ ቤቶችን ጨምሮ።'}
         </p>
-        <p className="mt-3 inline-flex items-center gap-2 rounded-xl border border-[#CA8A04]/25 bg-[#CA8A04]/10 px-3.5 py-2 text-xs font-medium text-[#92400E] dark:border-[#FACC15]/25 dark:bg-[#FACC15]/10 dark:text-[#FACC15]">
-          <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <p className="mt-3 inline-flex items-center gap-2 rounded-xl border border-[#0284C7]/40 bg-gradient-to-r from-[#E0F2FE]/85 to-[#0EA5E9]/14 px-4 py-2.5 text-xs font-semibold text-[#0369A1] shadow-sm dark:border-[#38BDF8]/35 dark:from-[#38BDF8]/15 dark:to-[#38BDF8]/05 dark:text-[#7DD3FC]">
+          <Info className="h-4 w-4 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
           <span>
             {lang === 'en'
               ? 'Prices are indicative; contact us to confirm and arrange a viewing'
@@ -311,7 +311,7 @@ export function PropertiesPage() {
                     ? 'Search title, area (e.g. Lebu, Bole, CMC), or feature...'
                     : 'ርዕስ፣ አካባቢ (ለምሳሌ ለቡ፣ ቦሌ፣ ሲኤምሲ) ወይም ዝርዝር ይፈልጉ...'
                 }
-                className="min-h-[44px] w-full rounded-xl border border-stone-900/15 bg-white/75 py-2.5 pr-4 pl-10 text-base text-[#141413] backdrop-blur-md outline-none transition-colors placeholder:text-stone-400 focus:border-[#141413] sm:text-sm dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-stone-500 dark:focus:border-[#FACC15]"
+                className="min-h-[44px] w-full rounded-xl border border-stone-900/15 bg-white/80 py-2.5 pr-4 pl-10 text-base text-[#141413] backdrop-blur-md outline-none transition-colors placeholder:text-stone-400 focus:border-[#141413] sm:text-sm dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-stone-500 dark:focus:border-[#FACC15]"
               />
             </div>
           </div>
@@ -513,7 +513,7 @@ export function PropertiesPage() {
             <button
               type="button"
               onClick={handleClearFilters}
-              className="text-xs font-semibold text-[#A16207] underline-offset-4 hover:underline cursor-pointer dark:text-[#FACC15]"
+              className="text-xs font-semibold text-[#0284C7] underline-offset-4 hover:underline cursor-pointer dark:text-[#38BDF8]"
             >
               {lang === 'en' ? 'Clear filters' : 'ማጣሪያዎችን አጽዳ'}
             </button>
@@ -639,7 +639,7 @@ export function PropertiesPage() {
                 <Link
                   to={`/properties/${property.id}`}
                   aria-label={`${title} — ${formatPrice(property.priceETB, lang)}`}
-                  className={`group flex h-full flex-col overflow-hidden rounded-2xl border border-stone-900/10 bg-white/75 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CA8A04]/60 hover:bg-white hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-[#FACC15]/55 dark:hover:bg-white/[0.08] ${
+                  className={`group flex h-full flex-col overflow-hidden rounded-2xl border border-stone-900/10 bg-white/80 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CA8A04]/70 hover:bg-white hover:shadow-[0_16px_38px_rgba(202,138,4,0.12)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-[#FACC15]/60 dark:hover:bg-white/[0.08] ${
                     isMutedStatus ? 'opacity-80' : ''
                   }`}
                 >
@@ -720,7 +720,7 @@ export function PropertiesPage() {
                           {formatPrice(property.priceETB, lang)}
                         </p>
                         {property.priceNegotiable && (
-                          <span className="rounded bg-[#CA8A04]/15 px-2 py-0.5 text-[10px] font-semibold text-[#A16207] dark:bg-[#FACC15]/15 dark:text-[#FACC15]">
+                          <span className="rounded-md border border-[#0284C7]/25 bg-[#E0F2FE]/80 px-2 py-0.5 text-[10px] font-bold text-[#0369A1] dark:border-[#38BDF8]/30 dark:bg-[#38BDF8]/15 dark:text-[#7DD3FC]">
                             {lang === 'en' ? 'Negotiable' : 'ድርድር አለው'}
                           </span>
                         )}
@@ -773,9 +773,9 @@ export function PropertiesPage() {
                                 : '—'}
                           </span>
                         </span>
-                        <span className="inline-flex items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-stone-700 dark:text-stone-300">
                           <Maximize2
-                            className="h-3.5 w-3.5 text-[#CA8A04] dark:text-[#FACC15]"
+                            className="h-3.5 w-3.5 text-[#0284C7] dark:text-[#38BDF8]"
                             aria-hidden="true"
                           />
                           <span>

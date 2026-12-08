@@ -200,12 +200,13 @@ function loadPublicSettings(PDO $pdo): array
     $establishedEc = $map['established_ec'] ?? '';
 
     $phone = $map['contact_phone'] ?? '';
+    $email = $map['contact_email'] ?? '';
     $officeAddressEn = $map['office_address_en'] ?? '';
     $officeAddressAm = $map['office_address_am'] ?? '';
     $workingHoursEn = $map['working_hours_en'] ?? '';
     $workingHoursAm = $map['working_hours_am'] ?? '';
 
-    if ($licenseName === '' || $establishedEc === '' || $phone === '' || $officeAddressEn === '' || $workingHoursEn === '') {
+    if ($licenseName === '' || $establishedEc === '' || $phone === '' || $email === '' || $officeAddressEn === '' || $workingHoursEn === '') {
         $cpRow = $pdo->query(
             'SELECT story_en FROM company_profile WHERE deleted_at IS NULL ORDER BY id ASC LIMIT 1'
         )->fetch();
@@ -224,6 +225,9 @@ function loadPublicSettings(PDO $pdo): array
         if ($cpRow) {
             if ($phone === '') {
                 $phone = '+251 960 131 020';
+            }
+            if ($email === '' && $storyEn !== '') {
+                $email = 'Modernhomefinishing27@gmail.com';
             }
             if ($officeAddressEn === '') {
                 $officeAddressEn = 'Addis Ababa, opposite Lebu Medhane Alem';
@@ -254,7 +258,7 @@ function loadPublicSettings(PDO $pdo): array
 
     return [
         'phone'           => $phone,
-        'email'           => $map['contact_email'] ?? '',
+        'email'           => $email,
         'officeAddressEn' => $officeAddressEn,
         'officeAddressAm' => $officeAddressAm,
         'workingHoursEn'  => $workingHoursEn,

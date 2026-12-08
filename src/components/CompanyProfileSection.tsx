@@ -149,14 +149,16 @@ export function CompanyProfileSection({lang}: CompanyProfileSectionProps) {
           </div>
 
           {ledgerMetrics.length > 0 && (
-            <div className="mt-8 grid grid-cols-2 gap-6 border-t border-stone-900/10 pt-6 sm:grid-cols-3 dark:border-white/10">
-              {ledgerMetrics.map((metric) => (
+            <div className="mt-8 grid grid-cols-2 gap-6 border-t border-stone-900/15 pt-6 sm:grid-cols-3 dark:border-white/15">
+              {ledgerMetrics.map((metric, idx) => (
                 <div key={metric.label}>
                   <p
                     className={`font-display text-2xl font-semibold tracking-tight tabular-nums sm:text-[28px] ${
                       metric.accent
                         ? 'text-[#A16207] dark:text-[#FACC15]'
-                        : 'text-[#141413] dark:text-white'
+                        : idx === ledgerMetrics.length - 1
+                          ? 'text-[#0284C7] dark:text-[#38BDF8]'
+                          : 'text-[#141413] dark:text-white'
                     }`}
                   >
                     {metric.value}
@@ -173,7 +175,7 @@ export function CompanyProfileSection({lang}: CompanyProfileSectionProps) {
         {/* Right Column: Compact Single-Elevation Leadership & Contractor Dossier */}
         {hasCredentials && (
           <div className="lg:col-span-5 lg:self-center">
-            <div className="rounded-2xl border border-stone-900/10 bg-gradient-to-b from-white/80 to-white/60 p-6 backdrop-blur-md dark:border-white/10 dark:from-white/[0.06] dark:to-white/[0.025]">
+            <div className="rounded-2xl border border-stone-900/10 bg-white/80 p-6 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-white/[0.04]">
               {gmName && (
                 <div className="flex items-center gap-4">
                   {brand.generalManagerPhoto ? (
@@ -254,7 +256,7 @@ export function CompanyProfileSection({lang}: CompanyProfileSectionProps) {
                     <dt className="text-xs font-medium text-stone-500 dark:text-stone-400">
                       {lang === 'en' ? 'Satisfied Clients' : 'ደስተኛ ደንበኞች'}
                     </dt>
-                    <dd className="font-display text-base font-semibold text-[#A16207] tabular-nums dark:text-[#FACC15]">
+                    <dd className="font-display text-base font-semibold text-[#0284C7] tabular-nums dark:text-[#38BDF8]">
                       {profile.happyClients}+
                     </dd>
                   </div>
@@ -299,6 +301,7 @@ export function CompanyProfileSection({lang}: CompanyProfileSectionProps) {
           ].map((card, idx) => {
             const Icon = card.icon;
             const indexLabel = String(idx + 1).padStart(2, '0');
+            const useSkyAccent = card.key === 'mission';
             return (
               <motion.div
                 key={card.key}
@@ -306,14 +309,30 @@ export function CompanyProfileSection({lang}: CompanyProfileSectionProps) {
                 whileInView={{opacity: 1, y: 0}}
                 viewport={{once: true, amount: 0.25}}
                 transition={{duration: 0.35, delay: idx * 0.05}}
-                className="flex h-full flex-col justify-between rounded-2xl border border-stone-900/10 bg-gradient-to-b from-white/80 to-white/60 p-6 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CA8A04]/40 dark:border-white/10 dark:from-white/[0.06] dark:to-white/[0.025] dark:hover:border-[#FACC15]/35"
+                className={`flex h-full flex-col justify-between rounded-2xl border p-6 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 ${
+                  useSkyAccent
+                    ? 'border-[#0284C7]/25 bg-gradient-to-br from-[#E0F2FE]/55 via-white/85 to-white/75 shadow-sm hover:border-[#0284C7]/55 dark:border-[#38BDF8]/25 dark:from-[#38BDF8]/[0.10] dark:via-white/[0.05] dark:to-white/[0.02] dark:hover:border-[#38BDF8]/55'
+                    : 'border-stone-900/10 bg-gradient-to-b from-white/80 to-white/60 hover:border-[#CA8A04]/45 dark:border-white/10 dark:from-white/[0.06] dark:to-white/[0.025] dark:hover:border-[#FACC15]/40'
+                }`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-4">
-                    <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#CA8A04]/15 text-[#A16207] dark:bg-[#FACC15]/15 dark:text-[#FACC15]">
+                    <div
+                      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl shadow-xs ${
+                        useSkyAccent
+                          ? 'bg-[#0284C7]/15 text-[#0284C7] dark:bg-[#38BDF8]/18 dark:text-[#38BDF8]'
+                          : 'bg-[#CA8A04]/15 text-[#A16207] dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
+                      }`}
+                    >
                       <Icon className="h-5 w-5" />
                     </div>
-                    <span className="font-display text-xs font-semibold tracking-wider text-[#A16207]/85 tabular-nums dark:text-[#FACC15]/85">
+                    <span
+                      className={`font-display text-xs font-semibold tracking-wider tabular-nums ${
+                        useSkyAccent
+                          ? 'text-[#0369A1] dark:text-[#7DD3FC]'
+                          : 'text-[#A16207]/85 dark:text-[#FACC15]/85'
+                      }`}
+                    >
                       {indexLabel}
                     </span>
                   </div>
@@ -407,11 +426,11 @@ export function CompanyProfileSection({lang}: CompanyProfileSectionProps) {
                 whileInView={{opacity: 1, y: 0}}
                 viewport={{once: true, amount: 0.2}}
                 transition={{duration: 0.35, delay: 0.05}}
-                className={`flex h-full flex-col rounded-2xl border border-stone-900/10 bg-gradient-to-b from-white/80 to-white/60 p-6 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CA8A04]/40 dark:border-white/10 dark:from-white/[0.06] dark:to-white/[0.025] dark:hover:border-[#FACC15]/35 ${cardSpanClass}`}
+                className={`flex h-full flex-col rounded-2xl border border-[#0284C7]/25 bg-gradient-to-br from-[#E0F2FE]/50 via-white/85 to-white/75 p-6 shadow-sm backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0284C7]/55 dark:border-[#38BDF8]/25 dark:from-[#38BDF8]/[0.10] dark:via-white/[0.05] dark:to-white/[0.02] dark:hover:border-[#38BDF8]/55 ${cardSpanClass}`}
               >
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3.5">
-                    <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#CA8A04]/15 text-[#A16207] dark:bg-[#FACC15]/15 dark:text-[#FACC15]">
+                    <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0284C7]/15 text-[#0284C7] dark:bg-[#38BDF8]/18 dark:text-[#38BDF8]">
                       <MapPin className="h-5 w-5" />
                     </div>
                     <h3 className="font-display text-lg font-semibold text-[#141413] sm:text-xl dark:text-white">
@@ -419,7 +438,7 @@ export function CompanyProfileSection({lang}: CompanyProfileSectionProps) {
                     </h3>
                   </div>
                   {totalLocations > 0 && (
-                    <span className="shrink-0 font-display text-xs font-semibold text-[#A16207]/90 tabular-nums dark:text-[#FACC15]/90">
+                    <span className="shrink-0 font-display text-xs font-semibold text-[#0369A1] tabular-nums dark:text-[#7DD3FC]">
                       {totalLocations} {lang === 'en' ? 'Locations' : 'አካባቢዎች'}
                     </span>
                   )}
@@ -442,7 +461,7 @@ export function CompanyProfileSection({lang}: CompanyProfileSectionProps) {
                             {idx > 0 && (
                               <span
                                 aria-hidden="true"
-                                className="mx-1.5 text-[#CA8A04] dark:text-[#FACC15]"
+                                className="mx-1.5 text-[#0284C7] dark:text-[#38BDF8]"
                               >
                                 ·
                               </span>
@@ -470,7 +489,7 @@ export function CompanyProfileSection({lang}: CompanyProfileSectionProps) {
                             {idx > 0 && (
                               <span
                                 aria-hidden="true"
-                                className="mx-1.5 text-[#CA8A04] dark:text-[#FACC15]"
+                                className="mx-1.5 text-[#0284C7] dark:text-[#38BDF8]"
                               >
                                 ·
                               </span>
@@ -484,7 +503,7 @@ export function CompanyProfileSection({lang}: CompanyProfileSectionProps) {
                 </div>
 
                 <div className="mt-auto flex items-center gap-2.5 border-t border-stone-900/10 pt-4 text-xs leading-relaxed text-stone-600 dark:border-white/10 dark:text-stone-400">
-                  <ShieldCheck className="h-4 w-4 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" />
                   <span>
                     {lang === 'en'
                       ? 'Residential homes, apartments, villas, condominiums & G+3 / G+4 / G+5 commercial buildings.'

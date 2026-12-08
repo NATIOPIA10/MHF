@@ -14,7 +14,7 @@ import {
   useLocation,
   useNavigate,
 } from 'react-router-dom';
-import {ArrowDownRight, MapPin, Phone} from 'lucide-react';
+import {ArrowDownRight, Mail, MapPin, Phone} from 'lucide-react';
 import {motion, MotionConfig} from 'motion/react';
 import {AnnouncementBar, BetweenSectionsBanner, HomeBannerCarousel} from './components/ads';
 import {BackToTopButton} from './components/BackToTopButton';
@@ -114,7 +114,7 @@ function HomePage() {
   ].filter((item) => item.trim().length > 0);
 
   const proofColsClass =
-    'mt-10 grid grid-cols-2 gap-4 border-t border-stone-900/15 bg-transparent pt-6 sm:grid-cols-4 sm:gap-6 dark:border-white/20';
+    'mt-10 grid grid-cols-2 gap-4 border-t border-stone-900/15 bg-transparent pt-6 sm:grid-cols-4 sm:gap-6 dark:border-white/15';
 
   const hasProofStrip = Boolean(
     brand.establishedEc ||
@@ -138,13 +138,31 @@ function HomePage() {
               className="mx-auto max-w-3xl bg-transparent text-center"
             >
               {eyebrowParts.length > 0 && (
-                <div className="flex flex-wrap items-center justify-center gap-2.5 text-xs font-semibold tracking-wide text-[#92400E] sm:text-sm dark:text-[#FACC15]">
-                  {eyebrowParts.map((part, idx) => (
-                    <span key={`${part}-${idx}`} className="inline-flex items-center gap-2.5">
-                      {idx > 0 && <span aria-hidden="true">·</span>}
-                      <span>{part}</span>
-                    </span>
-                  ))}
+                <div className="flex flex-wrap items-center justify-center gap-2.5 text-xs font-semibold tracking-wide sm:text-sm">
+                  {eyebrowParts.map((part, idx) => {
+                    const isFirst = idx === 0;
+                    const isLastAddress = eyebrowParts.length > 1 && idx === eyebrowParts.length - 1;
+                    return (
+                      <span key={`${part}-${idx}`} className="inline-flex items-center gap-2.5">
+                        {idx > 0 && (
+                          <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
+                            ·
+                          </span>
+                        )}
+                        <span
+                          className={
+                            isFirst
+                              ? 'text-[#92400E] dark:text-[#FACC15]'
+                              : isLastAddress
+                                ? 'text-[#0369A1] dark:text-[#7DD3FC]'
+                                : 'text-stone-700 dark:text-stone-300'
+                          }
+                        >
+                          {part}
+                        </span>
+                      </span>
+                    );
+                  })}
                 </div>
               )}
 
@@ -170,7 +188,7 @@ function HomePage() {
 
                 <a
                   href="#projects"
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-stone-900/20 bg-white/75 px-5 py-3 text-sm font-medium text-[#141413] backdrop-blur-sm transition-all duration-150 hover:border-stone-900/45 hover:bg-white whitespace-nowrap shrink-0 dark:border-white/25 dark:bg-black/45 dark:text-white dark:hover:border-white/50 dark:hover:bg-black/65"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#0284C7]/45 bg-white/75 px-5 py-3 text-sm font-semibold text-[#0369A1] backdrop-blur-md transition-all duration-150 hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7] dark:border-[#38BDF8]/45 dark:bg-white/[0.06] dark:text-[#7DD3FC] dark:hover:border-[#38BDF8] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
                 >
                   {lang === 'en' ? 'Explore Project Gallery' : 'የስራ ጋለሪውን ይመልከቱ'}
                 </a>
@@ -216,7 +234,7 @@ function HomePage() {
                     href="#about"
                     className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04]"
                   >
-                    <p className="font-display text-2xl font-semibold tracking-tight text-[#141413] tabular-nums transition-colors group-hover:text-[#A16207] sm:text-3xl dark:text-white dark:group-hover:text-[#FACC15]">
+                    <p className="font-display text-2xl font-semibold tracking-tight text-[#A16207] tabular-nums transition-colors group-hover:text-[#141413] sm:text-3xl dark:text-[#FACC15] dark:group-hover:text-white">
                       {brand.experienceYears
                         ? `${brand.experienceYears} ${lang === 'en' ? 'Years' : 'ዓመታት'}`
                         : gmName}
@@ -254,9 +272,9 @@ function HomePage() {
                 <div>
                   <a
                     href={brand.phoneRaw ? `tel:${brand.phoneRaw}` : '#contact'}
-                    className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04]"
+                    className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0284C7]"
                   >
-                    <p className="font-display text-2xl font-semibold tracking-tight text-[#141413] tabular-nums transition-colors group-hover:text-[#A16207] sm:text-3xl dark:text-white dark:group-hover:text-[#FACC15]">
+                    <p className="font-display text-2xl font-semibold tracking-tight text-[#0369A1] tabular-nums transition-colors group-hover:text-[#0284C7] sm:text-3xl dark:text-[#7DD3FC] dark:group-hover:text-[#38BDF8]">
                       {brand.phoneDisplay}
                     </p>
                     <p className="mt-1 text-xs font-medium text-stone-800 dark:text-stone-200">
@@ -273,14 +291,31 @@ function HomePage() {
 
         {/* Subtle Marquee Section Divider */}
         {marqueeItems.length > 0 && (
-          <div className="overflow-hidden border-y border-stone-900/10 bg-white/45 py-3.5 backdrop-blur-md transition-colors duration-200 dark:border-white/10 dark:bg-white/[0.03]">
-            <div className="animate-marquee flex w-max items-center gap-8 text-xs font-medium tracking-wide text-stone-500 dark:text-stone-400">
+          <div className="overflow-hidden border-y border-stone-900/10 bg-white/70 py-3.5 backdrop-blur-md transition-colors duration-200 dark:border-white/10 dark:bg-white/[0.03]">
+            <div className="animate-marquee flex w-max items-center gap-8 text-xs font-medium tracking-wide text-stone-700 dark:text-stone-300">
               {[0, 1].map((dup) => (
                 <div key={dup} className="flex items-center gap-8 shrink-0">
                   {marqueeItems.map((item, idx) => (
                     <span key={`${dup}-${idx}`} className="inline-flex items-center gap-8 shrink-0">
-                      <span>{item}</span>
-                      <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
+                      <span
+                        className={
+                          idx % 3 === 1
+                            ? 'font-semibold text-[#92400E] dark:text-[#FACC15]'
+                            : idx % 3 === 2
+                              ? 'font-semibold text-[#0369A1] dark:text-[#7DD3FC]'
+                              : ''
+                        }
+                      >
+                        {item}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className={
+                          idx % 2 === 0
+                            ? 'font-bold text-[#CA8A04] dark:text-[#FACC15]'
+                            : 'font-bold text-[#0284C7] dark:text-[#38BDF8]'
+                        }
+                      >
                         ·
                       </span>
                     </span>
@@ -433,7 +468,7 @@ function AppShell() {
       </Routes>
 
       {/* Quiet Footer shared across routes */}
-      <footer className="border-t border-stone-900/10 bg-white/35 backdrop-blur-md transition-colors duration-200 dark:border-white/10 dark:bg-black/35">
+      <footer className="border-t border-stone-900/10 bg-white/45 backdrop-blur-md transition-colors duration-200 dark:border-white/15 dark:bg-black/45">
         <div className="flex w-full flex-col items-start justify-between gap-6 px-4 py-10 sm:flex-row sm:items-center sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
           <Link to="/" className="flex items-center gap-3">
             <BrandLogoMark />
@@ -456,7 +491,7 @@ function AppShell() {
                 e.preventDefault();
                 handleFooterSectionClick('#projects');
               }}
-              className="transition-colors hover:text-[#141413] dark:hover:text-white"
+              className="transition-colors hover:text-[#A16207] dark:hover:text-[#FACC15]"
             >
               {lang === 'en' ? 'Projects' : 'ስራዎች'}
             </Link>
@@ -466,7 +501,7 @@ function AppShell() {
                 e.preventDefault();
                 handleFooterSectionClick('#reels');
               }}
-              className="transition-colors hover:text-[#141413] dark:hover:text-white"
+              className="transition-colors hover:text-[#A16207] dark:hover:text-[#FACC15]"
             >
               {lang === 'en' ? 'Reels' : 'ቪዲዮዎች'}
             </Link>
@@ -476,7 +511,7 @@ function AppShell() {
                 e.preventDefault();
                 handleFooterSectionClick('#services');
               }}
-              className="transition-colors hover:text-[#141413] dark:hover:text-white"
+              className="transition-colors hover:text-[#A16207] dark:hover:text-[#FACC15]"
             >
               {lang === 'en' ? 'Services' : 'አገልግሎቶች'}
             </Link>
@@ -486,7 +521,7 @@ function AppShell() {
                 e.preventDefault();
                 handleFooterSectionClick('#estimator');
               }}
-              className="transition-colors hover:text-[#141413] dark:hover:text-white"
+              className="transition-colors hover:text-[#A16207] dark:hover:text-[#FACC15]"
             >
               {lang === 'en' ? 'Cost Estimator' : 'የዋጋ ግምት'}
             </Link>
@@ -496,25 +531,25 @@ function AppShell() {
                 e.preventDefault();
                 handleFooterSectionClick('#faq');
               }}
-              className="transition-colors hover:text-[#141413] dark:hover:text-white"
+              className="transition-colors hover:text-[#A16207] dark:hover:text-[#FACC15]"
             >
               {lang === 'en' ? 'FAQ' : 'ጥያቄዎች'}
             </Link>
             <Link
               to="/properties"
-              className="transition-colors hover:text-[#141413] dark:hover:text-white"
+              className="font-semibold text-[#0369A1] transition-colors hover:text-[#0284C7] dark:text-[#7DD3FC] dark:hover:text-[#38BDF8]"
             >
               {lang === 'en' ? 'Houses for Sale' : 'ቤቶች ለሽያጭ'}
             </Link>
             <Link
               to="/partners"
-              className="transition-colors hover:text-[#141413] dark:hover:text-white"
+              className="transition-colors hover:text-[#A16207] dark:hover:text-[#FACC15]"
             >
               {lang === 'en' ? 'Partners' : 'አጋሮች'}
             </Link>
             <Link
               to="/materials"
-              className="transition-colors hover:text-[#141413] dark:hover:text-white"
+              className="transition-colors hover:text-[#A16207] dark:hover:text-[#FACC15]"
             >
               {lang === 'en' ? 'Materials' : 'ቁሳቁሶች'}
             </Link>
@@ -524,9 +559,9 @@ function AppShell() {
                 e.preventDefault();
                 handleFooterSectionClick('#location');
               }}
-              className="inline-flex items-center gap-1 transition-colors hover:text-[#141413] dark:hover:text-white"
+              className="inline-flex items-center gap-1 font-semibold text-[#0369A1] transition-colors hover:text-[#0284C7] dark:text-[#7DD3FC] dark:hover:text-[#38BDF8]"
             >
-              <MapPin className="h-3.5 w-3.5 text-[#CA8A04] dark:text-[#FACC15]" />
+              <MapPin className="h-3.5 w-3.5 text-[#0284C7] dark:text-[#38BDF8]" />
               <span>{lang === 'en' ? 'Office Location' : 'አድራሻ'}</span>
             </Link>
             {brand.phoneDisplay && (
@@ -536,6 +571,15 @@ function AppShell() {
               >
                 <Phone className="h-3.5 w-3.5 text-[#CA8A04] dark:text-[#FACC15]" />
                 <span>{brand.phoneDisplay}</span>
+              </a>
+            )}
+            {brand.email?.trim() && (
+              <a
+                href={`mailto:${brand.email.trim()}`}
+                className="inline-flex items-center gap-1.5 font-semibold text-[#0369A1] transition-colors hover:text-[#0284C7] dark:text-[#7DD3FC] dark:hover:text-[#38BDF8]"
+              >
+                <Mail className="h-3.5 w-3.5 text-[#0284C7] dark:text-[#38BDF8]" />
+                <span>{brand.email.trim()}</span>
               </a>
             )}
             <SocialLinks lang={lang} variant="default" />

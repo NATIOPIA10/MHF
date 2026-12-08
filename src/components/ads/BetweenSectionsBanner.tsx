@@ -29,7 +29,7 @@ export function BetweenSectionsBanner({
       className={`w-full px-4 py-6 sm:px-8 sm:py-8 lg:px-12 xl:px-16 2xl:px-20 ${className ?? ''}`}
     >
       <div
-        className={`flex flex-col overflow-hidden rounded-2xl border border-stone-900/10 bg-white/80 shadow-sm backdrop-blur-md transition-colors hover:border-[#CA8A04]/45 dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-[#FACC15]/40 ${
+        className={`flex flex-col overflow-hidden rounded-2xl border border-stone-900/12 bg-white/85 shadow-sm backdrop-blur-md transition-colors hover:border-[#CA8A04]/55 dark:border-white/12 dark:bg-white/[0.04] dark:hover:border-[#FACC15]/50 ${
           reverseDesktop ? 'md:flex-row-reverse' : 'md:flex-row'
         }`}
       >
@@ -44,21 +44,21 @@ export function BetweenSectionsBanner({
           ) : (
             <div
               aria-hidden="true"
-              className="h-full w-full bg-[radial-gradient(circle_at_50%_40%,rgba(234,179,8,0.28),rgba(20,20,19,0.96)_72%)]"
+              className="h-full w-full bg-[radial-gradient(circle_at_60%_35%,rgba(234,179,8,0.28),transparent_55%),radial-gradient(circle_at_24%_75%,rgba(56,189,248,0.3),rgba(20,20,19,0.96)_72%)]"
             />
           )}
-          <span className="absolute top-3 left-3 rounded border border-white/25 bg-black/60 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-stone-100 uppercase backdrop-blur-sm">
+          <span className="absolute top-3 left-3 rounded border border-white/25 bg-black/70 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-stone-200 uppercase backdrop-blur-sm">
             {getAdLabel(lang)}
           </span>
         </div>
 
         <div className="flex flex-1 flex-col justify-center p-5 sm:p-7 lg:p-9">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-semibold tracking-wider text-stone-500 uppercase dark:text-stone-400">
+            <span className="text-[11px] font-semibold tracking-wider text-[#A16207] uppercase dark:text-[#FACC15]">
               {getAdLabel(lang)}
             </span>
             {ad.badge?.[lang] && (
-              <span className="rounded bg-[#CA8A04]/15 px-2.5 py-0.5 text-xs font-semibold text-[#A16207] dark:bg-[#FACC15]/15 dark:text-[#FACC15]">
+              <span className="rounded bg-[#0284C7]/15 px-2.5 py-0.5 text-xs font-bold text-[#0369A1] dark:bg-[#38BDF8]/18 dark:text-[#7DD3FC]">
                 {ad.badge[lang]}
               </span>
             )}
@@ -76,7 +76,7 @@ export function BetweenSectionsBanner({
             <AdCtaLink
               ad={ad}
               lang={lang}
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#141413] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-stone-800 active:scale-[0.98] sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#141413] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-stone-800 active:scale-[0.98] sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
             >
               <span>{ad.ctaLabel[lang]}</span>
               <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />

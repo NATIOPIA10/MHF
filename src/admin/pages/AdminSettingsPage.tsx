@@ -271,7 +271,7 @@ export default function AdminSettingsPage() {
               type="button"
               disabled={exportingBackup}
               onClick={() => void handleExportBackup()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3.5 py-2 text-xs font-semibold text-stone-800 hover:bg-stone-50 disabled:opacity-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:hover:bg-stone-800"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#0284C7]/45 bg-white px-3.5 py-2 text-xs font-semibold text-[#0369A1] shadow-xs transition hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white disabled:opacity-50 dark:border-[#38BDF8]/40 dark:bg-stone-900 dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
             >
               <Download className="h-3.5 w-3.5" />
               <span>{exportingBackup ? 'Exporting...' : 'Download Backup'}</span>
@@ -858,7 +858,7 @@ export default function AdminSettingsPage() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <Database className="h-4 w-4 text-[#CA8A04] dark:text-[#FACC15]" />
+              <Database className="h-4 w-4 text-[#0284C7] dark:text-[#38BDF8]" />
               <h2 className="font-display text-lg font-semibold tracking-tight">Data Backup, Restore &amp; Reset</h2>
             </div>
             <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
@@ -867,8 +867,8 @@ export default function AdminSettingsPage() {
                 : 'Export a local preview snapshot (.json), restore from a saved backup, or reset all browser preview records while keeping admin logins.'}
             </p>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-md border border-stone-200 bg-stone-50 px-2.5 py-1 text-xs font-semibold text-stone-600 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-[#0284C7]/25 bg-[#E0F2FE]/60 px-2.5 py-1 text-xs font-semibold text-[#0369A1] dark:border-[#38BDF8]/25 dark:bg-[#38BDF8]/12 dark:text-[#7DD3FC]">
+            <ShieldCheck className="h-3.5 w-3.5" />
             <span>Passwords &amp; sessions excluded</span>
           </span>
         </div>
@@ -877,10 +877,10 @@ export default function AdminSettingsPage() {
           {/* Backup */}
           <div className="flex flex-col justify-between gap-3 rounded-lg border border-stone-200 p-4 dark:border-stone-800">
             <div className="space-y-1.5">
-              <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">
+              <h3 className="text-sm font-bold text-[#0369A1] dark:text-[#7DD3FC]">
                 1. Download Full Backup
               </h3>
-              <p className="text-xs leading-relaxed text-stone-500 dark:text-stone-400">
+              <p className="text-xs leading-relaxed text-stone-600 dark:text-stone-300">
                 Exports inquiries, projects, materials, supplier prices, linked companies, properties, promotions, social posts, FAQs, estimator rates, settings, and logs.
               </p>
               {lastBackupSummary && (
@@ -894,7 +894,7 @@ export default function AdminSettingsPage() {
               type="button"
               disabled={exportingBackup}
               onClick={() => void handleExportBackup()}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#A16207] disabled:opacity-50 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#0284C7]/45 bg-[#E0F2FE]/55 px-4 py-2 text-xs font-semibold text-[#0369A1] transition hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white disabled:opacity-50 dark:border-[#38BDF8]/40 dark:bg-[#38BDF8]/12 dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
             >
               <Download className="h-3.5 w-3.5" />
               <span>{exportingBackup ? 'Preparing Backup...' : 'Download Backup (.json)'}</span>
