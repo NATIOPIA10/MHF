@@ -66,6 +66,17 @@ export function DynamicBackground() {
       }
       if (dbImageUrls.length >= 6) break;
     }
+    if (dbImageUrls.length < 6) {
+      for (const proj of publicData.projects) {
+        for (const extra of proj.images ?? []) {
+          if (extra && !dbImageUrls.includes(extra)) {
+            dbImageUrls.push(extra);
+          }
+          if (dbImageUrls.length >= 6) break;
+        }
+        if (dbImageUrls.length >= 6) break;
+      }
+    }
     if (dbImageUrls.length < 4) {
       for (const prop of publicData.properties) {
         const firstImg = prop.images[0];
@@ -108,7 +119,8 @@ export function DynamicBackground() {
     restDelta: 0.001,
   });
   const parallaxY = useTransform(smoothScroll, [0, 1], ['0%', '-3.5%']);
-  const veilOpacity = useTransform(smoothScroll, [0, 0.25, 1], [0.06, 0.28, 0.36]);
+  const lightVeilOpacity = useTransform(smoothScroll, [0, 0.25, 1], [0, 0.08, 0.12]);
+  const darkVeilOpacity = useTransform(smoothScroll, [0, 0.25, 1], [0.06, 0.28, 0.36]);
   const gridShiftY = useTransform(smoothScroll, [0, 1], ['0px', '-48px']);
 
   // Whisper-soft cursor lighting response (pointer devices only)
@@ -133,7 +145,7 @@ export function DynamicBackground() {
     return () => window.removeEventListener('pointermove', handlePointerMove);
   }, [prefersReducedMotion, pointerX, pointerY]);
 
-  const lightCursorGlow = useMotionTemplate`radial-gradient(680px circle at ${smoothPointerX}% ${smoothPointerY}%, rgba(250, 204, 21, 0.14), rgba(56, 189, 248, 0.11) 44%, transparent 76%)`;
+  const lightCursorGlow = useMotionTemplate`radial-gradient(680px circle at ${smoothPointerX}% ${smoothPointerY}%, rgba(250, 204, 21, 0.09), rgba(56, 189, 248, 0.07) 44%, transparent 76%)`;
   const darkCursorGlow = useMotionTemplate`radial-gradient(680px circle at ${smoothPointerX}% ${smoothPointerY}%, rgba(250, 204, 21, 0.12), rgba(56, 189, 248, 0.09) 44%, transparent 76%)`;
 
   const currentScene = scenes[sceneIndex % Math.max(1, scenes.length)];
@@ -183,7 +195,7 @@ export function DynamicBackground() {
                       }
                 }
                 transition={{duration: 10.2, ease: 'linear'}}
-                className="h-full w-full object-cover will-change-transform"
+                className="h-full w-full object-cover brightness-[1.02] contrast-[1.05] saturate-[1.06] will-change-transform dark:brightness-100 dark:contrast-100 dark:saturate-100"
               />
             </motion.div>
           </AnimatePresence>
@@ -198,10 +210,10 @@ export function DynamicBackground() {
               x: ['-6%', '8%', '-6%'],
               y: ['-4%', '7%', '-4%'],
               scale: [1, 1.12, 1],
-              opacity: [0.46, 0.68, 0.46],
+              opacity: [0.35, 0.55, 0.35],
             }}
             transition={{duration: 18, repeat: Infinity, ease: 'easeInOut'}}
-            className="absolute -top-[18%] -left-[12%] h-[62vh] w-[62vw] rounded-full bg-[radial-gradient(circle,rgba(254,240,138,0.52)_0%,rgba(250,204,21,0.18)_48%,transparent_75%)] blur-3xl will-change-transform dark:bg-[radial-gradient(circle,rgba(250,204,21,0.20)_0%,rgba(161,98,7,0.10)_48%,transparent_75%)]"
+            className="absolute -top-[18%] -left-[12%] h-[62vh] w-[62vw] rounded-full bg-[radial-gradient(circle,rgba(254,240,138,0.18)_0%,rgba(250,204,21,0.06)_48%,transparent_75%)] blur-3xl will-change-transform dark:bg-[radial-gradient(circle,rgba(250,204,21,0.20)_0%,rgba(161,98,7,0.10)_48%,transparent_75%)]"
           />
 
           <motion.div
@@ -209,13 +221,13 @@ export function DynamicBackground() {
               x: ['7%', '-7%', '7%'],
               y: ['6%', '-5%', '6%'],
               scale: [1.06, 0.96, 1.06],
-              opacity: [0.38, 0.56, 0.38],
+              opacity: [0.30, 0.48, 0.30],
             }}
             transition={{duration: 22, repeat: Infinity, ease: 'easeInOut'}}
-            className="absolute -right-[12%] -bottom-[14%] h-[66vh] w-[66vw] rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.26)_0%,rgba(234,179,8,0.22)_50%,transparent_76%)] blur-3xl will-change-transform dark:bg-[radial-gradient(circle,rgba(56,189,248,0.14)_0%,rgba(202,138,4,0.12)_50%,transparent_76%)]"
+            className="absolute -right-[12%] -bottom-[14%] h-[66vh] w-[66vw] rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.12)_0%,rgba(234,179,8,0.08)_50%,transparent_76%)] blur-3xl will-change-transform dark:bg-[radial-gradient(circle,rgba(56,189,248,0.14)_0%,rgba(202,138,4,0.12)_50%,transparent_76%)]"
           />
 
-          <div className="absolute -top-[16%] right-[4%] h-[44vh] w-[44vw] rounded-full bg-[radial-gradient(circle,rgba(125,211,252,0.24)_0%,rgba(56,189,248,0.08)_48%,transparent_75%)] blur-3xl dark:bg-[radial-gradient(circle,rgba(56,189,248,0.12)_0%,rgba(14,165,233,0.04)_48%,transparent_75%)]" />
+          <div className="absolute -top-[16%] right-[4%] h-[44vh] w-[44vw] rounded-full bg-[radial-gradient(circle,rgba(125,211,252,0.12)_0%,rgba(56,189,248,0.04)_48%,transparent_75%)] blur-3xl dark:bg-[radial-gradient(circle,rgba(56,189,248,0.12)_0%,rgba(14,165,233,0.04)_48%,transparent_75%)]" />
         </>
       )}
 
@@ -236,17 +248,21 @@ export function DynamicBackground() {
       {/* Layer 4: Subtle architectural drafting hairline grid moving smoothly on scroll */}
       <motion.div
         style={prefersReducedMotion ? undefined : {y: gridShiftY}}
-        className="absolute -inset-y-16 inset-x-0 text-stone-900 opacity-[0.045] dark:text-stone-200 dark:opacity-[0.055]"
+        className="absolute -inset-y-16 inset-x-0 text-stone-900 opacity-[0.035] dark:text-stone-200 dark:opacity-[0.055]"
       >
         <div className="h-full w-full bg-[linear-gradient(to_right,currentColor_1px,transparent_1px),linear-gradient(to_bottom,currentColor_1px,transparent_1px)] bg-[size:96px_96px]" />
       </motion.div>
 
-      {/* Layer 5: Calibrated radial & scroll-adaptive scrim for guaranteed text legibility */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_42%,rgba(250,249,246,0.72)_0%,rgba(250,249,246,0.34)_52%,rgba(250,249,246,0.14)_100%)] transition-colors duration-300 dark:bg-[radial-gradient(ellipse_at_50%_42%,rgba(11,11,10,0.74)_0%,rgba(11,11,10,0.40)_54%,rgba(11,11,10,0.22)_100%)]" />
+      {/* Layer 5: Calibrated radial & scroll-adaptive scrim (crystal-clear in light mode, moody in dark mode) */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_42%,rgba(250,249,246,0.18)_0%,rgba(250,249,246,0.06)_52%,rgba(250,249,246,0.0)_100%)] transition-colors duration-300 dark:bg-[radial-gradient(ellipse_at_50%_42%,rgba(11,11,10,0.74)_0%,rgba(11,11,10,0.40)_54%,rgba(11,11,10,0.22)_100%)]" />
 
       <motion.div
-        style={{opacity: veilOpacity}}
-        className="absolute inset-0 bg-[#FAF9F6] dark:bg-[#0B0B0A]"
+        style={{opacity: lightVeilOpacity}}
+        className="absolute inset-0 bg-[#FAF9F6] dark:hidden"
+      />
+      <motion.div
+        style={{opacity: darkVeilOpacity}}
+        className="absolute inset-0 hidden bg-[#0B0B0A] dark:block"
       />
     </div>
   );

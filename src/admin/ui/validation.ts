@@ -56,7 +56,9 @@ export function isSafeHttpUrl(value: string): boolean {
   }
 }
 
-const ALLOWED_SOCIAL_HOSTS: Record<SocialPostPlatform, string[]> = {
+type ExternalSocialPlatform = Exclude<SocialPostPlatform, 'direct'>;
+
+const ALLOWED_SOCIAL_HOSTS: Record<ExternalSocialPlatform, string[]> = {
   tiktok: ['tiktok.com', 'www.tiktok.com', 'vm.tiktok.com', 'm.tiktok.com'],
   youtube: ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be'],
   facebook: ['facebook.com', 'www.facebook.com', 'm.facebook.com', 'fb.watch'],
@@ -64,10 +66,23 @@ const ALLOWED_SOCIAL_HOSTS: Record<SocialPostPlatform, string[]> = {
 
 export interface ParsedSocialUrl {
   valid: boolean;
-  platform: SocialPostPlatform | null;
+  platform: ExternalSocialPlatform | null;
   videoId?: string;
   thumbnailUrl?: string;
   error?: string;
+}
+
+export function isValidDirectVideoUrl(rawUrl: string): boolean {
+  const trimmed = rawUrl.trim();
+  if (!trimmed || /[\s<>"'`]/.test(trimmed)) return false;
+  if (/^local-video:\/\/[a-zA-Z0-9_-]{4,80}$/.test(trimmed)) return true;
+  if (trimmed.startsWith('/')) return !trimmed.startsWith('//');
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
 }
 
 export function extractYouTubeVideoId(url: URL): string | undefined {
@@ -104,8 +119,8 @@ export function parseAndValidateSocialUrl(rawUrl: string): ParsedSocialUrl {
   }
 
   const host = parsed.hostname.toLowerCase();
-  let matchedPlatform: SocialPostPlatform | null = null;
-  (Object.keys(ALLOWED_SOCIAL_HOSTS) as SocialPostPlatform[]).forEach((platform) => {
+  let matchedPlatform: ExternalSocialPlatform | null = null;
+  (Object.keys(ALLOWED_SOCIAL_HOSTS) as ExternalSocialPlatform[]).forEach((platform) => {
     if (ALLOWED_SOCIAL_HOSTS[platform].includes(host)) {
       matchedPlatform = platform;
     }

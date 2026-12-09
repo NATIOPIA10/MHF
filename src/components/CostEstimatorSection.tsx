@@ -220,21 +220,23 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
         {/* Left Column: Configurator */}
         <div className="lg:col-span-7">
-          <p className="text-xs font-semibold tracking-wide text-[#0284C7] dark:text-[#38BDF8]">
-            {lang === 'en'
-              ? 'Database-Driven Interactive Estimator'
-              : 'ቀጥታ ከዳታቤዝ የሚሰላ የወጪ ማስያ'}
-          </p>
-          <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#141413] sm:text-4xl [text-wrap:balance] dark:text-white">
-            {lang === 'en'
-              ? 'Estimate your finishing budget in ETB.'
-              : 'የቤትዎን የፊኒሺንግ ወጪ በብር ይገምቱ።'}
-          </h2>
-          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-stone-600 sm:text-base dark:text-stone-300">
-            {lang === 'en'
-              ? 'Material costs pull live ETB prices from our supplier catalog while labor supports both Per-Day daily crew rates and Per-Area (m²) contract rates.'
-              : 'የቁሳቁስ ወጪ ቀጥታ ከአቅራቢዎች ዳታቤዝ ወቅታዊ ዋጋ ሲነበብ የእጅ ዋጋው ደግሞ በቀን ክፍያ (Per Day) ወይም በካሬ ሜትር (Per m²) ተመን ይሰላል።'}
-          </p>
+          <div className="rounded-2xl border border-white/60 bg-[#FAF9F6]/72 p-5 shadow-sm backdrop-blur-md sm:p-6 dark:rounded-none dark:border-0 dark:bg-transparent dark:p-0 dark:shadow-none dark:backdrop-blur-none">
+            <p className="text-xs font-semibold tracking-wide text-[#0284C7] dark:text-[#38BDF8]">
+              {lang === 'en'
+                ? 'Database-Driven Interactive Estimator'
+                : 'ቀጥታ ከዳታቤዝ የሚሰላ የወጪ ማስያ'}
+            </p>
+            <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#141413] sm:text-4xl [text-wrap:balance] dark:text-white">
+              {lang === 'en'
+                ? 'Estimate your finishing budget in ETB.'
+                : 'የቤትዎን የፊኒሺንግ ወጪ በብር ይገምቱ።'}
+            </h2>
+            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-stone-600 sm:text-base dark:text-stone-300">
+              {lang === 'en'
+                ? 'Material costs pull live ETB prices from our supplier catalog while labor supports both Per-Day daily crew rates and Per-Area (m²) contract rates.'
+                : 'የቁሳቁስ ወጪ ቀጥታ ከአቅራቢዎች ዳታቤዝ ወቅታዊ ዋጋ ሲነበብ የእጅ ዋጋው ደግሞ በቀን ክፍያ (Per Day) ወይም በካሬ ሜትር (Per m²) ተመን ይሰላል።'}
+            </p>
+          </div>
 
           <div className="mt-8 space-y-6 rounded-2xl border border-stone-900/12 bg-white/80 p-5 shadow-sm backdrop-blur-md sm:p-7 dark:border-white/12 dark:bg-white/[0.04]">
             {/* 1. Property Type */}

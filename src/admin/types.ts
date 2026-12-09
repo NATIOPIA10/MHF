@@ -142,7 +142,7 @@ export interface ActivityLogEntry {
 export interface AdminProject extends BaseRecord {
   title: BilingualText;
   description: BilingualText;
-  trade: Exclude<ServiceCategory, 'all'> | 'plumbing';
+  trade: string;
   location: string;
   areaSqm: number;
   year: string;
@@ -261,7 +261,7 @@ export interface AdminAd extends BaseRecord {
   active: boolean;
 }
 
-export type SocialPostPlatform = 'tiktok' | 'youtube' | 'facebook';
+export type SocialPostPlatform = 'tiktok' | 'youtube' | 'facebook' | 'direct';
 
 export interface AdminSocialPost extends BaseRecord {
   platform: SocialPostPlatform;

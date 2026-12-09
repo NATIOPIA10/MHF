@@ -79,7 +79,7 @@ const NAV_GROUPS: NavGroup[] = [
       {to: '/admin/properties', labelEn: 'Properties', labelAm: 'ቤቶች ለሽያጭ', icon: Home},
       {to: '/admin/partners', labelEn: 'Partners', labelAm: 'አጋሮች', icon: Handshake},
       {to: '/admin/ads', labelEn: 'Ads & Promos', labelAm: 'ማስታወቂያዎች', icon: Megaphone},
-      {to: '/admin/social', labelEn: 'Social Posts', labelAm: 'ማህበራዊ ገጾች', icon: Share2},
+      {to: '/admin/social', labelEn: 'Videos & Reels', labelAm: 'ቪዲዮዎች እና ሪልስ', icon: Share2},
       {to: '/admin/faqs', labelEn: 'FAQs', labelAm: 'ተደጋጋሚ ጥያቄዎች', icon: CircleHelp},
     ],
   },

@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  Film,
   Heart,
   Link2,
   MapPin,
@@ -14,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import {AnimatePresence, motion, useReducedMotion} from 'motion/react';
+import {isLocalVideoRef, useResolvedVideoSrc} from '../admin/api/localVideoStore';
 import {useAppContext} from '../context/AppContext';
 import type {TikTokReel} from '../data/finishingData';
 import {TelegramIcon, TikTokIcon} from './SocialIcons';
@@ -30,6 +32,42 @@ function getReelOffsets(total: number): number[] {
   if (total === 2) return [0, 1];
   if (total <= 4) return [-1, 0, 1];
   return [-2, -1, 0, 1, 2];
+}
+
+function DirectReelVideoPlayer({
+  src,
+  poster,
+  title,
+  autoPlay = true,
+  className = 'h-full w-full bg-black object-contain',
+}: {
+  src: string;
+  poster?: string;
+  title: string;
+  autoPlay?: boolean;
+  className?: string;
+}) {
+  const resolvedSrc = useResolvedVideoSrc(src);
+  if (!resolvedSrc) {
+    return (
+      <div className="flex h-full w-full items-center justify-center bg-black text-xs text-stone-300">
+        Loading video...
+      </div>
+    );
+  }
+  return (
+    <video
+      key={resolvedSrc}
+      src={resolvedSrc}
+      poster={poster || undefined}
+      controls
+      autoPlay={autoPlay}
+      playsInline
+      preload="metadata"
+      aria-label={title}
+      className={className}
+    />
+  );
 }
 
 export function TikTokShowcase({lang}: TikTokShowcaseProps) {
@@ -70,14 +108,24 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
   };
 
   const handleCopyReelLink = async (reel: TikTokReel) => {
+    const shareUrl =
+      reel.platform === 'direct'
+        ? isLocalVideoRef(reel.url)
+          ? `${window.location.origin}${window.location.pathname}#reels`
+          : reel.url.startsWith('/')
+            ? `${window.location.origin}${reel.url}`
+            : reel.url
+        : reel.url;
     try {
-      await navigator.clipboard.writeText(reel.url);
+      await navigator.clipboard.writeText(shareUrl);
       setCopiedId(reel.id);
       window.setTimeout(() => {
         setCopiedId((prev) => (prev === reel.id ? null : prev));
       }, 1800);
     } catch {
-      window.open(reel.url, '_blank', 'noopener,noreferrer');
+      if (reel.platform !== 'direct') {
+        window.open(shareUrl, '_blank', 'noopener,noreferrer');
+      }
     }
   };
 
@@ -290,16 +338,24 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                 >
                   {isCenter ? (
                     <>
-                      {/* Upper Visual / Live TikTok Embed Zone */}
+                      {/* Upper Visual / Live Embed or Direct Video Zone */}
                       <div className="relative min-h-0 flex-1 overflow-hidden bg-black">
                         {isPlayingInline ? (
-                          <iframe
-                            src={reel.embedUrl}
-                            title={reel.title}
-                            className="h-full w-full border-0"
-                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share"
-                            allowFullScreen
-                          />
+                          reel.platform === 'direct' ? (
+                            <DirectReelVideoPlayer
+                              src={reel.url}
+                              poster={reel.posterImage}
+                              title={reel.title}
+                            />
+                          ) : (
+                            <iframe
+                              src={reel.embedUrl}
+                              title={reel.title}
+                              className="h-full w-full border-0"
+                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share"
+                              allowFullScreen
+                            />
+                          )
                         ) : (
                           <>
                             {reel.posterImage ? (
@@ -313,7 +369,11 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                               />
                             ) : (
                               <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_50%_35%,rgba(234,179,8,0.22),rgba(20,20,19,0.96)_70%)]">
-                                <TikTokIcon className="h-14 w-14 text-white/15" />
+                                {reel.platform === 'direct' ? (
+                                  <Film className="h-14 w-14 text-white/20" />
+                                ) : (
+                                  <TikTokIcon className="h-14 w-14 text-white/15" />
+                                )}
                               </div>
                             )}
                             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-black/35" />
@@ -328,7 +388,17 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                                   className="inline-flex items-center gap-2 rounded-full border border-white/35 bg-black/45 px-5 py-2.5 text-xs font-semibold text-white backdrop-blur-xl transition-all duration-200 hover:border-[#FACC15] hover:bg-[#FACC15] hover:text-[#141413]"
                                 >
                                   <span>
-                                    {lang === 'en' ? 'Open Full TikTok Feed' : 'ሙሉ የቲክቶክ ገጽ ይክፈቱ'}
+                                    {reel.platform === 'facebook'
+                                      ? lang === 'en'
+                                        ? 'Watch on Facebook'
+                                        : 'በፌስቡክ ይመልከቱ'
+                                      : reel.platform === 'youtube'
+                                        ? lang === 'en'
+                                          ? 'Watch on YouTube'
+                                          : 'በዩቲዩብ ይመልከቱ'
+                                        : lang === 'en'
+                                          ? 'Open Full TikTok Feed'
+                                          : 'ሙሉ የቲክቶክ ገጽ ይክፈቱ'}
                                   </span>
                                   <ExternalLink className="h-3.5 w-3.5" />
                                 </a>
@@ -339,7 +409,7 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                                     e.stopPropagation();
                                     setPlayingReelId(reel.id);
                                   }}
-                                  aria-label={`Play TikTok video: ${reel.title}`}
+                                  aria-label={`Play video: ${reel.title}`}
                                   className="flex h-14 w-14 items-center justify-center rounded-full border border-white/40 bg-black/35 text-white shadow-xl backdrop-blur-xl transition-all duration-200 hover:scale-110 hover:border-[#FACC15] hover:bg-[#FACC15] hover:text-[#141413] cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
                                 >
                                   <Play className="ml-0.5 h-6 w-6 fill-current" />
@@ -380,17 +450,42 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                             <span>{lang === 'en' ? 'Expand' : 'አስፋ'}</span>
                           </button>
 
-                          <a
-                            href={reel.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            aria-label="Open video on TikTok"
-                            title="Open on TikTok"
-                            className="pointer-events-auto justify-self-end inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-xl transition-colors hover:bg-[#FACC15] hover:border-[#FACC15] hover:text-[#141413] focus-visible:outline-2 focus-visible:outline-white sm:h-8 sm:w-8"
-                          >
-                            <TikTokIcon className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                          </a>
+                          {reel.platform === 'direct' ? (
+                            <span
+                              title={lang === 'en' ? 'Direct site video' : 'በድረ-ገጹ የተጫነ ቪዲዮ'}
+                              className="pointer-events-none justify-self-end inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/50 text-[#FACC15] backdrop-blur-xl sm:h-8 sm:w-8"
+                            >
+                              <Film className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                            </span>
+                          ) : (
+                            <a
+                              href={reel.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              aria-label={
+                                reel.platform === 'youtube'
+                                  ? 'Open video on YouTube'
+                                  : reel.platform === 'facebook'
+                                    ? 'Open video on Facebook'
+                                    : 'Open video on TikTok'
+                              }
+                              title={
+                                reel.platform === 'youtube'
+                                  ? 'Open on YouTube'
+                                  : reel.platform === 'facebook'
+                                    ? 'Open on Facebook'
+                                    : 'Open on TikTok'
+                              }
+                              className="pointer-events-auto justify-self-end inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-xl transition-colors hover:bg-[#FACC15] hover:border-[#FACC15] hover:text-[#141413] focus-visible:outline-2 focus-visible:outline-white sm:h-8 sm:w-8"
+                            >
+                              {reel.platform === 'youtube' || reel.platform === 'facebook' ? (
+                                <ExternalLink className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                              ) : (
+                                <TikTokIcon className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                              )}
+                            </a>
+                          )}
                         </div>
                       </div>
 
@@ -572,7 +667,13 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
               </button>
 
               <div className="aspect-[9/16] max-h-[58dvh] w-full bg-black md:col-span-6 md:max-h-[82vh]">
-                {expandedReel.isChannelCard ? (
+                {expandedReel.platform === 'direct' ? (
+                  <DirectReelVideoPlayer
+                    src={expandedReel.url}
+                    poster={expandedReel.posterImage}
+                    title={expandedReel.title}
+                  />
+                ) : expandedReel.isChannelCard ? (
                   expandedReel.posterImage ? (
                     <img
                       src={expandedReel.posterImage}
@@ -589,7 +690,7 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-2 rounded-full bg-[#FACC15] px-5 py-2.5 text-xs font-semibold text-[#141413]"
                       >
-                        <span>{lang === 'en' ? 'Open on TikTok' : 'በቲክቶክ ክፈት'}</span>
+                        <span>{lang === 'en' ? 'Watch Video' : 'ቪዲዮውን ይመልከቱ'}</span>
                         <ExternalLink className="h-3.5 w-3.5" />
                       </a>
                     </div>
@@ -625,16 +726,41 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                 </div>
 
                 <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-white/10 pt-5">
-                  <a
-                    href={expandedReel.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Watch on TikTok"
-                    title={brand.handle ? `TikTok · ${brand.handle}` : 'TikTok'}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#FACC15] text-[#141413] transition-transform hover:scale-105"
-                  >
-                    <TikTokIcon className="h-4 w-4" />
-                  </a>
+                  {expandedReel.platform === 'direct' ? (
+                    <span className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#FACC15]/40 bg-[#FACC15]/15 px-3.5 text-xs font-semibold text-[#FACC15]">
+                      <Film className="h-3.5 w-3.5" />
+                      <span>{lang === 'en' ? 'Site Video' : 'የድረ-ገጽ ቪዲዮ'}</span>
+                    </span>
+                  ) : (
+                    <a
+                      href={expandedReel.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={
+                        expandedReel.platform === 'youtube'
+                          ? 'Watch on YouTube'
+                          : expandedReel.platform === 'facebook'
+                            ? 'Watch on Facebook'
+                            : 'Watch on TikTok'
+                      }
+                      title={
+                        expandedReel.platform === 'youtube'
+                          ? 'YouTube'
+                          : expandedReel.platform === 'facebook'
+                            ? 'Facebook'
+                            : brand.handle
+                              ? `TikTok · ${brand.handle}`
+                              : 'TikTok'
+                      }
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#FACC15] text-[#141413] transition-transform hover:scale-105"
+                    >
+                      {expandedReel.platform === 'youtube' || expandedReel.platform === 'facebook' ? (
+                        <ExternalLink className="h-4 w-4" />
+                      ) : (
+                        <TikTokIcon className="h-4 w-4" />
+                      )}
+                    </a>
+                  )}
                   {brand.telegramChannelUrl && (
                     <a
                       href={brand.telegramChannelUrl}

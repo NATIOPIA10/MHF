@@ -101,7 +101,7 @@ export function createSeedDatabase(): AdminDatabase {
     year: p.year,
     status: 'published',
     featured: Boolean(p.featured),
-    images: [p.image],
+    images: p.images && p.images.length > 0 ? p.images : [p.image],
     coverIndex: 0,
     galleryOrder: idx + 1,
     createdAt: daysAgoIso(60 - idx * 5),

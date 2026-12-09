@@ -303,7 +303,7 @@ export function PropertyDetailPage() {
   // Loading state while fetching live property data
   if (!property && isPhpBackend && (isLoadingPublicData || isFetchingSingle)) {
     return (
-      <main className="min-h-[calc(100dvh-10rem)] w-full bg-[#FAF9F6]/65 px-4 py-10 sm:px-8 sm:py-14 lg:px-12 xl:px-16 2xl:px-20 dark:bg-[#0B0B0A]/70">
+      <main className="min-h-[calc(100dvh-10rem)] w-full bg-[#FAF9F6]/18 px-4 py-10 sm:px-8 sm:py-14 lg:px-12 xl:px-16 2xl:px-20 dark:bg-[#0B0B0A]/70">
         <div
           aria-busy="true"
           aria-label={lang === 'en' ? 'Loading property details' : 'የንብረት ዝርዝር በመጫን ላይ'}
@@ -322,7 +322,7 @@ export function PropertyDetailPage() {
   // Unknown property ID view
   if (!property) {
     return (
-      <main className="flex min-h-[calc(100dvh-10rem)] w-full items-center justify-center bg-[#FAF9F6]/65 px-4 py-16 sm:px-8 dark:bg-[#0B0B0A]/70">
+      <main className="flex min-h-[calc(100dvh-10rem)] w-full items-center justify-center bg-[#FAF9F6]/18 px-4 py-16 sm:px-8 dark:bg-[#0B0B0A]/70">
         <div className="max-w-lg rounded-2xl border border-stone-900/10 bg-white/80 p-8 text-center backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]">
           <Building2 className="mx-auto h-10 w-10 text-[#CA8A04] dark:text-[#FACC15]" />
           <h1 className="mt-4 font-display text-2xl font-bold text-[#141413] dark:text-white">
@@ -422,7 +422,7 @@ export function PropertyDetailPage() {
   ];
 
   return (
-    <main className="min-h-[calc(100dvh-10rem)] w-full bg-[#FAF9F6]/65 px-4 py-6 transition-colors duration-300 sm:px-8 sm:py-14 lg:px-12 xl:px-16 2xl:px-20 dark:bg-[#0B0B0A]/70">
+    <main className="min-h-[calc(100dvh-10rem)] w-full bg-[#FAF9F6]/18 px-4 py-6 transition-colors duration-300 sm:px-8 sm:py-14 lg:px-12 xl:px-16 2xl:px-20 dark:bg-[#0B0B0A]/70">
       {/* Top Bar: Back + Share */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link

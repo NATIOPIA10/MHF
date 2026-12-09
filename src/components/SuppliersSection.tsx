@@ -679,7 +679,7 @@ export function SuppliersSection({lang, onRequestPrice}: SuppliersSectionProps) 
     >
       {/* Header & Search Bar */}
       <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-        <div className="max-w-2xl">
+        <div className="max-w-2xl rounded-2xl border border-white/60 bg-[#FAF9F6]/72 p-5 shadow-sm backdrop-blur-md sm:p-6 dark:rounded-none dark:border-0 dark:bg-transparent dark:p-0 dark:shadow-none dark:backdrop-blur-none">
           <p className="text-xs font-semibold tracking-widest text-[#A16207] dark:text-[#FACC15]">
             {lang === 'en' ? 'SUPPLY NETWORK' : 'የአቅርቦት አጋሮች'}
           </p>

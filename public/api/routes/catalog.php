@@ -194,7 +194,7 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
     $root = $segments[0] ?? '';
 
     if (!in_array($root, [
-        'projects', 'suppliers', 'partners', 'material-categories',
+        'media', 'projects', 'suppliers', 'partners', 'material-categories',
         'materials', 'prices', 'properties', 'ads', 'social-posts', 'faqs', 'estimator-config',
     ], true)) {
         return false;
@@ -205,6 +205,69 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
     $idStr = $segments[1] ?? null;
     $sub = $segments[2] ?? null;
     $includeDeleted = ($_GET['includeDeleted'] ?? '0') === '1';
+
+    // -------------------------------------------------------------------------
+    // Media Video Upload (multipart/form-data)
+    // -------------------------------------------------------------------------
+    if ($root === 'media' && $method === 'POST' && $idStr === 'upload-video' && $sub === null) {
+        if (!isset($_FILES['video']) || !is_array($_FILES['video'])) {
+            $contentLength = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
+            $postMaxRaw = trim((string) ini_get('post_max_size'));
+            if ($contentLength > 0 && $postMaxRaw !== '' && preg_match('/^(\d+)\s*([kmg])?$/i', $postMaxRaw, $m)) {
+                $limit = (int) $m[1];
+                $unit = strtolower($m[2] ?? '');
+                $limitBytes = match ($unit) {
+                    'g' => $limit * 1024 * 1024 * 1024,
+                    'm' => $limit * 1024 * 1024,
+                    'k' => $limit * 1024,
+                    default => $limit,
+                };
+                if ($limitBytes > 0 && $contentLength > $limitBytes) {
+                    apiError(
+                        413,
+                        "Uploaded video exceeds the server PHP upload limit (post_max_size={$postMaxRaw}). Increase upload_max_filesize and post_max_size to 300M in php.ini.",
+                    );
+                }
+            }
+            apiError(400, 'Please select a video file to upload (MP4, WebM, or MOV).');
+        }
+        try {
+            $stored = storeUploadedVideoFile($_FILES['video']);
+        } catch (RuntimeException $e) {
+            apiError(400, $e->getMessage());
+        }
+
+        $stmt = $pdo->prepare('SELECT id, deleted_at FROM media WHERE stored_name = :name LIMIT 1');
+        $stmt->execute([':name' => $stored['stored']]);
+        $existing = $stmt->fetch();
+        if ($existing) {
+            if ($existing['deleted_at'] !== null) {
+                $pdo->prepare('UPDATE media SET deleted_at = NULL WHERE id = :id')->execute([':id' => (int) $existing['id']]);
+            }
+            $mediaId = (int) $existing['id'];
+        } else {
+            $ins = $pdo->prepare(
+                'INSERT INTO media (original_name, stored_name, mime_type, size_bytes, uploaded_by) '
+                . 'VALUES (:orig, :stored, :mime, :sz, :uid)'
+            );
+            $ins->execute([
+                ':orig'   => $stored['orig'],
+                ':stored' => $stored['stored'],
+                ':mime'   => $stored['mime'],
+                ':sz'     => $stored['size'],
+                ':uid'    => $uid,
+            ]);
+            $mediaId = (int) $pdo->lastInsertId();
+        }
+
+        logActivity($pdo, $uid, 'create', 'media', (string) $mediaId, 'Uploaded direct video file');
+        apiJson([
+            'id'        => (string) $mediaId,
+            'url'       => formatPublicMediaUrl($stored['stored']) ?? $stored['stored'],
+            'mimeType'  => $stored['mime'],
+            'sizeBytes' => $stored['size'],
+        ], 201);
+    }
 
     // -------------------------------------------------------------------------
     // Projects
@@ -224,11 +287,37 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
             apiJson($r ? mapProjectRow($pdo, $r) : null);
         }
 
+        $normalizeProjectTradeInput = static function (string $raw): string {
+            $allowed = ['gypsum', 'ceramic', 'furniture', 'paint-electrical', 'plumbing', 'aluminum'];
+            $cleaned = strtolower(trim($raw));
+            if ($cleaned === 'all') {
+                return 'all';
+            }
+            $tokens = array_values(array_filter(array_map('trim', explode(',', $cleaned)), static fn (string $t): bool => $t !== ''));
+            if (in_array('all', $tokens, true)) {
+                return 'all';
+            }
+            $valid = [];
+            foreach ($tokens as $tok) {
+                if (in_array($tok, $allowed, true) && !in_array($tok, $valid, true)) {
+                    $valid[] = $tok;
+                }
+            }
+            if (count($valid) === 0) {
+                return 'gypsum';
+            }
+            if (count($valid) >= count($allowed)) {
+                return 'all';
+            }
+            return implode(',', $valid);
+        };
+
         if ($method === 'POST' && $idStr === null) {
             $b = readJsonBody();
             $images = is_array($b['images'] ?? null) ? $b['images'] : [];
             $coverIdx = max(0, (int) ($b['coverIndex'] ?? 0));
             $coverUrl = $images[$coverIdx] ?? ($images[0] ?? null);
+            $tradeStr = $normalizeProjectTradeInput((string) ($b['trade'] ?? 'gypsum'));
 
             $pdo->beginTransaction();
             try {
@@ -243,7 +332,7 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
                     ':tam'   => trim((string) ($b['title']['am'] ?? '')),
                     ':den'   => trim((string) ($b['description']['en'] ?? '')),
                     ':dam'   => trim((string) ($b['description']['am'] ?? '')),
-                    ':trade' => trim((string) ($b['trade'] ?? 'gypsum')),
+                    ':trade' => $tradeStr,
                     ':loc'   => trim((string) ($b['location'] ?? 'Addis Ababa')),
                     ':area'  => (float) ($b['areaSqm'] ?? 0),
                     ':yr'    => is_numeric($b['year'] ?? null) ? (int) $b['year'] : 2026,
@@ -289,7 +378,7 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
                 if (isset($b['title']['am'])) { $sets[] = 'title_am = :tam'; $params[':tam'] = trim((string) $b['title']['am']); }
                 if (isset($b['description']['en'])) { $sets[] = 'description_en = :den'; $params[':den'] = trim((string) $b['description']['en']); }
                 if (isset($b['description']['am'])) { $sets[] = 'description_am = :dam'; $params[':dam'] = trim((string) $b['description']['am']); }
-                if (isset($b['trade'])) { $sets[] = 'trade = :trade'; $params[':trade'] = trim((string) $b['trade']); }
+                if (isset($b['trade'])) { $sets[] = 'trade = :trade'; $params[':trade'] = $normalizeProjectTradeInput((string) $b['trade']); }
                 if (isset($b['location'])) { $sets[] = 'location = :loc'; $params[':loc'] = trim((string) $b['location']); }
                 if (isset($b['areaSqm'])) { $sets[] = 'area_sqm = :area'; $params[':area'] = (float) $b['areaSqm']; }
                 if (isset($b['year']) && is_numeric($b['year'])) { $sets[] = 'year = :yr'; $params[':yr'] = (int) $b['year']; }
@@ -1697,22 +1786,93 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
     }
 
     // -------------------------------------------------------------------------
-    // Social Posts
+    // -------------------------------------------------------------------------
+    // Social Posts & Direct Site Videos
     // -------------------------------------------------------------------------
     if ($root === 'social-posts') {
-        $mapPost = static fn (array $r): array => [
-            'id'        => (string) $r['id'],
-            'platform'  => (string) $r['platform'],
-            'url'       => (string) $r['url'],
-            'videoId'   => $r['external_id'] !== null ? (string) $r['external_id'] : null,
-            'caption'   => ['en' => (string) $r['caption_en'], 'am' => (string) ($r['caption_am'] ?? $r['caption_en'])],
-            'featured'  => ((int) $r['is_featured']) === 1,
-            'sortOrder' => (int) $r['sort_order'],
-            'status'    => (string) $r['status'],
-            'createdAt' => toIsoDate((string) $r['created_at']) ?? gmdate('c'),
-            'updatedAt' => toIsoDate((string) $r['updated_at']) ?? gmdate('c'),
-            'deletedAt' => toIsoDate($r['deleted_at'] ?? null),
-        ];
+        static $hasPosterMediaCol = null;
+        if ($hasPosterMediaCol === null) {
+            $readSocialCols = static function () use ($pdo): array {
+                $colStmt = $pdo->query(
+                    "SELECT COLUMN_NAME, COLUMN_TYPE FROM INFORMATION_SCHEMA.COLUMNS "
+                    . "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'social_posts' "
+                    . "AND COLUMN_NAME IN ('platform', 'poster_media_id')"
+                );
+                $map = [];
+                foreach ($colStmt->fetchAll() as $colRow) {
+                    $map[(string) $colRow['COLUMN_NAME']] = (string) $colRow['COLUMN_TYPE'];
+                }
+                return $map;
+            };
+
+            try {
+                $cols = $readSocialCols();
+                if (!isset($cols['platform']) || !str_contains(strtolower($cols['platform']), "'direct'")) {
+                    try {
+                        $pdo->exec("ALTER TABLE `social_posts` MODIFY COLUMN `platform` ENUM('tiktok', 'youtube', 'facebook', 'direct') NOT NULL");
+                    } catch (Throwable) {
+                        // Ignore if DB user lacks ALTER privilege
+                    }
+                }
+                if (!isset($cols['poster_media_id'])) {
+                    try {
+                        $pdo->exec('ALTER TABLE `social_posts` ADD COLUMN `poster_media_id` BIGINT UNSIGNED NULL DEFAULT NULL AFTER `external_id`');
+                    } catch (Throwable) {
+                        // Ignore if DB user lacks ALTER privilege
+                    }
+                    try {
+                        $pdo->exec('ALTER TABLE `social_posts` ADD KEY `idx_social_posts_poster_media` (`poster_media_id`), ADD CONSTRAINT `fk_social_posts_poster_media` FOREIGN KEY (`poster_media_id`) REFERENCES `media` (`id`) ON DELETE SET NULL');
+                    } catch (Throwable) {
+                        // Non-fatal if key/FK cannot be added
+                    }
+                }
+                $colsAfter = $readSocialCols();
+                $hasPosterMediaCol = isset($colsAfter['poster_media_id']);
+            } catch (Throwable) {
+                $hasPosterMediaCol = false;
+            }
+        }
+
+        $validateVideoPostUrl = static function (string $platform, string $rawUrl): string {
+            $trimmed = trim($rawUrl);
+            if ($platform === 'direct') {
+                $canonical = stripAppBasePath($trimmed);
+                if (
+                    preg_match('#^/uploads/mhf_vid_[a-f0-9]{32}\.(mp4|webm|mov|m4v)$#i', $canonical)
+                    || (str_starts_with(strtolower($trimmed), 'https://') && isSafeLinkUrl($trimmed, false))
+                ) {
+                    return $canonical;
+                }
+                apiError(400, 'Direct video must be uploaded through the video uploader or use a valid https:// video URL.');
+            }
+            if (!str_starts_with(strtolower($trimmed), 'https://') || !isSafeLinkUrl($trimmed, false)) {
+                apiError(400, 'Social post URL must start with https://');
+            }
+            return $trimmed;
+        };
+
+        $mapPost = static function (array $r) use ($pdo): array {
+            $plt = (string) $r['platform'];
+            $rawUrl = (string) $r['url'];
+            $formattedUrl = $plt === 'direct' ? (formatPublicMediaUrl($rawUrl) ?? $rawUrl) : $rawUrl;
+            $posterId = isset($r['poster_media_id']) && $r['poster_media_id'] !== null
+                ? (int) $r['poster_media_id']
+                : null;
+            return [
+                'id'           => (string) $r['id'],
+                'platform'     => $plt,
+                'url'          => $formattedUrl,
+                'videoId'      => $r['external_id'] !== null ? (string) $r['external_id'] : null,
+                'thumbnailUrl' => getMediaPathById($pdo, $posterId),
+                'caption'      => ['en' => (string) $r['caption_en'], 'am' => (string) ($r['caption_am'] ?? $r['caption_en'])],
+                'featured'     => ((int) $r['is_featured']) === 1,
+                'sortOrder'    => (int) $r['sort_order'],
+                'status'       => (string) $r['status'],
+                'createdAt'    => toIsoDate((string) $r['created_at']) ?? gmdate('c'),
+                'updatedAt'    => toIsoDate((string) $r['updated_at']) ?? gmdate('c'),
+                'deletedAt'    => toIsoDate($r['deleted_at'] ?? null),
+            ];
+        };
 
         if ($method === 'GET' && $idStr === null) {
             $where = $includeDeleted ? '' : 'WHERE deleted_at IS NULL';
@@ -1722,29 +1882,67 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
 
         if ($method === 'POST' && $idStr === null) {
             $b = readJsonBody();
-            $platform = in_array($b['platform'] ?? '', ['tiktok', 'youtube', 'facebook'], true) ? $b['platform'] : 'tiktok';
-            $url = trim((string) ($b['url'] ?? ''));
-            if (!str_starts_with(strtolower($url), 'https://') || !isSafeLinkUrl($url)) {
-                apiError(400, 'Social post URL must start with https://');
+            $platform = in_array($b['platform'] ?? '', ['tiktok', 'youtube', 'facebook', 'direct'], true) ? $b['platform'] : 'tiktok';
+            $url = $validateVideoPostUrl($platform, (string) ($b['url'] ?? ''));
+
+            $posterMediaId = null;
+            if ($hasPosterMediaCol) {
+                $rawThumb = trim((string) ($b['thumbnailUrl'] ?? ''));
+                if ($rawThumb !== '') {
+                    try {
+                        $posterMediaId = resolveMediaId($pdo, $rawThumb, $uid);
+                    } catch (RuntimeException $e) {
+                        if (str_starts_with(strtolower($rawThumb), 'data:')) {
+                            apiError(400, $e->getMessage());
+                        }
+                    }
+                }
             }
-            $ins = $pdo->prepare(
-                'INSERT INTO social_posts (platform, url, external_id, caption_en, caption_am, is_featured, sort_order, status, created_by, updated_by) '
-                . 'VALUES (:pl, :url, :ext, :cen, :cam, :feat, :ord, :st, :cby, :uby)'
-            );
-            $ins->execute([
-                ':pl'   => $platform,
-                ':url'  => $url,
-                ':ext'  => !empty($b['videoId']) ? trim((string) $b['videoId']) : null,
-                ':cen'  => trim((string) ($b['caption']['en'] ?? '')),
-                ':cam'  => trim((string) ($b['caption']['am'] ?? '')),
-                ':feat' => !empty($b['featured']) ? 1 : 0,
-                ':ord'  => (int) ($b['sortOrder'] ?? 0),
-                ':st'   => ($b['status'] ?? 'published') === 'draft' ? 'draft' : 'published',
-                ':cby'  => $uid,
-                ':uby'  => $uid,
-            ]);
+
+            try {
+                if ($hasPosterMediaCol) {
+                    $ins = $pdo->prepare(
+                        'INSERT INTO social_posts (platform, url, external_id, poster_media_id, caption_en, caption_am, is_featured, sort_order, status, created_by, updated_by) '
+                        . 'VALUES (:pl, :url, :ext, :pid, :cen, :cam, :feat, :ord, :st, :cby, :uby)'
+                    );
+                    $ins->execute([
+                        ':pl'   => $platform,
+                        ':url'  => $url,
+                        ':ext'  => !empty($b['videoId']) ? trim((string) $b['videoId']) : null,
+                        ':pid'  => $posterMediaId,
+                        ':cen'  => trim((string) ($b['caption']['en'] ?? '')),
+                        ':cam'  => trim((string) ($b['caption']['am'] ?? '')),
+                        ':feat' => !empty($b['featured']) ? 1 : 0,
+                        ':ord'  => (int) ($b['sortOrder'] ?? 0),
+                        ':st'   => ($b['status'] ?? 'published') === 'draft' ? 'draft' : 'published',
+                        ':cby'  => $uid,
+                        ':uby'  => $uid,
+                    ]);
+                } else {
+                    $ins = $pdo->prepare(
+                        'INSERT INTO social_posts (platform, url, external_id, caption_en, caption_am, is_featured, sort_order, status, created_by, updated_by) '
+                        . 'VALUES (:pl, :url, :ext, :cen, :cam, :feat, :ord, :st, :cby, :uby)'
+                    );
+                    $ins->execute([
+                        ':pl'   => $platform,
+                        ':url'  => $url,
+                        ':ext'  => !empty($b['videoId']) ? trim((string) $b['videoId']) : null,
+                        ':cen'  => trim((string) ($b['caption']['en'] ?? '')),
+                        ':cam'  => trim((string) ($b['caption']['am'] ?? '')),
+                        ':feat' => !empty($b['featured']) ? 1 : 0,
+                        ':ord'  => (int) ($b['sortOrder'] ?? 0),
+                        ':st'   => ($b['status'] ?? 'published') === 'draft' ? 'draft' : 'published',
+                        ':cby'  => $uid,
+                        ':uby'  => $uid,
+                    ]);
+                }
+            } catch (Throwable $e) {
+                error_log('Create social_posts error: ' . $e->getMessage());
+                apiError(500, 'Unable to save video post. Ensure database migration 017_direct_videos.sql has been applied.');
+            }
+
             $newId = (int) $pdo->lastInsertId();
-            logActivity($pdo, $uid, 'create', 'social', (string) $newId, 'Created social post');
+            logActivity($pdo, $uid, 'create', 'social', (string) $newId, 'Created video post');
             $rowStmt = $pdo->prepare('SELECT * FROM social_posts WHERE id = :id LIMIT 1');
             $rowStmt->execute([':id' => $newId]);
             apiJson($mapPost($rowStmt->fetch()), 201);
@@ -1754,26 +1952,60 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
 
         if ($method === 'PATCH') {
             $b = readJsonBody();
+            $curStmt = $pdo->prepare('SELECT platform FROM social_posts WHERE id = :id LIMIT 1');
+            $curStmt->execute([':id' => $id]);
+            $curRow = $curStmt->fetch();
+            if (!$curRow) {
+                apiError(404, 'Video post not found.');
+            }
+            $effectivePlatform = isset($b['platform']) && in_array($b['platform'], ['tiktok', 'youtube', 'facebook', 'direct'], true)
+                ? (string) $b['platform']
+                : (string) $curRow['platform'];
+
             $sets = ['updated_by = :uby'];
             $params = [':uby' => $uid, ':id' => $id];
-            if (isset($b['platform']) && in_array($b['platform'], ['tiktok', 'youtube', 'facebook'], true)) { $sets[] = 'platform = :pl'; $params[':pl'] = $b['platform']; }
+            if (isset($b['platform']) && in_array($b['platform'], ['tiktok', 'youtube', 'facebook', 'direct'], true)) {
+                $sets[] = 'platform = :pl';
+                $params[':pl'] = $b['platform'];
+            }
             if (isset($b['url'])) {
-                $patchUrl = trim((string) $b['url']);
-                if (!str_starts_with(strtolower($patchUrl), 'https://') || !isSafeLinkUrl($patchUrl)) {
-                    apiError(400, 'Social post URL must start with https://');
-                }
+                $patchUrl = $validateVideoPostUrl($effectivePlatform, (string) $b['url']);
                 $sets[] = 'url = :url';
                 $params[':url'] = $patchUrl;
             }
-            if (array_key_exists('videoId', $b)) { $sets[] = 'external_id = :ext'; $params[':ext'] = $b['videoId'] ? trim((string) $b['videoId']) : null; }
+            if (array_key_exists('videoId', $b)) {
+                $sets[] = 'external_id = :ext';
+                $params[':ext'] = $b['videoId'] ? trim((string) $b['videoId']) : null;
+            }
+            if ($hasPosterMediaCol && array_key_exists('thumbnailUrl', $b)) {
+                $rawThumb = trim((string) ($b['thumbnailUrl'] ?? ''));
+                if ($rawThumb === '') {
+                    $sets[] = 'poster_media_id = NULL';
+                } else {
+                    try {
+                        $posterMediaId = resolveMediaId($pdo, $rawThumb, $uid);
+                        $sets[] = 'poster_media_id = :pid';
+                        $params[':pid'] = $posterMediaId;
+                    } catch (RuntimeException $e) {
+                        if (str_starts_with(strtolower($rawThumb), 'data:')) {
+                            apiError(400, $e->getMessage());
+                        }
+                    }
+                }
+            }
             if (isset($b['caption']['en'])) { $sets[] = 'caption_en = :cen'; $params[':cen'] = trim((string) $b['caption']['en']); }
             if (isset($b['caption']['am'])) { $sets[] = 'caption_am = :cam'; $params[':cam'] = trim((string) $b['caption']['am']); }
             if (array_key_exists('featured', $b)) { $sets[] = 'is_featured = :feat'; $params[':feat'] = !empty($b['featured']) ? 1 : 0; }
             if (isset($b['sortOrder'])) { $sets[] = 'sort_order = :ord'; $params[':ord'] = (int) $b['sortOrder']; }
             if (isset($b['status'])) { $sets[] = 'status = :st'; $params[':st'] = $b['status'] === 'draft' ? 'draft' : 'published'; }
 
-            $pdo->prepare('UPDATE social_posts SET ' . implode(', ', $sets) . ' WHERE id = :id')->execute($params);
-            logActivity($pdo, $uid, 'update', 'social', (string) $id, 'Updated social post');
+            try {
+                $pdo->prepare('UPDATE social_posts SET ' . implode(', ', $sets) . ' WHERE id = :id')->execute($params);
+            } catch (Throwable $e) {
+                error_log('Update social_posts error: ' . $e->getMessage());
+                apiError(500, 'Unable to update video post. Ensure database migration 017_direct_videos.sql has been applied.');
+            }
+            logActivity($pdo, $uid, 'update', 'social', (string) $id, 'Updated video post');
             $row = $pdo->prepare('SELECT * FROM social_posts WHERE id = :id LIMIT 1');
             $row->execute([':id' => $id]);
             apiJson($mapPost($row->fetch()));
@@ -1781,13 +2013,13 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
 
         if ($method === 'DELETE' && $sub === null) {
             $pdo->prepare('UPDATE social_posts SET deleted_at = NOW(), updated_by = :uby WHERE id = :id')->execute([':uby' => $uid, ':id' => $id]);
-            logActivity($pdo, $uid, 'delete', 'social', (string) $id, 'Archived social post');
+            logActivity($pdo, $uid, 'delete', 'social', (string) $id, 'Archived video post');
             apiJson(['ok' => true]);
         }
 
         if ($method === 'POST' && $sub === 'restore') {
             $pdo->prepare('UPDATE social_posts SET deleted_at = NULL, updated_by = :uby WHERE id = :id')->execute([':uby' => $uid, ':id' => $id]);
-            logActivity($pdo, $uid, 'restore', 'social', (string) $id, 'Restored social post');
+            logActivity($pdo, $uid, 'restore', 'social', (string) $id, 'Restored video post');
             $row = $pdo->prepare('SELECT * FROM social_posts WHERE id = :id LIMIT 1');
             $row->execute([':id' => $id]);
             apiJson($mapPost($row->fetch()));

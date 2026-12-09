@@ -114,7 +114,7 @@ function HomePage() {
   ].filter((item) => item.trim().length > 0);
 
   const proofColsClass =
-    'mt-10 grid grid-cols-2 gap-4 border-t border-stone-900/15 bg-transparent pt-6 sm:grid-cols-4 sm:gap-6 dark:border-white/15';
+    'mt-10 grid grid-cols-2 gap-4 rounded-2xl border border-white/40 bg-[#FAF9F6]/34 px-4 py-5 backdrop-blur-[4px] sm:grid-cols-4 sm:gap-6 sm:px-6 dark:rounded-none dark:border-x-0 dark:border-b-0 dark:border-t dark:border-white/15 dark:bg-transparent dark:px-0 dark:pb-0 dark:pt-6 dark:backdrop-blur-none';
 
   const hasProofStrip = Boolean(
     brand.establishedEc ||
@@ -135,7 +135,7 @@ function HomePage() {
               initial={{opacity: 0, y: 18}}
               animate={{opacity: 1, y: 0}}
               transition={{duration: 0.8, delay: 0.1, ease: [0.22, 1, 0.36, 1]}}
-              className="mx-auto max-w-3xl bg-transparent text-center"
+              className="mx-auto max-w-3xl rounded-3xl border border-white/40 bg-[#FAF9F6]/32 px-5 py-7 text-center shadow-[0_8px_32px_rgba(20,20,19,0.06)] backdrop-blur-[4px] sm:px-10 sm:py-9 dark:rounded-none dark:border-0 dark:bg-transparent dark:p-0 dark:shadow-none dark:backdrop-blur-none"
             >
               {eyebrowParts.length > 0 && (
                 <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs font-semibold tracking-wide sm:gap-2.5 sm:text-sm">
@@ -291,7 +291,7 @@ function HomePage() {
 
         {/* Subtle Marquee Section Divider */}
         {marqueeItems.length > 0 && (
-          <div className="overflow-hidden border-y border-stone-900/10 bg-white/70 py-3.5 backdrop-blur-md transition-colors duration-200 dark:border-white/10 dark:bg-white/[0.03]">
+          <div className="overflow-hidden border-y border-stone-900/12 bg-[#FAF9F6]/32 py-3.5 backdrop-blur-[3px] transition-colors duration-200 dark:border-white/15 dark:bg-white/[0.03]">
             <div className="animate-marquee flex w-max items-center gap-8 text-xs font-medium tracking-wide text-stone-700 dark:text-stone-300">
               {[0, 1].map((dup) => (
                 <div key={dup} className="flex items-center gap-8 shrink-0">
@@ -326,7 +326,7 @@ function HomePage() {
           </div>
         )}
 
-        <div className="bg-[#FAF9F6]/52 transition-colors duration-300 dark:bg-[#0B0B0A]/58">
+        <div className="bg-[#FAF9F6]/16 transition-colors duration-300 dark:bg-[#0B0B0A]/58">
           <ProjectGallery
             lang={lang}
             onInquireProject={(tradeLabel) => scrollToContact(tradeLabel)}

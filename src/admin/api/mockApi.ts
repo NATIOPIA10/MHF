@@ -192,6 +192,7 @@ export const adminApi: AdminApi = {
     update: async (...args) => (await resolveActiveApi()).socialPosts.update(...args),
     remove: async (...args) => (await resolveActiveApi()).socialPosts.remove(...args),
     restore: async (...args) => (await resolveActiveApi()).socialPosts.restore(...args),
+    uploadVideo: async (...args) => (await resolveActiveApi()).socialPosts.uploadVideo(...args),
   },
   faqs: {
     list: async (...args) => (await resolveActiveApi()).faqs.list(...args),

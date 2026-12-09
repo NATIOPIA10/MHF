@@ -400,28 +400,30 @@ export function MaterialsPage() {
     sortBy !== 'price-asc';
 
   return (
-    <main className="min-h-[calc(100dvh-10rem)] w-full bg-[#FAF9F6]/65 px-4 py-8 transition-colors duration-300 sm:px-8 sm:py-16 lg:px-12 xl:px-16 2xl:px-20 dark:bg-[#0B0B0A]/70">
+    <main className="min-h-[calc(100dvh-10rem)] w-full bg-[#FAF9F6]/18 px-4 py-8 transition-colors duration-300 sm:px-8 sm:py-16 lg:px-12 xl:px-16 2xl:px-20 dark:bg-[#0B0B0A]/70">
       {/* Hero Header */}
       <section className="border-b border-stone-900/10 pb-7 sm:pb-10 dark:border-white/10">
-        <p className="text-xs font-semibold tracking-widest text-[#A16207] dark:text-[#FACC15]">
-          {lang === 'en' ? 'SUPPLIER PRICE INDEX' : 'የአቅራቢዎች የዋጋ መረጃ'}
-        </p>
-        <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#141413] sm:text-5xl [text-wrap:balance] dark:text-white">
-          {lang === 'en' ? 'Building Materials' : 'የግንባታ ቁሳቁሶች'}
-        </h1>
-        <p className="mt-2.5 max-w-2xl text-sm font-medium text-stone-700 sm:mt-3 sm:text-lg dark:text-stone-200">
-          {lang === 'en'
-            ? 'Prices from our linked suppliers across Addis Ababa — compare current unit rates and availability.'
-            : 'ከተባባሪ አቅራቢዎቻችን የቀረቡ ወቅታዊ ዋጋዎች — የቁሳቁስ ዋጋዎችን እና አቅርቦትን ያወዳድሩ።'}
-        </p>
-        <p className="mt-3 inline-flex items-center gap-2 rounded-xl border border-[#0284C7]/40 bg-gradient-to-r from-[#E0F2FE]/85 to-[#0EA5E9]/14 px-3.5 py-2 text-xs font-semibold text-[#0369A1] shadow-sm sm:px-4 sm:py-2.5 dark:border-[#38BDF8]/35 dark:from-[#38BDF8]/15 dark:to-[#38BDF8]/05 dark:text-[#7DD3FC]">
-          <Info className="h-4 w-4 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
-          <span>
+        <div className="max-w-3xl rounded-2xl border border-white/60 bg-[#FAF9F6]/72 p-5 shadow-sm backdrop-blur-md sm:p-7 dark:max-w-none dark:rounded-none dark:border-0 dark:bg-transparent dark:p-0 dark:shadow-none dark:backdrop-blur-none">
+          <p className="text-xs font-semibold tracking-widest text-[#A16207] dark:text-[#FACC15]">
+            {lang === 'en' ? 'SUPPLIER PRICE INDEX' : 'የአቅራቢዎች የዋጋ መረጃ'}
+          </p>
+          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#141413] sm:text-5xl [text-wrap:balance] dark:text-white">
+            {lang === 'en' ? 'Building Materials' : 'የግንባታ ቁሳቁሶች'}
+          </h1>
+          <p className="mt-2.5 max-w-2xl text-sm font-medium text-stone-700 sm:mt-3 sm:text-lg dark:text-stone-200">
             {lang === 'en'
-              ? 'Prices are indicative and may change; request a confirmed price.'
-              : 'ዋጋዎቹ አመላካች ሲሆኑ ሊለዋወጡ ይችላሉ፤ የተረጋገጠ ዋጋ ለማግኘት ጥያቄ ይላኩ።'}
-          </span>
-        </p>
+              ? 'Prices from our linked suppliers across Addis Ababa — compare current unit rates and availability.'
+              : 'ከተባባሪ አቅራቢዎቻችን የቀረቡ ወቅታዊ ዋጋዎች — የቁሳቁስ ዋጋዎችን እና አቅርቦትን ያወዳድሩ።'}
+          </p>
+          <p className="mt-3 inline-flex items-center gap-2 rounded-xl border border-[#0284C7]/40 bg-gradient-to-r from-[#E0F2FE]/85 to-[#0EA5E9]/14 px-3.5 py-2 text-xs font-semibold text-[#0369A1] shadow-sm sm:px-4 sm:py-2.5 dark:border-[#38BDF8]/35 dark:from-[#38BDF8]/15 dark:to-[#38BDF8]/05 dark:text-[#7DD3FC]">
+            <Info className="h-4 w-4 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
+            <span>
+              {lang === 'en'
+                ? 'Prices are indicative and may change; request a confirmed price.'
+                : 'ዋጋዎቹ አመላካች ሲሆኑ ሊለዋወጡ ይችላሉ፤ የተረጋገጠ ዋጋ ለማግኘት ጥያቄ ይላኩ።'}
+            </span>
+          </p>
+        </div>
       </section>
 
       {/* Search, Sort & Filter Toolbar */}

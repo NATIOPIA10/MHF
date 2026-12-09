@@ -116,7 +116,11 @@ export function CompanyProfileSection({lang}: CompanyProfileSectionProps) {
     >
       {/* Top Editorial Story + Architectural Leadership Dossier */}
       <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12">
-        <div className={`flex flex-col ${hasCredentials ? 'lg:col-span-7' : 'lg:col-span-12'}`}>
+        <div
+          className={`flex flex-col rounded-2xl border border-white/40 bg-[#FAF9F6]/34 p-5 backdrop-blur-[4px] sm:p-7 dark:rounded-none dark:border-0 dark:bg-transparent dark:p-0 dark:backdrop-blur-none ${
+            hasCredentials ? 'lg:col-span-7' : 'lg:col-span-12'
+          }`}
+        >
           <div>
             {eyebrowText && (
               <p className="text-xs font-semibold tracking-wide text-[#A16207] dark:text-[#FACC15]">
@@ -175,7 +179,7 @@ export function CompanyProfileSection({lang}: CompanyProfileSectionProps) {
         {/* Right Column: Compact Single-Elevation Leadership & Contractor Dossier */}
         {hasCredentials && (
           <div className="lg:col-span-5 lg:self-center">
-            <div className="rounded-2xl border border-stone-900/10 bg-white/80 p-5 shadow-sm backdrop-blur-md sm:p-6 dark:border-white/15 dark:bg-white/[0.04]">
+            <div className="rounded-2xl border border-stone-900/12 bg-white/38 p-5 backdrop-blur-[4px] sm:p-6 dark:border-white/15 dark:bg-white/[0.04]">
               {gmName && (
                 <div className="flex items-center gap-4">
                   {brand.generalManagerPhoto ? (
@@ -309,10 +313,10 @@ export function CompanyProfileSection({lang}: CompanyProfileSectionProps) {
                 whileInView={{opacity: 1, y: 0}}
                 viewport={{once: true, amount: 0.25}}
                 transition={{duration: 0.35, delay: idx * 0.05}}
-                className={`group flex h-full flex-col justify-between rounded-2xl border p-5 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 sm:p-6 ${
+                className={`group flex h-full flex-col justify-between rounded-2xl border p-5 backdrop-blur-[4px] transition-all duration-200 hover:-translate-y-0.5 sm:p-6 ${
                   useSkyAccent
-                    ? 'border-[#0284C7]/25 bg-gradient-to-br from-[#E0F2FE]/55 via-white/85 to-white/75 shadow-sm hover:border-[#0284C7] hover:shadow-[0_12px_28px_rgba(2,132,199,0.14)] dark:border-[#38BDF8]/25 dark:from-[#38BDF8]/[0.10] dark:via-white/[0.05] dark:to-white/[0.02] dark:hover:border-[#38BDF8]/55'
-                    : 'border-stone-900/10 bg-gradient-to-b from-white/80 to-white/60 hover:border-[#0284C7]/65 hover:shadow-[0_12px_28px_rgba(2,132,199,0.12)] dark:border-white/10 dark:from-white/[0.06] dark:to-white/[0.025] dark:hover:border-[#FACC15]/40'
+                    ? 'border-[#0284C7]/28 bg-gradient-to-br from-[#E0F2FE]/32 via-white/40 to-white/30 hover:border-[#0284C7] hover:shadow-[0_12px_28px_rgba(2,132,199,0.14)] dark:border-[#38BDF8]/25 dark:from-[#38BDF8]/[0.10] dark:via-white/[0.05] dark:to-white/[0.02] dark:hover:border-[#38BDF8]/65'
+                    : 'border-stone-900/12 bg-gradient-to-b from-white/40 to-white/28 hover:border-[#0284C7]/65 hover:shadow-[0_12px_28px_rgba(2,132,199,0.12)] dark:border-white/15 dark:from-white/[0.06] dark:to-white/[0.025] dark:hover:border-[#FACC15]/45'
                 }`}
               >
                 <div>
@@ -370,7 +374,7 @@ export function CompanyProfileSection({lang}: CompanyProfileSectionProps) {
                 whileInView={{opacity: 1, y: 0}}
                 viewport={{once: true, amount: 0.2}}
                 transition={{duration: 0.35}}
-                className={`group flex h-full flex-col rounded-2xl border border-stone-900/10 bg-gradient-to-b from-white/80 to-white/60 p-5 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0284C7]/65 hover:shadow-[0_12px_28px_rgba(2,132,199,0.12)] sm:p-6 dark:border-white/10 dark:from-white/[0.06] dark:to-white/[0.025] dark:hover:border-[#FACC15]/35 ${cardSpanClass}`}
+                className={`group flex h-full flex-col rounded-2xl border border-stone-900/12 bg-gradient-to-b from-white/40 to-white/28 p-5 backdrop-blur-[4px] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0284C7]/65 hover:shadow-[0_12px_28px_rgba(2,132,199,0.12)] sm:p-6 dark:border-white/15 dark:from-white/[0.06] dark:to-white/[0.025] dark:hover:border-[#FACC15]/40 ${cardSpanClass}`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3.5">
@@ -426,7 +430,7 @@ export function CompanyProfileSection({lang}: CompanyProfileSectionProps) {
                 whileInView={{opacity: 1, y: 0}}
                 viewport={{once: true, amount: 0.2}}
                 transition={{duration: 0.35, delay: 0.05}}
-                className={`group flex h-full flex-col rounded-2xl border border-[#0284C7]/25 bg-gradient-to-br from-[#E0F2FE]/50 via-white/85 to-white/75 p-5 shadow-sm backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0284C7] hover:shadow-[0_12px_28px_rgba(2,132,199,0.14)] sm:p-6 dark:border-[#38BDF8]/25 dark:from-[#38BDF8]/[0.10] dark:via-white/[0.05] dark:to-white/[0.02] dark:hover:border-[#38BDF8]/55 ${cardSpanClass}`}
+                className={`group flex h-full flex-col rounded-2xl border border-[#0284C7]/28 bg-gradient-to-br from-[#E0F2FE]/30 via-white/40 to-white/30 p-5 backdrop-blur-[4px] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0284C7] hover:shadow-[0_12px_28px_rgba(2,132,199,0.14)] sm:p-6 dark:border-[#38BDF8]/25 dark:from-[#38BDF8]/[0.10] dark:via-white/[0.05] dark:to-white/[0.02] dark:hover:border-[#38BDF8]/65 ${cardSpanClass}`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3.5">

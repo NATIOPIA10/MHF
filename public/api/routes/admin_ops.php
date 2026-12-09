@@ -1178,7 +1178,16 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                 'property_features' => 'SELECT id, property_id, feature_en, feature_am, sort_order, created_at, updated_at FROM property_features ORDER BY id ASC',
                 'property_images' => 'SELECT id, property_id, media_id, sort_order, created_at FROM property_images ORDER BY id ASC',
                 'ads' => 'SELECT id, title_en, title_am, text_en, text_am, image_media_id, link_url, placement, starts_at, ends_at, is_active, created_at, updated_at, created_by, updated_by, deleted_at FROM ads ORDER BY id ASC',
-                'social_posts' => 'SELECT id, platform, url, external_id, caption_en, caption_am, is_featured, sort_order, status, created_at, updated_at, created_by, updated_by, deleted_at FROM social_posts ORDER BY id ASC',
+                'social_posts' => $hasTable('social_posts')
+                    ? (static function () use ($pdo): string {
+                        try {
+                            $pdo->query('SELECT poster_media_id FROM social_posts LIMIT 0');
+                            return 'SELECT id, platform, url, external_id, poster_media_id, caption_en, caption_am, is_featured, sort_order, status, created_at, updated_at, created_by, updated_by, deleted_at FROM social_posts ORDER BY id ASC';
+                        } catch (Throwable) {
+                            return 'SELECT id, platform, url, external_id, caption_en, caption_am, is_featured, sort_order, status, created_at, updated_at, created_by, updated_by, deleted_at FROM social_posts ORDER BY id ASC';
+                        }
+                    })()
+                    : 'SELECT id, platform, url, external_id, caption_en, caption_am, is_featured, sort_order, status, created_at, updated_at, created_by, updated_by, deleted_at FROM social_posts ORDER BY id ASC',
             ];
             if ($hasFaqs) {
                 $queries['faqs'] = 'SELECT id, category, question_en, question_am, answer_en, answer_am, highlight_en, highlight_am, action_type, sort_order, is_published, created_at, updated_at, deleted_at, created_by, updated_by FROM faqs ORDER BY id ASC';
@@ -1933,22 +1942,38 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
 
                 // 19. social_posts
                 $socRows = $getRows('social_posts');
+                $hasPosterCol = false;
+                try {
+                    $pdo->query('SELECT poster_media_id FROM social_posts LIMIT 0');
+                    $hasPosterCol = true;
+                } catch (Throwable) {
+                    $hasPosterCol = false;
+                }
                 $stmtSoc = $pdo->prepare(
-                    'INSERT INTO social_posts (id, platform, url, external_id, caption_en, caption_am, is_featured, sort_order, status, created_at, updated_at, created_by, updated_by, deleted_at) '
-                    . 'VALUES (:id, :plt, :url, :eid, :cen, :cam, :feat, :ord, :st, :ca, :ua, :cby, :uby, :da)'
+                    $hasPosterCol
+                        ? 'INSERT INTO social_posts (id, platform, url, external_id, poster_media_id, caption_en, caption_am, is_featured, sort_order, status, created_at, updated_at, created_by, updated_by, deleted_at) '
+                          . 'VALUES (:id, :plt, :url, :eid, :pmid, :cen, :cam, :feat, :ord, :st, :ca, :ua, :cby, :uby, :da)'
+                        : 'INSERT INTO social_posts (id, platform, url, external_id, caption_en, caption_am, is_featured, sort_order, status, created_at, updated_at, created_by, updated_by, deleted_at) '
+                          . 'VALUES (:id, :plt, :url, :eid, :cen, :cam, :feat, :ord, :st, :ca, :ua, :cby, :uby, :da)'
                 );
                 foreach ($socRows as $r) {
                     $id = (int) ($r['id'] ?? 0);
                     if ($id <= 0) {
                         throw new RuntimeException('Invalid social_posts ID in backup.');
                     }
+                    $plt = in_array($r['platform'] ?? '', ['tiktok', 'youtube', 'facebook', 'direct'], true)
+                        ? (string) $r['platform']
+                        : 'tiktok';
                     $url = trim((string) ($r['url'] ?? ''));
-                    if ($url === '' || !str_starts_with(strtolower($url), 'https://') || !isSafeLinkUrl($url, false)) {
+                    if ($plt === 'direct') {
+                        if ($url === '' || !isSafeLinkUrl($url, false)) {
+                            throw new RuntimeException('Backup contains an invalid direct video URL.');
+                        }
+                    } elseif ($url === '' || !str_starts_with(strtolower($url), 'https://') || !isSafeLinkUrl($url, false)) {
                         throw new RuntimeException('Backup contains an invalid social post URL.');
                     }
-                    $plt = in_array($r['platform'] ?? '', ['tiktok', 'youtube', 'facebook'], true) ? (string) $r['platform'] : 'tiktok';
                     $st = ($r['status'] ?? 'published') === 'draft' ? 'draft' : 'published';
-                    $stmtSoc->execute([
+                    $socParams = [
                         ':id'   => $id,
                         ':plt'  => $plt,
                         ':url'  => mhfTruncate($url, 500),
@@ -1963,7 +1988,11 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                         ':cby'  => $resolveUser($r['created_by'] ?? null),
                         ':uby'  => $resolveUser($r['updated_by'] ?? null),
                         ':da'   => $toMysqlTs($r['deleted_at'] ?? null, null),
-                    ]);
+                    ];
+                    if ($hasPosterCol) {
+                        $socParams[':pmid'] = $resolveMedia($r['poster_media_id'] ?? null);
+                    }
+                    $stmtSoc->execute($socParams);
                 }
                 $restoredCounts['social_posts'] = count($socRows);
 

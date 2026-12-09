@@ -246,7 +246,7 @@ export function ContactSection({
     <section id="contact" className="w-full px-4 py-16 sm:px-8 sm:py-24 lg:px-12 xl:px-16 2xl:px-20">
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
         {/* Left column: Direct business & consultation info */}
-        <div className="flex flex-col justify-between lg:col-span-5">
+        <div className="flex flex-col justify-between rounded-2xl border border-white/60 bg-[#FAF9F6]/72 p-5 shadow-sm backdrop-blur-md sm:p-7 lg:col-span-5 dark:rounded-none dark:border-0 dark:bg-transparent dark:p-0 dark:shadow-none dark:backdrop-blur-none">
           <div>
             <p className="text-xs font-medium tracking-wide text-[#A16207] dark:text-[#FACC15]">
               {lang === 'en' ? 'Project Consultation' : 'የፕሮጀክት ምክክር'}

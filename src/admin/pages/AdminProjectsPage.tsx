@@ -1,7 +1,12 @@
 import {useCallback, useEffect, useState, type FormEvent} from 'react';
-import {ArchiveRestore, Pencil, Plus, Star, Trash2} from 'lucide-react';
+import {ArchiveRestore, Check, Layers, Pencil, Plus, Star, Trash2} from 'lucide-react';
 import {useAppContext} from '../../context/AppContext';
-import type {ServiceCategory} from '../../data/finishingData';
+import {
+  parseProjectTrades,
+  PROJECT_TRADE_OPTIONS,
+  serializeProjectTrades,
+  type ProjectSingleTrade,
+} from '../../data/finishingData';
 import {adminApi} from '../api/mockApi';
 import {useAdminAuth} from '../context/AdminAuthContext';
 import {useToast} from '../context/ToastContext';
@@ -18,10 +23,12 @@ import {
   StatusBadge,
 } from '../ui';
 
+const ALL_PROJECT_TRADES: ProjectSingleTrade[] = PROJECT_TRADE_OPTIONS.map((o) => o.slug);
+
 type ProjectFormState = {
   title: {en: string; am: string};
   description: {en: string; am: string};
-  trade: Exclude<ServiceCategory, 'all'> | 'plumbing';
+  selectedTrades: ProjectSingleTrade[];
   location: string;
   areaSqm: number;
   year: string;
@@ -35,7 +42,7 @@ type ProjectFormState = {
 const EMPTY_FORM: ProjectFormState = {
   title: {en: '', am: ''},
   description: {en: '', am: ''},
-  trade: 'gypsum',
+  selectedTrades: [...ALL_PROJECT_TRADES],
   location: 'Bole, Addis Ababa',
   areaSqm: 150,
   year: String(new Date().getFullYear()),
@@ -57,6 +64,7 @@ export default function AdminProjectsPage() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<ProjectFormState>(EMPTY_FORM);
+  const [tradeError, setTradeError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<AdminProject | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -77,16 +85,23 @@ export default function AdminProjectsPage() {
 
   const openCreate = () => {
     setEditingId(null);
-    setForm({...EMPTY_FORM, galleryOrder: projects.length + 1});
+    setTradeError(null);
+    setForm({
+      ...EMPTY_FORM,
+      selectedTrades: [...ALL_PROJECT_TRADES],
+      galleryOrder: projects.length + 1,
+    });
     setDrawerOpen(true);
   };
 
   const openEdit = (row: AdminProject) => {
+    const parsed = parseProjectTrades(row.trade);
     setEditingId(row.id);
+    setTradeError(null);
     setForm({
       title: {...row.title},
       description: {...row.description},
-      trade: row.trade,
+      selectedTrades: parsed.isAll ? [...ALL_PROJECT_TRADES] : [...parsed.slugs],
       location: row.location,
       areaSqm: row.areaSqm,
       year: row.year,
@@ -99,6 +114,17 @@ export default function AdminProjectsPage() {
     setDrawerOpen(true);
   };
 
+  const toggleTrade = (slug: ProjectSingleTrade) => {
+    setTradeError(null);
+    setForm((prev) => {
+      const exists = prev.selectedTrades.includes(slug);
+      const next = exists
+        ? prev.selectedTrades.filter((s) => s !== slug)
+        : [...prev.selectedTrades, slug];
+      return {...prev, selectedTrades: next};
+    });
+  };
+
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
     if (!user) return;
@@ -106,13 +132,34 @@ export default function AdminProjectsPage() {
       showToast('English title and location are required.', 'error');
       return;
     }
+    if (form.selectedTrades.length === 0) {
+      const msg = 'Select at least one finishing service or choose All Services.';
+      setTradeError(msg);
+      showToast(msg, 'error');
+      return;
+    }
+
+    const payload = {
+      title: form.title,
+      description: form.description,
+      trade: serializeProjectTrades(form.selectedTrades),
+      location: form.location,
+      areaSqm: form.areaSqm,
+      year: form.year,
+      status: form.status,
+      featured: form.featured,
+      images: form.images,
+      coverIndex: form.coverIndex,
+      galleryOrder: form.galleryOrder,
+    };
+
     setSaving(true);
     try {
       if (editingId) {
-        await adminApi.projects.update(user, editingId, form);
+        await adminApi.projects.update(user, editingId, payload);
         showToast('Project updated.');
       } else {
-        await adminApi.projects.create(user, form);
+        await adminApi.projects.create(user, payload);
         showToast('Project created.');
       }
       setDrawerOpen(false);
@@ -153,6 +200,8 @@ export default function AdminProjectsPage() {
     }
   };
 
+  const allSelected = form.selectedTrades.length === ALL_PROJECT_TRADES.length;
+
   const columns: DataTableColumn<AdminProject>[] = [
     {
       key: 'title',
@@ -174,7 +223,9 @@ export default function AdminProjectsPage() {
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <p className="truncate font-semibold">{r.title.en}</p>
-              {r.featured && <Star className="h-3.5 w-3.5 shrink-0 fill-[#CA8A04] text-[#CA8A04] dark:fill-[#FACC15] dark:text-[#FACC15]" />}
+              {r.featured && (
+                <Star className="h-3.5 w-3.5 shrink-0 fill-[#CA8A04] text-[#CA8A04] dark:fill-[#FACC15] dark:text-[#FACC15]" />
+              )}
             </div>
             <p className="truncate text-xs text-stone-500 dark:text-stone-400">
               {r.location} · {r.areaSqm} m² · {r.year}
@@ -185,9 +236,25 @@ export default function AdminProjectsPage() {
     },
     {
       key: 'trade',
-      header: 'Trade',
-      sortValue: (r) => r.trade,
-      render: (r) => <StatusBadge label={r.trade} variant="neutral" />,
+      header: 'Services / Trade',
+      sortValue: (r) => parseProjectTrades(r.trade).labelEn,
+      render: (r) => {
+        const parsed = parseProjectTrades(r.trade);
+        if (parsed.isAll) {
+          return <StatusBadge label="All Services" variant="gold" />;
+        }
+        if (parsed.slugs.length > 1) {
+          return (
+            <div className="flex flex-col gap-0.5">
+              <StatusBadge label={`${parsed.slugs.length} Services`} variant="blue" />
+              <span className="max-w-[200px] truncate text-[11px] text-stone-500 dark:text-stone-400">
+                {parsed.tradesEn.join(' · ')}
+              </span>
+            </div>
+          );
+        }
+        return <StatusBadge label={parsed.labelEn} variant="neutral" />;
+      },
     },
     {
       key: 'galleryOrder',
@@ -265,9 +332,20 @@ export default function AdminProjectsPage() {
         columns={columns}
         loading={loading}
         searchPlaceholder="Search project title, trade, location..."
-        searchFilter={(r, q) =>
-          [r.title.en, r.title.am, r.location, r.trade].join(' ').toLowerCase().includes(q)
-        }
+        searchFilter={(r, q) => {
+          const parsed = parseProjectTrades(r.trade);
+          return [
+            r.title.en,
+            r.title.am,
+            r.location,
+            r.trade,
+            parsed.labelEn,
+            ...parsed.tradesEn,
+          ]
+            .join(' ')
+            .toLowerCase()
+            .includes(q);
+        }}
         toolbarExtra={
           <label className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-700 dark:text-stone-300">
             <input
@@ -298,14 +376,14 @@ export default function AdminProjectsPage() {
               type="submit"
               form="project-form"
               disabled={saving}
-              className="rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
+              className="rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] disabled:opacity-50 cursor-pointer dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
             >
               {saving ? 'Saving...' : 'Save Project'}
             </button>
           </>
         }
       >
-        <form id="project-form" onSubmit={(e) => void handleSave(e)} className="space-y-4">
+        <form id="project-form" noValidate onSubmit={(e) => void handleSave(e)} className="space-y-4">
           <BilingualField
             label="Project Title"
             value={form.title}
@@ -320,26 +398,102 @@ export default function AdminProjectsPage() {
             rows={3}
           />
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label htmlFor="prj-trade" className="mb-1 block text-xs font-semibold">
-                Trade Category
-              </label>
-              <select
-                id="prj-trade"
-                value={form.trade}
-                onChange={(e) =>
-                  setForm({...form, trade: e.target.value as ProjectFormState['trade']})
-                }
-                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
-              >
-                <option value="gypsum">Gypsum & Ceilings</option>
-                <option value="ceramic">Ceramic & Stone</option>
-                <option value="furniture">Custom Furniture</option>
-                <option value="paint-electrical">Paint & Electrical</option>
-                <option value="plumbing">Plumbing</option>
-              </select>
+          {/* Trade Category: supports All Services (Turnkey), Some Services (multi-select), or a Single Trade */}
+          <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-3.5 dark:border-stone-800 dark:bg-stone-900/40">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span className="text-xs font-semibold text-stone-800 dark:text-stone-100">
+                  Trade Category / Services Included
+                </span>
+                <p className="mt-0.5 text-[11px] text-stone-500 dark:text-stone-400">
+                  Choose All Services for a full turnkey project, or select the specific services completed.
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTradeError(null);
+                    setForm((prev) => ({
+                      ...prev,
+                      selectedTrades: [...ALL_PROJECT_TRADES],
+                    }));
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                    allSelected
+                      ? 'border-[#CA8A04] bg-[#CA8A04] text-white dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-stone-950'
+                      : 'border-stone-300 bg-white text-stone-700 hover:border-[#0284C7] hover:text-[#0369A1] dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200'
+                  }`}
+                >
+                  <Layers className="h-3.5 w-3.5" />
+                  <span>All Services</span>
+                </button>
+                {form.selectedTrades.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTradeError(null);
+                      setForm((prev) => ({...prev, selectedTrades: []}));
+                    }}
+                    className="rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-medium text-stone-600 transition hover:border-stone-400 hover:text-stone-900 cursor-pointer dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300 dark:hover:text-white"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
             </div>
+
+            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {PROJECT_TRADE_OPTIONS.map((opt) => {
+                const checked = form.selectedTrades.includes(opt.slug);
+                return (
+                  <button
+                    key={opt.slug}
+                    type="button"
+                    role="checkbox"
+                    aria-checked={checked}
+                    onClick={() => toggleTrade(opt.slug)}
+                    className={`flex min-h-[42px] items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs font-medium transition cursor-pointer ${
+                      checked
+                        ? 'border-[#CA8A04]/70 bg-amber-50/75 text-stone-900 dark:border-[#FACC15]/60 dark:bg-[#FACC15]/12 dark:text-white'
+                        : 'border-stone-200 bg-white text-stone-600 hover:border-[#0284C7]/60 hover:text-stone-900 dark:border-stone-800 dark:bg-stone-900/70 dark:text-stone-300 dark:hover:border-stone-700'
+                    }`}
+                  >
+                    <span className="truncate">{opt.labelEn}</span>
+                    <span
+                      className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                        checked
+                          ? 'border-[#CA8A04] bg-[#CA8A04] text-white dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-stone-950'
+                          : 'border-stone-300 bg-white dark:border-stone-600 dark:bg-stone-900'
+                      }`}
+                    >
+                      {checked && <Check className="h-3 w-3 stroke-[2.75]" />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-2.5 flex items-center justify-between gap-2 text-[11px]">
+              <span className="font-medium text-stone-600 dark:text-stone-300">
+                {allSelected
+                  ? 'Selected: All Services (Full Finishing)'
+                  : form.selectedTrades.length > 1
+                    ? `Selected: ${form.selectedTrades.length} services (Some Services)`
+                    : form.selectedTrades.length === 1
+                      ? `Selected: ${PROJECT_TRADE_OPTIONS.find((o) => o.slug === form.selectedTrades[0])?.labelEn}`
+                      : 'No services selected'}
+              </span>
+            </div>
+
+            {tradeError && (
+              <p className="mt-2 text-xs font-medium text-red-600 dark:text-red-400">
+                {tradeError}
+              </p>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label htmlFor="prj-status" className="mb-1 block text-xs font-semibold">
                 Publish Status
@@ -369,7 +523,7 @@ export default function AdminProjectsPage() {
                 className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
               />
             </div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-2 sm:col-span-2">
               <div>
                 <label htmlFor="prj-area" className="mb-1 block text-xs font-semibold">
                   Area m²

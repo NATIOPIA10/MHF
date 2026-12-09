@@ -16,26 +16,88 @@ if (!defined('MHF_API_ENTRY')) {
     exit('Forbidden');
 }
 
-function normalizePublicTrade(string $trade): string
+function parsePublicProjectTrades(string $rawTrade): array
 {
-    $clean = strtolower(trim($trade));
-    if (in_array($clean, ['gypsum', 'ceramic', 'furniture', 'paint-electrical'], true)) {
-        return $clean;
-    }
-    if ($clean === 'plumbing') {
-        return 'ceramic';
-    }
-    return 'gypsum';
-}
+    $catalog = [
+        'gypsum'           => ['gallery' => 'gypsum', 'en' => 'Gypsum & Ceilings', 'am' => 'የጂፕሰም ቦርድ እና ጣሪያ'],
+        'ceramic'          => ['gallery' => 'ceramic', 'en' => 'Ceramic & Stone', 'am' => 'ሴራሚክ እና የድንጋይ ንጣፍ'],
+        'furniture'        => ['gallery' => 'furniture', 'en' => 'Custom Furniture', 'am' => 'ፈርኒቸር እና ካቢኔት'],
+        'paint-electrical' => ['gallery' => 'paint-electrical', 'en' => 'Paint & Electrical', 'am' => 'ቀለም እና ኤሌክትሪክ'],
+        'plumbing'         => ['gallery' => 'ceramic', 'en' => 'Plumbing & Water Lines', 'am' => 'ቧንቧ እና የውሃ መስመር'],
+        'aluminum'         => ['gallery' => 'furniture', 'en' => 'Aluminum & Metal Works', 'am' => 'አልሙኒየም እና ብረታ ብረት'],
+    ];
+    $allSlugs = array_keys($catalog);
+    $allGallery = ['gypsum', 'ceramic', 'furniture', 'paint-electrical'];
 
-function publicTradeLabels(string $category): array
-{
-    return match ($category) {
-        'ceramic'          => ['en' => 'Ceramic & Bath', 'am' => 'የሴራሚክና ቧንቧ ስራ'],
-        'furniture'        => ['en' => 'Kitchen & Furniture', 'am' => 'የፈርኒቸርና ካቢኔት ስራ'],
-        'paint-electrical' => ['en' => 'Paint & Electrical', 'am' => 'የቀለምና ኤሌክትሪክ ስራ'],
-        default            => ['en' => 'Gypsum & Ceilings', 'am' => 'የጂፕሰም ቦርድ ስራ'],
-    };
+    $clean = strtolower(trim($rawTrade));
+    $tokens = array_values(array_filter(array_map('trim', explode(',', $clean)), static fn (string $t): bool => $t !== ''));
+
+    if ($clean === 'all' || in_array('all', $tokens, true)) {
+        return [
+            'category'         => 'all',
+            'filterCategories' => $allGallery,
+            'labelEn'          => 'All Services (Full Finishing)',
+            'labelAm'          => 'ሁሉም አገልግሎቶች (ሙሉ ፊኒሺንግ)',
+            'tradesEn'         => array_map(static fn (string $s): string => $catalog[$s]['en'], $allSlugs),
+            'tradesAm'         => array_map(static fn (string $s): string => $catalog[$s]['am'], $allSlugs),
+        ];
+    }
+
+    $valid = [];
+    foreach ($tokens as $tok) {
+        if (isset($catalog[$tok]) && !in_array($tok, $valid, true)) {
+            $valid[] = $tok;
+        }
+    }
+
+    if (count($valid) >= count($allSlugs)) {
+        return [
+            'category'         => 'all',
+            'filterCategories' => $allGallery,
+            'labelEn'          => 'All Services (Full Finishing)',
+            'labelAm'          => 'ሁሉም አገልግሎቶች (ሙሉ ፊኒሺንግ)',
+            'tradesEn'         => array_map(static fn (string $s): string => $catalog[$s]['en'], $allSlugs),
+            'tradesAm'         => array_map(static fn (string $s): string => $catalog[$s]['am'], $allSlugs),
+        ];
+    }
+
+    if (count($valid) === 0) {
+        $valid = ['gypsum'];
+    }
+
+    $filterCats = [];
+    $tradesEn = [];
+    $tradesAm = [];
+    foreach ($valid as $slug) {
+        $item = $catalog[$slug];
+        if (!in_array($item['gallery'], $filterCats, true)) {
+            $filterCats[] = $item['gallery'];
+        }
+        $tradesEn[] = $item['en'];
+        $tradesAm[] = $item['am'];
+    }
+
+    if (count($valid) === 1) {
+        $single = $catalog[$valid[0]];
+        return [
+            'category'         => $single['gallery'],
+            'filterCategories' => $filterCats,
+            'labelEn'          => $single['en'],
+            'labelAm'          => $single['am'],
+            'tradesEn'         => $tradesEn,
+            'tradesAm'         => $tradesAm,
+        ];
+    }
+
+    $cnt = count($valid);
+    return [
+        'category'         => 'all',
+        'filterCategories' => $filterCats,
+        'labelEn'          => "{$cnt} Finishing Services",
+        'labelAm'          => "{$cnt} የፊኒሺንግ ስራዎች",
+        'tradesEn'         => $tradesEn,
+        'tradesAm'         => $tradesAm,
+    ];
 }
 
 function normalizePublicSupplierCategory(string $category): string
@@ -472,27 +534,29 @@ function loadPublicProjects(PDO $pdo): array
     $projects = [];
     foreach ($rows as $r) {
         $pid = (int) $r['id'];
-        $category = normalizePublicTrade((string) ($r['trade'] ?? 'gypsum'));
-        $labels = publicTradeLabels($category);
+        $parsedTrade = parsePublicProjectTrades((string) ($r['trade'] ?? 'gypsum'));
 
-        $imagePath = null;
+        $coverUrl = null;
         if ($r['cover_media_id'] !== null) {
             $coverStmt->execute([':mid' => (int) $r['cover_media_id']]);
             $coverRow = $coverStmt->fetch();
             if ($coverRow) {
-                $imagePath = formatPublicMediaUrl((string) ($coverRow['stored_name'] ?? ''));
+                $coverUrl = formatPublicMediaUrl((string) ($coverRow['stored_name'] ?? ''));
             }
         }
-        if ($imagePath === null) {
-            $imgStmt->execute([':pid' => $pid]);
-            foreach ($imgStmt->fetchAll() as $imgRow) {
-                $candidate = formatPublicMediaUrl((string) ($imgRow['stored_name'] ?? ''));
-                if ($candidate !== null) {
-                    $imagePath = $candidate;
-                    break;
-                }
+
+        $imgStmt->execute([':pid' => $pid]);
+        $galleryImages = [];
+        if ($coverUrl !== null) {
+            $galleryImages[] = $coverUrl;
+        }
+        foreach ($imgStmt->fetchAll() as $imgRow) {
+            $candidate = formatPublicMediaUrl((string) ($imgRow['stored_name'] ?? ''));
+            if ($candidate !== null && !in_array($candidate, $galleryImages, true)) {
+                $galleryImages[] = $candidate;
             }
         }
+        $imagePath = $galleryImages[0] ?? null;
 
         $areaFloat = (float) ($r['area_sqm'] ?? 0);
         $areaText = $areaFloat > 0
@@ -500,20 +564,23 @@ function loadPublicProjects(PDO $pdo): array
             : '—';
 
         $projects[] = [
-            'id'              => (string) $r['id'],
-            'title'           => (string) $r['title_en'],
-            'titleAm'         => (string) (($r['title_am'] ?? '') !== '' ? $r['title_am'] : $r['title_en']),
-            'category'        => $category,
-            'categoryLabel'   => $labels['en'],
-            'categoryLabelAm' => $labels['am'],
-            'location'        => (string) $r['location'],
-            'year'            => $r['year'] !== null ? (string) $r['year'] : '',
-            'area'            => $areaText,
-            'image'           => $imagePath ?? '',
-            'featured'        => ((int) $r['is_featured']) === 1,
-            'summary'         => (string) $r['description_en'],
-            'summaryAm'       => (string) (($r['description_am'] ?? '') !== '' ? $r['description_am'] : $r['description_en']),
-            'trades'          => [$labels['en']],
+            'id'               => (string) $r['id'],
+            'title'            => (string) $r['title_en'],
+            'titleAm'          => (string) (($r['title_am'] ?? '') !== '' ? $r['title_am'] : $r['title_en']),
+            'category'         => $parsedTrade['category'],
+            'filterCategories' => $parsedTrade['filterCategories'],
+            'categoryLabel'    => $parsedTrade['labelEn'],
+            'categoryLabelAm'  => $parsedTrade['labelAm'],
+            'location'         => (string) $r['location'],
+            'year'             => $r['year'] !== null ? (string) $r['year'] : '',
+            'area'             => $areaText,
+            'image'            => $imagePath ?? '',
+            'images'           => $galleryImages,
+            'featured'         => ((int) $r['is_featured']) === 1,
+            'summary'          => (string) $r['description_en'],
+            'summaryAm'        => (string) (($r['description_am'] ?? '') !== '' ? $r['description_am'] : $r['description_en']),
+            'trades'           => $parsedTrade['tradesEn'],
+            'tradesAm'         => $parsedTrade['tradesAm'],
         ];
     }
 
@@ -801,31 +868,55 @@ function loadPublicAds(PDO $pdo): array
 
 function loadPublicSocialPosts(PDO $pdo): array
 {
-    $rows = $pdo->query(
-        'SELECT id, platform, url, external_id, caption_en, caption_am, is_featured, sort_order '
-        . "FROM social_posts WHERE deleted_at IS NULL AND status = 'published' "
-        . 'ORDER BY sort_order ASC, id DESC'
-    )->fetchAll();
+    try {
+        $rows = $pdo->query(
+            'SELECT s.id, s.platform, s.url, s.external_id, s.caption_en, s.caption_am, '
+            . 's.is_featured, s.sort_order, m.stored_name AS poster_path '
+            . 'FROM social_posts s '
+            . 'LEFT JOIN media m ON m.id = s.poster_media_id AND m.deleted_at IS NULL '
+            . "WHERE s.deleted_at IS NULL AND s.status = 'published' "
+            . 'ORDER BY s.sort_order ASC, s.id DESC'
+        )->fetchAll();
+    } catch (Throwable) {
+        $rows = $pdo->query(
+            'SELECT id, platform, url, external_id, caption_en, caption_am, is_featured, sort_order '
+            . "FROM social_posts WHERE deleted_at IS NULL AND status = 'published' "
+            . 'ORDER BY sort_order ASC, id DESC'
+        )->fetchAll();
+    }
 
     $posts = [];
     foreach ($rows as $r) {
-        $url = trim((string) ($r['url'] ?? ''));
-        if ($url === '' || !str_starts_with(strtolower($url), 'https://') || !isSafeLinkUrl($url, false)) {
-            continue;
+        $platform = (string) ($r['platform'] ?? 'tiktok');
+        $rawUrl = trim((string) ($r['url'] ?? ''));
+        if ($platform === 'direct') {
+            if ($rawUrl === '' || !isSafeLinkUrl($rawUrl, false)) {
+                continue;
+            }
+            $url = formatPublicMediaUrl($rawUrl) ?? $rawUrl;
+        } else {
+            if ($rawUrl === '' || !str_starts_with(strtolower($rawUrl), 'https://') || !isSafeLinkUrl($rawUrl, false)) {
+                continue;
+            }
+            $url = $rawUrl;
         }
+        $posterUrl = !empty($r['poster_path'])
+            ? formatPublicMediaUrl((string) $r['poster_path'])
+            : null;
         $posts[] = [
-            'id'        => (string) $r['id'],
-            'platform'  => (string) $r['platform'],
-            'url'       => $url,
-            'videoId'   => $r['external_id'] !== null && trim((string) $r['external_id']) !== ''
+            'id'           => (string) $r['id'],
+            'platform'     => $platform,
+            'url'          => $url,
+            'videoId'      => $r['external_id'] !== null && trim((string) $r['external_id']) !== ''
                 ? trim((string) $r['external_id'])
                 : null,
-            'caption'   => [
+            'thumbnailUrl' => $posterUrl,
+            'caption'      => [
                 'en' => (string) $r['caption_en'],
                 'am' => (string) (($r['caption_am'] ?? '') !== '' ? $r['caption_am'] : $r['caption_en']),
             ],
-            'featured'  => ((int) $r['is_featured']) === 1,
-            'sortOrder' => (int) $r['sort_order'],
+            'featured'     => ((int) $r['is_featured']) === 1,
+            'sortOrder'    => (int) $r['sort_order'],
         ];
     }
 

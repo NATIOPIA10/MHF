@@ -231,6 +231,10 @@ export interface AdminApi {
     ): Promise<AdminSocialPost>;
     remove(actor: PublicAdminUser, id: string): Promise<void>;
     restore(actor: PublicAdminUser, id: string): Promise<AdminSocialPost>;
+    uploadVideo(
+      actor: PublicAdminUser,
+      file: File,
+    ): Promise<{url: string; mimeType: string; sizeBytes: number}>;
   };
 
   faqs: {

@@ -32,22 +32,24 @@ export function ServicesSection({lang, onSelectService}: ServicesSectionProps) {
     >
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
         <div className="lg:sticky lg:top-24 lg:col-span-4 lg:self-start">
-          <p className="text-xs font-semibold tracking-wide text-[#A16207] dark:text-[#FACC15]">
-            <span>{lang === 'en' ? 'Services Offered' : 'የሚሰጡ አገልግሎቶች'}</span>
-            {countLabel && (
-              <span className="text-[#0284C7] dark:text-[#38BDF8]">{countLabel}</span>
-            )}
-          </p>
-          <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#141413] sm:text-4xl [text-wrap:balance] dark:text-white">
-            {lang === 'en'
-              ? 'Building, interior & exterior finishing under one roof.'
-              : 'የህንፃ፣ የውስጥ እና የውጭ ፊኒሺንግ ሥራዎች በአንድ ቦታ።'}
-          </h2>
-          <p className="mt-4 text-sm leading-relaxed text-stone-600 sm:text-base dark:text-stone-300">
-            {lang === 'en'
-              ? 'Complete finishing trades from structural metalwork, decorative paints, and gypsum ceilings to electrical, plumbing, and stone or ceramic tiling.'
-              : 'ከአልሙኒየምና ብረታ ብረት ሥራዎች፣ ዲኮሬቲቭ ቀለሞች እና የጂፕሰም ኮርኒሶች ጀምሮ እስከ ሙሉ ኤሌክትሪክ፣ ቧንቧ እና የወለል ንጣፍ ድረስ።'}
-          </p>
+          <div className="rounded-2xl border border-white/40 bg-[#FAF9F6]/34 p-5 backdrop-blur-[4px] sm:p-6 dark:rounded-none dark:border-0 dark:bg-transparent dark:p-0 dark:backdrop-blur-none">
+            <p className="text-xs font-semibold tracking-wide text-[#A16207] dark:text-[#FACC15]">
+              <span>{lang === 'en' ? 'Services Offered' : 'የሚሰጡ አገልግሎቶች'}</span>
+              {countLabel && (
+                <span className="text-[#0284C7] dark:text-[#38BDF8]">{countLabel}</span>
+              )}
+            </p>
+            <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#141413] sm:text-4xl [text-wrap:balance] dark:text-white">
+              {lang === 'en'
+                ? 'Building, interior & exterior finishing under one roof.'
+                : 'የህንፃ፣ የውስጥ እና የውጭ ፊኒሺንግ ሥራዎች በአንድ ቦታ።'}
+            </h2>
+            <p className="mt-4 text-sm leading-relaxed text-stone-600 sm:text-base dark:text-stone-300">
+              {lang === 'en'
+                ? 'Complete finishing trades from structural metalwork, decorative paints, and gypsum ceilings to electrical, plumbing, and stone or ceramic tiling.'
+                : 'ከአልሙኒየምና ብረታ ብረት ሥራዎች፣ ዲኮሬቲቭ ቀለሞች እና የጂፕሰም ኮርኒሶች ጀምሮ እስከ ሙሉ ኤሌክትሪክ፣ ቧንቧ እና የወለል ንጣፍ ድረስ።'}
+            </p>
+          </div>
 
           {/* Leadership Card (strictly from DB team_members / company_profile when PHP is active) */}
           {(gmName || gmPhoto) && (

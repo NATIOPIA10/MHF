@@ -63,19 +63,21 @@ export function FAQSection({lang, onRequestConsultation}: FAQSectionProps) {
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
         {/* Sticky Left Intro & Direct Consultation Card */}
         <div className="lg:sticky lg:top-24 lg:col-span-4 lg:self-start">
-          <p className="text-xs font-medium tracking-wide text-[#A16207] dark:text-[#FACC15]">
-            {lang === 'en' ? 'Frequently Asked Questions' : 'በተደጋጋሚ የሚጠየቁ ጥያቄዎች'}
-          </p>
-          <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#141413] sm:text-4xl [text-wrap:balance] dark:text-white">
-            {lang === 'en'
-              ? 'Clear answers on timelines, materials, and payment.'
-              : 'ስለ ጊዜ ሰሌዳ፣ ቁሳቁስ እና ክፍያ ግልጽ መልሶች።'}
-          </h2>
-          <p className="mt-4 text-sm leading-relaxed text-stone-600 sm:text-base dark:text-stone-300">
-            {lang === 'en'
-              ? 'Everything you need to know before booking an on-site inspection—how we schedule trades, verify material grades, and structure milestone payments.'
-              : 'የቦታ ጉብኝት ከማዘዝዎ በፊት ስለ የሥራ ጊዜ ሰሌዳ፣ የቁሳቁስ አቅርቦትና ጥራት እንዲሁም በደረጃ የተከፋፈለ የክፍያ ሥርዓታችን ማወቅ የሚገባዎት መረጃ።'}
-          </p>
+          <div className="rounded-2xl border border-white/60 bg-[#FAF9F6]/72 p-5 shadow-sm backdrop-blur-md sm:p-6 dark:rounded-none dark:border-0 dark:bg-transparent dark:p-0 dark:shadow-none dark:backdrop-blur-none">
+            <p className="text-xs font-medium tracking-wide text-[#A16207] dark:text-[#FACC15]">
+              {lang === 'en' ? 'Frequently Asked Questions' : 'በተደጋጋሚ የሚጠየቁ ጥያቄዎች'}
+            </p>
+            <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#141413] sm:text-4xl [text-wrap:balance] dark:text-white">
+              {lang === 'en'
+                ? 'Clear answers on timelines, materials, and payment.'
+                : 'ስለ ጊዜ ሰሌዳ፣ ቁሳቁስ እና ክፍያ ግልጽ መልሶች።'}
+            </h2>
+            <p className="mt-4 text-sm leading-relaxed text-stone-600 sm:text-base dark:text-stone-300">
+              {lang === 'en'
+                ? 'Everything you need to know before booking an on-site inspection—how we schedule trades, verify material grades, and structure milestone payments.'
+                : 'የቦታ ጉብኝት ከማዘዝዎ በፊት ስለ የሥራ ጊዜ ሰሌዳ፣ የቁሳቁስ አቅርቦትና ጥራት እንዲሁም በደረጃ የተከፋፈለ የክፍያ ሥርዓታችን ማወቅ የሚገባዎት መረጃ።'}
+            </p>
+          </div>
 
           <div className="mt-7 rounded-2xl border border-[#CA8A04]/25 bg-white/80 p-5 shadow-sm backdrop-blur-md dark:border-[#FACC15]/25 dark:bg-white/[0.04]">
             <p className="text-xs font-semibold tracking-wide text-[#A16207] dark:text-[#FACC15]">

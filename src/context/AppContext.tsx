@@ -10,10 +10,12 @@ import {
 import {detectPhpBackend, isPhpBackendActive} from '../admin/api/mockApi';
 import {loadDb} from '../admin/api/mockDb';
 import type {Ad} from '../data/adsData';
+import {parseProjectTrades} from '../data/finishingData';
 import {
   DEFAULT_PUBLIC_SITE_DATA,
   EMPTY_LIVE_PUBLIC_DATA,
   fetchPublicSiteBootstrap,
+  normalizeSocialPostsToReels,
   type PublicSiteData,
 } from '../data/publicSiteApi';
 import {updateFavicon} from '../utils/formatters';
@@ -169,26 +171,77 @@ function getPreviewPublicDataWithLiveMockAds(): PublicSiteData {
         }
       : DEFAULT_PUBLIC_SITE_DATA.estimatorConfig;
 
+    const mappedProjects = (db.projects ?? [])
+      .filter((p) => !p.deletedAt && p.status === 'published')
+      .sort((a, b) => (a.galleryOrder ?? 0) - (b.galleryOrder ?? 0))
+      .map((p) => {
+        const parsedTrade = parseProjectTrades(p.trade);
+        const validImages = (p.images ?? []).filter((src) => Boolean(src && src.trim()));
+        const coverCandidate = validImages[p.coverIndex] ?? validImages[0] ?? '';
+        const orderedImages = Array.from(
+          new Set([coverCandidate, ...validImages].filter(Boolean)),
+        );
+        return {
+          id: p.id,
+          title: p.title.en,
+          titleAm: p.title.am || p.title.en,
+          category: parsedTrade.category,
+          filterCategories: parsedTrade.filterCategories,
+          categoryLabel: parsedTrade.labelEn,
+          categoryLabelAm: parsedTrade.labelAm,
+          location: p.location,
+          year: p.year,
+          area: p.areaSqm > 0 ? `${p.areaSqm} m²` : '—',
+          image: orderedImages[0] ?? '',
+          images: orderedImages,
+          featured: p.featured,
+          summary: p.description.en,
+          summaryAm: p.description.am || p.description.en,
+          trades: parsedTrade.tradesEn,
+          tradesAm: parsedTrade.tradesAm,
+        };
+      });
+
+    const previewBrand = {
+      ...DEFAULT_PUBLIC_SITE_DATA.brand,
+      licenseName: db.settings.licenseName?.trim() || DEFAULT_PUBLIC_SITE_DATA.brand.licenseName,
+      establishedEc:
+        db.settings.establishedEc?.trim() || DEFAULT_PUBLIC_SITE_DATA.brand.establishedEc,
+      experienceYears: db.settings.companyProfile.yearsExperience
+        ? `${db.settings.companyProfile.yearsExperience}+`
+        : DEFAULT_PUBLIC_SITE_DATA.brand.experienceYears,
+      generalManagerEn: firstTeam?.name.en || DEFAULT_PUBLIC_SITE_DATA.brand.generalManagerEn,
+      generalManagerAm: firstTeam?.name.am || DEFAULT_PUBLIC_SITE_DATA.brand.generalManagerAm,
+      generalManagerRoleEn:
+        firstTeam?.role.en || DEFAULT_PUBLIC_SITE_DATA.brand.generalManagerRoleEn,
+      generalManagerRoleAm:
+        firstTeam?.role.am || DEFAULT_PUBLIC_SITE_DATA.brand.generalManagerRoleAm,
+      generalManagerPhoto:
+        firstTeam?.photo || DEFAULT_PUBLIC_SITE_DATA.brand.generalManagerPhoto,
+      logo: db.settings.logo || DEFAULT_PUBLIC_SITE_DATA.brand.logo,
+    };
+
+    const publishedSocialPosts = (db.socialPosts ?? [])
+      .filter((s) => !s.deletedAt && s.status === 'published')
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map((s) => ({
+        id: s.id,
+        platform: s.platform,
+        url: s.url,
+        videoId: s.videoId ?? null,
+        thumbnailUrl: s.thumbnailUrl ?? null,
+        caption: s.caption,
+        featured: s.featured,
+        sortOrder: s.sortOrder,
+      }));
+    const mappedReels =
+      publishedSocialPosts.length > 0
+        ? normalizeSocialPostsToReels(publishedSocialPosts, previewBrand, false)
+        : DEFAULT_PUBLIC_SITE_DATA.tiktokReels;
+
     return {
       ...DEFAULT_PUBLIC_SITE_DATA,
-      brand: {
-        ...DEFAULT_PUBLIC_SITE_DATA.brand,
-        licenseName: db.settings.licenseName?.trim() || DEFAULT_PUBLIC_SITE_DATA.brand.licenseName,
-        establishedEc:
-          db.settings.establishedEc?.trim() || DEFAULT_PUBLIC_SITE_DATA.brand.establishedEc,
-        experienceYears: db.settings.companyProfile.yearsExperience
-          ? `${db.settings.companyProfile.yearsExperience}+`
-          : DEFAULT_PUBLIC_SITE_DATA.brand.experienceYears,
-        generalManagerEn: firstTeam?.name.en || DEFAULT_PUBLIC_SITE_DATA.brand.generalManagerEn,
-        generalManagerAm: firstTeam?.name.am || DEFAULT_PUBLIC_SITE_DATA.brand.generalManagerAm,
-        generalManagerRoleEn:
-          firstTeam?.role.en || DEFAULT_PUBLIC_SITE_DATA.brand.generalManagerRoleEn,
-        generalManagerRoleAm:
-          firstTeam?.role.am || DEFAULT_PUBLIC_SITE_DATA.brand.generalManagerRoleAm,
-        generalManagerPhoto:
-          firstTeam?.photo || DEFAULT_PUBLIC_SITE_DATA.brand.generalManagerPhoto,
-        logo: db.settings.logo || DEFAULT_PUBLIC_SITE_DATA.brand.logo,
-      },
+      brand: previewBrand,
       companyProfile: {
         ...DEFAULT_PUBLIC_SITE_DATA.companyProfile,
         overviewEn:
@@ -235,12 +288,14 @@ function getPreviewPublicDataWithLiveMockAds(): PublicSiteData {
           : DEFAULT_PUBLIC_SITE_DATA.companyProfile.regionalCities,
         values: mockValues,
       },
+      projects: mappedProjects.length > 0 ? mappedProjects : DEFAULT_PUBLIC_SITE_DATA.projects,
       suppliers: mappedSuppliers,
       partners: mappedPartners,
       materials: mappedMaterials,
       prices: mappedPrices,
       ads: mappedAds,
       faqs: mappedFaqs,
+      tiktokReels: mappedReels,
       estimatorConfig: mappedEstimatorConfig,
     };
   } catch {

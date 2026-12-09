@@ -143,6 +143,32 @@ async function apiRequest<T>(
   return parsed as T;
 }
 
+async function apiUploadFormData<T>(route: string, formData: FormData): Promise<T> {
+  await ensureCsrfToken();
+
+  const headers: Record<string, string> = {};
+  if (inMemoryCsrfToken) {
+    headers['X-CSRF-Token'] = inMemoryCsrfToken;
+  }
+
+  const response = await fetch(buildApiUrl(route), {
+    method: 'POST',
+    credentials: 'include',
+    headers,
+    body: formData,
+  });
+
+  const text = await response.text();
+  const parsed = parseSafeApiJson(text, response.status);
+
+  if (!response.ok) {
+    const errPayload = parsed as {error?: string};
+    throw new Error(errPayload?.error || `Upload failed (${response.status})`);
+  }
+
+  return parsed as T;
+}
+
 export async function fetchPhpSessionMe(): Promise<PublicAdminUser | null> {
   const data = await apiRequest<{user: PublicAdminUser | null; csrfToken?: string}>('GET', '/auth/me');
   if (data.csrfToken) {
@@ -497,6 +523,14 @@ export function createPhpApi(): AdminApi {
         return apiRequest<AdminSocialPost>(
           'POST',
           `/social-posts/${encodeURIComponent(id)}/restore`,
+        );
+      },
+      async uploadVideo(_actor, file): Promise<{url: string; mimeType: string; sizeBytes: number}> {
+        const fd = new FormData();
+        fd.append('video', file);
+        return apiUploadFormData<{id: string; url: string; mimeType: string; sizeBytes: number}>(
+          '/media/upload-video',
+          fd,
         );
       },
     },

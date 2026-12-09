@@ -129,22 +129,44 @@ export function ImageUploader({
   const [error, setError] = useState<string | null>(null);
   const [lastStats, setLastStats] = useState<UploadStats[]>([]);
 
+  const isSingle = maxImages === 1;
+
   const handleFiles = async (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
     setError(null);
 
+    if (isSingle) {
+      const selected = [fileList[0]];
+      setProcessing(true);
+      try {
+        const processed = await Promise.all(selected.map((file) => processImageFile(file)));
+        onChange([processed[0].dataUrl]);
+        setLastStats(processed.map((p) => p.stats));
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to process image.');
+      } finally {
+        setProcessing(false);
+        if (inputRef.current) inputRef.current.value = '';
+      }
+      return;
+    }
+
     const remainingSlots = maxImages - images.length;
     if (remainingSlots <= 0) {
-      setError(`Maximum of ${maxImages} images reached.`);
+      setError(`Maximum of ${maxImages} images reached. Remove an existing image to add another.`);
       return;
     }
 
     const selected = Array.from(fileList).slice(0, remainingSlots);
+    const clippedCount = fileList.length - selected.length;
     setProcessing(true);
     try {
       const processed = await Promise.all(selected.map((file) => processImageFile(file)));
       onChange([...images, ...processed.map((p) => p.dataUrl)]);
       setLastStats(processed.map((p) => p.stats));
+      if (clippedCount > 0) {
+        setError(`Added ${selected.length} image(s); maximum of ${maxImages} images reached.`);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to process image.');
     } finally {
@@ -173,8 +195,12 @@ export function ImageUploader({
   };
 
   const removeImage = (index: number) => {
+    setError(null);
     const copy = images.filter((_, i) => i !== index);
     onChange(copy);
+    if (copy.length === 0) {
+      setLastStats([]);
+    }
     if (onCoverChange) {
       if (coverIndex === index) onCoverChange(0);
       else if (coverIndex > index) onCoverChange(coverIndex - 1);
@@ -207,19 +233,27 @@ export function ImageUploader({
         <p className="mt-2 text-xs font-medium text-stone-700 dark:text-stone-300">
           {processing
             ? 'Validating & resizing image...'
-            : 'Drag & drop JPG, PNG, or WebP files here (max 10 MB)'}
+            : isSingle && images.length > 0
+              ? 'Drag & drop a JPG, PNG, or WebP file here to replace'
+              : 'Drag & drop JPG, PNG, or WebP files here (max 10 MB)'}
         </p>
         <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
           Auto-resized to max 1600px longest side and re-encoded to WebP/JPEG 80%
         </p>
         <button
           type="button"
-          disabled={processing || images.length >= maxImages}
+          disabled={processing || (!isSingle && images.length >= maxImages)}
           onClick={() => inputRef.current?.click()}
-          className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-800 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] disabled:opacity-45 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:hover:bg-stone-800"
+          className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-800 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] disabled:opacity-45 cursor-pointer dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:hover:bg-stone-800"
         >
           <ImagePlus className="h-3.5 w-3.5" />
-          <span>Choose {maxImages > 1 ? 'images' : 'image'}</span>
+          <span>
+            {isSingle
+              ? images.length > 0
+                ? 'Replace image'
+                : 'Choose image'
+              : 'Choose images'}
+          </span>
         </button>
         <input
           ref={inputRef}

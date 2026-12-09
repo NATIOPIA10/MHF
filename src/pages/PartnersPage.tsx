@@ -20,7 +20,7 @@ export function PartnersPage() {
   };
 
   return (
-    <main className="min-h-[calc(100dvh-10rem)] w-full bg-[#FAF9F6]/65 transition-colors duration-300 dark:bg-[#0B0B0A]/70">
+    <main className="min-h-[calc(100dvh-10rem)] w-full bg-[#FAF9F6]/18 transition-colors duration-300 dark:bg-[#0B0B0A]/70">
       <SuppliersSection lang={lang} onRequestPrice={handleRequestPrice} />
     </main>
   );

@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   ChevronLeft,
   ChevronRight,
+  Images,
   Layers,
   Maximize2,
   X,
@@ -77,6 +78,13 @@ function getVisibleOffsets(total: number): number[] {
   return [-2, -1, 0, 1, 2];
 }
 
+function getProjectImages(project: ProjectItem): string[] {
+  const combined = [...(project.images ?? []), project.image].filter(
+    (src): src is string => Boolean(src && src.trim()),
+  );
+  return Array.from(new Set(combined));
+}
+
 export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
   const {publicData, isLoadingPublicData} = useAppContext();
   const prefersReducedMotion = useReducedMotion();
@@ -85,12 +93,22 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
   const [slideDirection, setSlideDirection] = useState<1 | -1>(1);
   const [isPaused, setIsPaused] = useState(false);
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
+  const [selectedPhotoIndex, setSelectedPhotoIndex] = useState(0);
+  const [photoDirection, setPhotoDirection] = useState<1 | -1>(1);
+  const [cardPhotoMap, setCardPhotoMap] = useState<Record<string, number>>({});
   const [lightboxDirection, setLightboxDirection] = useState<1 | -1>(1);
   const dragStartXRef = useRef<number | null>(null);
 
   const projects = publicData.projects;
   const filteredProjects =
-    activeFilter === 'all' ? projects : projects.filter((item) => item.category === activeFilter);
+    activeFilter === 'all'
+      ? projects
+      : projects.filter(
+          (item) =>
+            item.category === 'all' ||
+            item.category === activeFilter ||
+            Boolean(item.filterCategories?.includes(activeFilter)),
+        );
 
   const total = filteredProjects.length;
   const safeActiveIndex = total > 0 ? ((activeIndex % total) + total) % total : 0;
@@ -128,30 +146,56 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
     };
   }, [selectedProject]);
 
+  const selectedPhotos = selectedProject ? getProjectImages(selectedProject) : [];
+  const totalSelectedPhotos = selectedPhotos.length;
+  const safePhotoIndex =
+    totalSelectedPhotos > 0
+      ? ((selectedPhotoIndex % totalSelectedPhotos) + totalSelectedPhotos) % totalSelectedPhotos
+      : 0;
+  const activeLightboxPhoto = selectedPhotos[safePhotoIndex] ?? selectedProject?.image ?? '';
+
+  const stepLightboxPhoto = (delta: number) => {
+    if (totalSelectedPhotos < 2) return;
+    setPhotoDirection(delta >= 0 ? 1 : -1);
+    setSelectedPhotoIndex((prev) => (prev + delta + totalSelectedPhotos) % totalSelectedPhotos);
+  };
+
   useEffect(() => {
     if (!selectedProject) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setSelectedProject(null);
       } else if (e.key === 'ArrowRight') {
-        const idx = filteredProjects.findIndex((p) => p.id === selectedProject.id);
-        if (idx !== -1 && filteredProjects.length > 1) {
-          setLightboxDirection(1);
-          setSelectedProject(filteredProjects[(idx + 1) % filteredProjects.length]);
+        if (totalSelectedPhotos > 1) {
+          setPhotoDirection(1);
+          setSelectedPhotoIndex((prev) => (prev + 1) % totalSelectedPhotos);
+        } else {
+          const idx = filteredProjects.findIndex((p) => p.id === selectedProject.id);
+          if (idx !== -1 && filteredProjects.length > 1) {
+            setLightboxDirection(1);
+            setSelectedProject(filteredProjects[(idx + 1) % filteredProjects.length]);
+            setSelectedPhotoIndex(0);
+          }
         }
       } else if (e.key === 'ArrowLeft') {
-        const idx = filteredProjects.findIndex((p) => p.id === selectedProject.id);
-        if (idx !== -1 && filteredProjects.length > 1) {
-          setLightboxDirection(-1);
-          setSelectedProject(
-            filteredProjects[(idx - 1 + filteredProjects.length) % filteredProjects.length],
-          );
+        if (totalSelectedPhotos > 1) {
+          setPhotoDirection(-1);
+          setSelectedPhotoIndex((prev) => (prev - 1 + totalSelectedPhotos) % totalSelectedPhotos);
+        } else {
+          const idx = filteredProjects.findIndex((p) => p.id === selectedProject.id);
+          if (idx !== -1 && filteredProjects.length > 1) {
+            setLightboxDirection(-1);
+            setSelectedProject(
+              filteredProjects[(idx - 1 + filteredProjects.length) % filteredProjects.length],
+            );
+            setSelectedPhotoIndex(0);
+          }
         }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedProject, filteredProjects]);
+  }, [selectedProject, filteredProjects, totalSelectedPhotos]);
 
   const navigateLightbox = (direction: 'prev' | 'next') => {
     if (!selectedProject || filteredProjects.length < 2) return;
@@ -163,11 +207,15 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
         ? (idx + 1) % filteredProjects.length
         : (idx - 1 + filteredProjects.length) % filteredProjects.length;
     setSelectedProject(filteredProjects[nextIdx]);
+    setSelectedPhotoIndex(0);
+    setPhotoDirection(1);
   };
 
-  const openLightboxForProject = (project: ProjectItem) => {
+  const openLightboxForProject = (project: ProjectItem, startPhotoIdx = 0) => {
     setLightboxDirection(1);
+    setPhotoDirection(1);
     setSelectedProject(project);
+    setSelectedPhotoIndex(startPhotoIdx);
   };
 
   const selectedIndex = selectedProject
@@ -183,19 +231,21 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
     >
       {/* Centered Editorial Gallery Header */}
       <div className="mx-auto max-w-3xl px-4 text-center sm:px-8">
-        <p className="text-xs font-semibold tracking-widest text-[#A16207] dark:text-[#FACC15]">
-          {lang === 'en' ? 'GALLERY' : 'የስራዎች ጋለሪ'}
-        </p>
-        <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#141413] sm:text-5xl [text-wrap:balance] dark:text-white">
-          {lang === 'en'
-            ? 'Our Finishing Portfolio'
-            : 'የተጠናቀቁ የፊኒሺንግ ስራዎች'}
-        </h2>
-        <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-stone-700 sm:text-base dark:text-stone-300">
-          {lang === 'en'
-            ? 'Explore sculpted gypsum ceilings, porcelain ceramics, custom kitchens, and architectural finishes across Addis Ababa.'
-            : 'በአዲስ አበባ የተከናወኑ ዘመናዊ የጂፕሰም ጣሪያ፣ የሴራሚክ፣ የፈርኒቸር እና የቀለም ስራዎችን ይመልከቱ።'}
-        </p>
+        <div className="rounded-2xl border border-white/40 bg-[#FAF9F6]/34 px-5 py-5 backdrop-blur-[4px] sm:px-8 sm:py-6 dark:rounded-none dark:border-0 dark:bg-transparent dark:p-0 dark:backdrop-blur-none">
+          <p className="text-xs font-semibold tracking-widest text-[#A16207] dark:text-[#FACC15]">
+            {lang === 'en' ? 'GALLERY' : 'የስራዎች ጋለሪ'}
+          </p>
+          <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#141413] sm:text-5xl [text-wrap:balance] dark:text-white">
+            {lang === 'en'
+              ? 'Our Finishing Portfolio'
+              : 'የተጠናቀቁ የፊኒሺንግ ስራዎች'}
+          </h2>
+          <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-stone-700 sm:text-base dark:text-stone-300">
+            {lang === 'en'
+              ? 'Explore sculpted gypsum ceilings, porcelain ceramics, custom kitchens, and architectural finishes across Addis Ababa.'
+              : 'በአዲስ አበባ የተከናወኑ ዘመናዊ የጂፕሰም ጣሪያ፣ የሴራሚክ፣ የፈርኒቸር እና የቀለም ስራዎችን ይመልከቱ።'}
+          </p>
+        </div>
       </div>
 
       {/* Filter Row: horizontal swipe strip on mobile, centered wrap on desktop */}
@@ -213,10 +263,10 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
               role="tab"
               aria-selected={isActive}
               onClick={() => handleSelectFilter(filter.key)}
-              className={`min-h-[44px] rounded-full border px-4 py-2 text-xs font-medium transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer sm:min-h-[40px] sm:px-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] ${
+              className={`min-h-[44px] rounded-full border px-4 py-2 text-xs font-medium backdrop-blur-[4px] transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer sm:min-h-[40px] sm:px-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] ${
                 isActive
-                  ? 'border-[#141413] bg-[#141413] text-white shadow-sm dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
-                  : 'border-stone-900/20 bg-white/75 text-[#141413] hover:border-[#0284C7]/70 hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:border-white/20 dark:bg-white/[0.05] dark:text-stone-200 dark:hover:border-white/45 dark:hover:bg-white/10 dark:hover:text-white'
+                  ? 'border-2 border-[#141413] bg-white/55 font-semibold text-[#141413] dark:border-[#FACC15] dark:bg-[#FACC15]/20 dark:text-[#FACC15]'
+                  : 'border-stone-900/20 bg-white/34 text-[#141413] hover:border-[#0284C7]/70 hover:bg-[#E0F2FE]/55 hover:text-[#0369A1] dark:border-white/20 dark:bg-white/[0.06] dark:text-stone-200 dark:hover:border-white/45 dark:hover:bg-white/10 dark:hover:text-white'
               }`}
             >
               {lang === 'en' ? filter.labelEn : filter.labelAm}
@@ -228,7 +278,7 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
           <button
             type="button"
             onClick={() => openLightboxForProject(activeProject)}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#0284C7]/45 bg-white/80 px-4 py-2 text-xs font-semibold text-[#0369A1] transition-all duration-200 hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white whitespace-nowrap shrink-0 cursor-pointer sm:min-h-[40px] sm:px-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7] dark:border-[#38BDF8]/40 dark:bg-white/[0.06] dark:text-[#7DD3FC] dark:hover:border-[#38BDF8] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#0284C7]/50 bg-white/38 px-4 py-2 text-xs font-semibold text-[#0369A1] backdrop-blur-[4px] transition-all duration-200 hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white whitespace-nowrap shrink-0 cursor-pointer sm:min-h-[40px] sm:px-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7] dark:border-[#38BDF8]/45 dark:bg-white/[0.06] dark:text-[#7DD3FC] dark:hover:border-[#38BDF8] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
           >
             <span>{lang === 'en' ? 'View More' : 'ሁሉንም ይመልከቱ'}</span>
             <ArrowRight className="h-3.5 w-3.5" />
@@ -309,6 +359,12 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
             const enterX = maxPositiveOffset >= 2 ? 242 : maxPositiveOffset === 1 ? 168 : 95;
             const exitX = minNegativeOffset <= -2 ? -242 : minNegativeOffset === -1 ? -168 : -95;
 
+            const cardPhotos = getProjectImages(project);
+            const rawCardPhotoIdx = cardPhotoMap[project.id] ?? 0;
+            const safeCardPhotoIdx =
+              cardPhotos.length > 0 ? ((rawCardPhotoIdx % cardPhotos.length) + cardPhotos.length) % cardPhotos.length : 0;
+            const activeCardPhoto = cardPhotos[safeCardPhotoIdx] ?? project.image;
+
             return (
               <motion.article
                 key={project.id}
@@ -345,7 +401,7 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
                 }
                 onClick={() => {
                   if (isCenter) {
-                    openLightboxForProject(project);
+                    openLightboxForProject(project, safeCardPhotoIdx);
                   } else {
                     stepSlide(offset);
                   }
@@ -361,7 +417,7 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
                     if (isCenter) {
-                      openLightboxForProject(project);
+                      openLightboxForProject(project, safeCardPhotoIdx);
                     } else {
                       stepSlide(offset);
                     }
@@ -374,7 +430,7 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
                 }`}
               >
                 <ProjectImage
-                  src={project.image}
+                  src={activeCardPhoto}
                   alt={project.title}
                   title={project.title}
                   className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05]"
@@ -389,11 +445,21 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
                   }`}
                 />
 
-                {/* Top row inside every card: architectural emblem on left, area highlight on right */}
-                <div className="pointer-events-none absolute top-3.5 right-3.5 left-3.5 flex items-center justify-between">
-                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-black/55 text-[#FACC15] backdrop-blur-sm">
-                    <Layers className="h-3.5 w-3.5" />
-                  </span>
+                {/* Top row inside every card: architectural emblem + multi-photo badge on left, area highlight on right */}
+                <div className="pointer-events-none absolute top-3.5 right-3.5 left-3.5 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-black/55 text-[#FACC15] backdrop-blur-sm">
+                      <Layers className="h-3.5 w-3.5" />
+                    </span>
+                    {cardPhotos.length > 1 && (
+                      <span className="inline-flex h-7 items-center gap-1 rounded-md bg-black/60 px-2 text-[11px] font-semibold text-white tabular-nums backdrop-blur-sm">
+                        <Images className="h-3 w-3 text-[#7DD3FC]" aria-hidden="true" />
+                        <span>
+                          {safeCardPhotoIdx + 1}/{cardPhotos.length}
+                        </span>
+                      </span>
+                    )}
+                  </div>
 
                   <span
                     className={`text-base font-bold tracking-tight tabular-nums drop-shadow-sm sm:text-lg ${
@@ -404,6 +470,41 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
                   </span>
                 </div>
 
+                {/* Inline card prev/next photo arrows on center card when project has multiple pictures */}
+                {isCenter && cardPhotos.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setCardPhotoMap((prev) => ({
+                          ...prev,
+                          [project.id]:
+                            (safeCardPhotoIdx - 1 + cardPhotos.length) % cardPhotos.length,
+                        }));
+                      }}
+                      aria-label={`Previous photo of ${project.title}`}
+                      className="absolute top-1/2 left-2.5 z-10 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white opacity-90 backdrop-blur-sm transition-all hover:border-[#FACC15] hover:bg-black/85 hover:text-[#FACC15] sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setCardPhotoMap((prev) => ({
+                          ...prev,
+                          [project.id]: (safeCardPhotoIdx + 1) % cardPhotos.length,
+                        }));
+                      }}
+                      aria-label={`Next photo of ${project.title}`}
+                      className="absolute top-1/2 right-2.5 z-10 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white opacity-90 backdrop-blur-sm transition-all hover:border-[#FACC15] hover:bg-black/85 hover:text-[#FACC15] sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer"
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                  </>
+                )}
+
                 {/* Expand affordance hint on hover for center card */}
                 {isCenter && (
                   <span className="pointer-events-none absolute top-1/2 left-1/2 inline-flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-[#38BDF8]/80 bg-[#0284C7]/90 text-white opacity-0 shadow-lg backdrop-blur-md transition-all duration-200 group-hover:scale-105 group-hover:opacity-100 dark:border-[#FACC15]/60 dark:bg-black/70 dark:text-[#FACC15]">
@@ -411,8 +512,28 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
                   </span>
                 )}
 
-                {/* Bottom Title + Year · Location line */}
+                {/* Bottom Title + Year · Location + Photo dots */}
                 <div className="pointer-events-none absolute right-0 bottom-0 left-0 p-4 text-white sm:p-5">
+                  {isCenter && cardPhotos.length > 1 && (
+                    <div className="pointer-events-auto mb-2.5 flex items-center gap-1.5">
+                      {cardPhotos.map((imgUrl, dotIdx) => (
+                        <button
+                          key={`${project.id}-dot-${imgUrl}-${dotIdx}`}
+                          type="button"
+                          aria-label={`Show photo ${dotIdx + 1} of ${cardPhotos.length}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setCardPhotoMap((prev) => ({...prev, [project.id]: dotIdx}));
+                          }}
+                          className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                            dotIdx === safeCardPhotoIdx
+                              ? 'w-5 bg-[#FACC15]'
+                              : 'w-1.5 bg-white/45 hover:bg-white/80'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  )}
                   <h3 className="font-display text-lg font-semibold leading-snug tracking-tight text-white sm:text-xl [text-wrap:balance]">
                     {lang === 'en' ? project.title : project.titleAm}
                   </h3>
@@ -436,7 +557,7 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
             onClick={() => stepSlide(-1)}
             disabled={total < 2}
             aria-label="Previous project slide"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-stone-900/15 bg-white/85 text-[#141413] transition-all duration-150 hover:border-[#0284C7] hover:bg-[#E0F2FE]/80 hover:text-[#0369A1] active:scale-95 disabled:opacity-40 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15] dark:hover:bg-[#FACC15]/15 dark:hover:text-[#FACC15]"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-stone-900/20 bg-white/40 text-[#141413] backdrop-blur-[4px] transition-all duration-150 hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] active:scale-95 disabled:opacity-40 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15] dark:hover:bg-[#FACC15]/15 dark:hover:text-[#FACC15]"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
@@ -446,7 +567,7 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
             onClick={() => stepSlide(1)}
             disabled={total < 2}
             aria-label="Next project slide"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-stone-900/15 bg-white/85 text-[#141413] transition-all duration-150 hover:border-[#0284C7] hover:bg-[#E0F2FE]/80 hover:text-[#0369A1] active:scale-95 disabled:opacity-40 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15] dark:hover:bg-[#FACC15]/15 dark:hover:text-[#FACC15]"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-stone-900/20 bg-white/40 text-[#141413] backdrop-blur-[4px] transition-all duration-150 hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] active:scale-95 disabled:opacity-40 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15] dark:hover:bg-[#FACC15]/15 dark:hover:text-[#FACC15]"
           >
             <ArrowRight className="h-4 w-4" />
           </button>
@@ -462,7 +583,7 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
               <button
                 type="button"
                 onClick={() => openLightboxForProject(activeProject)}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#0284C7]/45 bg-white/80 px-4 py-2 text-xs font-semibold text-[#0369A1] transition-all duration-150 hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7] dark:border-[#38BDF8]/40 dark:bg-white/[0.06] dark:text-[#7DD3FC] dark:hover:border-[#38BDF8] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#0284C7]/50 bg-white/40 px-4 py-2 text-xs font-semibold text-[#0369A1] backdrop-blur-[4px] transition-all duration-150 hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7] dark:border-[#38BDF8]/45 dark:bg-white/[0.06] dark:text-[#7DD3FC] dark:hover:border-[#38BDF8] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
               >
                 <span>{lang === 'en' ? 'Inspect full details' : 'ዝርዝሩን ይመልከቱ'}</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
@@ -508,171 +629,249 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
                   </button>
 
                   <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-12">
-                    <div className="relative flex min-h-[220px] items-center justify-center overflow-hidden bg-black lg:col-span-7 lg:min-h-[440px]">
-                      <AnimatePresence mode="wait" custom={lightboxDirection}>
+                    <div className="flex flex-col bg-black lg:col-span-7">
+                      <div className="relative flex min-h-[240px] flex-1 items-center justify-center overflow-hidden bg-black lg:min-h-[420px]">
+                        <AnimatePresence mode="wait" custom={photoDirection}>
+                          <motion.div
+                            key={`${selectedProject.id}-${activeLightboxPhoto}`}
+                            custom={photoDirection}
+                            initial={{
+                              opacity: 0,
+                              x: photoDirection * 24,
+                            }}
+                            animate={{opacity: 1, x: 0}}
+                            exit={{
+                              opacity: 0,
+                              x: photoDirection * -24,
+                            }}
+                            transition={{duration: 0.25, ease: EASE_SMOOTH}}
+                            className="h-full w-full"
+                          >
+                            <ProjectImage
+                              src={activeLightboxPhoto}
+                              alt={`${selectedProject.title} (${safePhotoIndex + 1})`}
+                              title={selectedProject.title}
+                              className="h-full max-h-[40dvh] w-full object-cover sm:max-h-[48dvh] lg:max-h-[62dvh]"
+                            />
+                          </motion.div>
+                        </AnimatePresence>
+
+                        {totalSelectedPhotos > 1 && (
+                          <div className="absolute right-3 bottom-3 z-10 flex items-center gap-2 sm:right-4 sm:bottom-4">
+                            <span className="inline-flex items-center gap-1.5 rounded-lg bg-black/75 px-3 py-2 text-xs font-medium text-stone-200 tabular-nums backdrop-blur-sm">
+                              <Images className="h-3.5 w-3.5 text-[#FACC15]" aria-hidden="true" />
+                              <span>
+                                {safePhotoIndex + 1} / {totalSelectedPhotos}
+                              </span>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => stepLightboxPhoto(-1)}
+                              aria-label="Previous photo"
+                              className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-black/75 text-white backdrop-blur-sm transition-colors hover:bg-black hover:text-[#FACC15] cursor-pointer sm:h-10 sm:w-10"
+                            >
+                              <ChevronLeft className="h-5 w-5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => stepLightboxPhoto(1)}
+                              aria-label="Next photo"
+                              className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-black/75 text-white backdrop-blur-sm transition-colors hover:bg-black hover:text-[#FACC15] cursor-pointer sm:h-10 sm:w-10"
+                            >
+                              <ChevronRight className="h-5 w-5" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Multi-photo strip for ALL images belonging to this project */}
+                      {totalSelectedPhotos > 1 && (
+                        <div className="flex items-center gap-2 overflow-x-auto border-t border-white/10 bg-[#0B0B0A] px-3 py-2.5 sm:px-4">
+                          {selectedPhotos.map((imgUrl, photoIdx) => {
+                            const isCurrentPhoto = photoIdx === safePhotoIndex;
+                            return (
+                              <button
+                                key={`${selectedProject.id}-photo-${photoIdx}`}
+                                type="button"
+                                onClick={() => {
+                                  setPhotoDirection(photoIdx >= safePhotoIndex ? 1 : -1);
+                                  setSelectedPhotoIndex(photoIdx);
+                                }}
+                                aria-label={`View photo ${photoIdx + 1} of ${selectedProject.title}`}
+                                className={`relative h-14 w-20 shrink-0 overflow-hidden rounded-lg border-2 transition-all cursor-pointer ${
+                                  isCurrentPhoto
+                                    ? 'border-[#FACC15] opacity-100'
+                                    : 'border-transparent opacity-55 hover:opacity-95'
+                                }`}
+                              >
+                                <img
+                                  src={imgUrl}
+                                  alt={`${selectedProject.title} — ${photoIdx + 1}`}
+                                  referrerPolicy="no-referrer"
+                                  className="h-full w-full object-cover"
+                                />
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex flex-col justify-between p-5 sm:p-8 lg:col-span-5">
+                      <AnimatePresence mode="wait">
                         <motion.div
                           key={selectedProject.id}
-                          custom={lightboxDirection}
-                          initial={{
-                            opacity: 0,
-                            x: lightboxDirection * 24,
-                          }}
-                          animate={{opacity: 1, x: 0}}
-                          exit={{
-                            opacity: 0,
-                            x: lightboxDirection * -24,
-                          }}
-                          transition={{duration: 0.28, ease: EASE_SMOOTH}}
-                          className="h-full w-full"
+                          initial={{opacity: 0, y: 8}}
+                          animate={{opacity: 1, y: 0}}
+                          exit={{opacity: 0, y: -6}}
+                          transition={{duration: 0.22, ease: EASE_SMOOTH}}
                         >
-                          <ProjectImage
-                            src={selectedProject.image}
-                            alt={selectedProject.title}
-                            title={selectedProject.title}
-                            className="h-full max-h-[40dvh] w-full object-cover sm:max-h-[46dvh] lg:max-h-[68dvh]"
-                          />
+                          <div className="flex flex-wrap items-center gap-2 text-xs text-stone-400 tabular-nums">
+                            <span className="font-medium text-[#FACC15]">
+                              {lang === 'en'
+                                ? selectedProject.categoryLabel
+                                : selectedProject.categoryLabelAm}
+                            </span>
+                            {selectedProject.location && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span>{selectedProject.location}</span>
+                              </>
+                            )}
+                            {selectedProject.area && selectedProject.area !== '—' && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span>{selectedProject.area}</span>
+                              </>
+                            )}
+                            {selectedProject.year && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span>{selectedProject.year}</span>
+                              </>
+                            )}
+                            {totalSelectedPhotos > 1 && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="text-[#7DD3FC]">
+                                  {totalSelectedPhotos} {lang === 'en' ? 'photos' : 'ፎቶዎች'}
+                                </span>
+                              </>
+                            )}
+                          </div>
+
+                          <h3 className="mt-3 font-display text-2xl font-semibold tracking-tight text-white">
+                            {lang === 'en' ? selectedProject.title : selectedProject.titleAm}
+                          </h3>
+
+                          <p className="mt-4 text-sm leading-relaxed text-stone-300">
+                            {lang === 'en' ? selectedProject.summary : selectedProject.summaryAm}
+                          </p>
+
+                          <div className="mt-6 border-t border-white/10 pt-5">
+                            <p className="text-xs font-medium text-stone-400">
+                              {lang === 'en' ? 'Trades Executed' : 'የተከናወኑ ስራዎች'}
+                            </p>
+                            <p className="mt-2 text-sm text-stone-200">
+                              {(lang === 'am' && selectedProject.tradesAm?.length
+                                ? selectedProject.tradesAm
+                                : selectedProject.trades
+                              ).join(' · ')}
+                            </p>
+                          </div>
                         </motion.div>
                       </AnimatePresence>
 
+                      <div className="mt-6 flex flex-col gap-3 border-t border-white/10 pt-5 sm:mt-8 sm:pt-6">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const label =
+                              selectedProject.trades.length > 1 && selectedProject.trades.length < 6
+                                ? selectedProject.trades.join(', ')
+                                : selectedProject.categoryLabel;
+                            setSelectedProject(null);
+                            onInquireProject(label);
+                          }}
+                          className="min-h-[48px] w-full rounded-xl bg-[#EAB308] px-5 py-3 text-sm font-semibold text-[#141413] transition-colors hover:bg-[#FACC15] cursor-pointer sm:rounded-lg"
+                        >
+                          {lang === 'en'
+                            ? 'Request Similar Project Quote'
+                            : 'ተመሳሳይ ስራ ለማሰራት ይጠይቁ'}
+                        </button>
+
+                        {filteredProjects.length > 1 && (
+                          <div className="flex items-center justify-between gap-2 pt-1 text-xs text-stone-400">
+                            <button
+                              type="button"
+                              onClick={() => navigateLightbox('prev')}
+                              className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 font-medium text-stone-200 transition hover:border-[#FACC15] hover:text-white cursor-pointer"
+                            >
+                              <ChevronLeft className="h-3.5 w-3.5" />
+                              <span>{lang === 'en' ? 'Prev project' : 'ቀዳሚ ስራ'}</span>
+                            </button>
+                            <span className="tabular-nums">
+                              {selectedIndex + 1} / {filteredProjects.length}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => navigateLightbox('next')}
+                              className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 font-medium text-stone-200 transition hover:border-[#FACC15] hover:text-white cursor-pointer"
+                            >
+                              <span>{lang === 'en' ? 'Next project' : 'ቀጣይ ስራ'}</span>
+                              <ChevronRight className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Quick-switch gallery thumbnail strip across projects */}
                   {filteredProjects.length > 1 && (
-                    <div className="absolute right-3 bottom-3 z-10 flex items-center gap-2 sm:right-4 sm:bottom-4">
-                      <span className="rounded-lg bg-black/75 px-3 py-2 text-xs font-medium text-stone-200 tabular-nums backdrop-blur-sm">
-                        {selectedIndex + 1} / {filteredProjects.length}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => navigateLightbox('prev')}
-                        aria-label="Previous project"
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-black/75 text-white backdrop-blur-sm transition-colors hover:bg-black cursor-pointer sm:h-10 sm:w-10"
-                      >
-                        <ChevronLeft className="h-5 w-5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => navigateLightbox('next')}
-                        aria-label="Next project"
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-black/75 text-white backdrop-blur-sm transition-colors hover:bg-black cursor-pointer sm:h-10 sm:w-10"
-                      >
-                        <ChevronRight className="h-5 w-5" />
-                      </button>
+                    <div className="flex items-center gap-2.5 overflow-x-auto border-t border-white/10 bg-black/60 px-4 py-3">
+                      {filteredProjects.map((item, idx) => {
+                        const active = item.id === selectedProject.id;
+                        const itemThumb = getProjectImages(item)[0] ?? item.image;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                              setLightboxDirection(idx >= selectedIndex ? 1 : -1);
+                              setSelectedProject(item);
+                              setSelectedPhotoIndex(0);
+                              setPhotoDirection(1);
+                            }}
+                            aria-label={`View ${item.title}`}
+                            className={`relative h-14 w-20 shrink-0 overflow-hidden rounded-lg transition-opacity cursor-pointer ${
+                              active ? 'opacity-100' : 'opacity-50 hover:opacity-90'
+                            }`}
+                          >
+                            {itemThumb ? (
+                              <img
+                                src={itemThumb}
+                                alt={item.title}
+                                referrerPolicy="no-referrer"
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <span className="flex h-full w-full items-center justify-center bg-stone-900 text-stone-400">
+                                <Layers className="h-4 w-4" />
+                              </span>
+                            )}
+                            {active && (
+                              <motion.span
+                                layoutId="lightboxThumbFrame"
+                                transition={{type: 'spring', stiffness: 420, damping: 32}}
+                                className="pointer-events-none absolute inset-0 rounded-lg border-2 border-[#FACC15]"
+                              />
+                            )}
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
-                </div>
-
-                <div className="flex flex-col justify-between p-5 sm:p-8 lg:col-span-5">
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={selectedProject.id}
-                      initial={{opacity: 0, y: 8}}
-                      animate={{opacity: 1, y: 0}}
-                      exit={{opacity: 0, y: -6}}
-                      transition={{duration: 0.22, ease: EASE_SMOOTH}}
-                    >
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-stone-400 tabular-nums">
-                        <span className="font-medium text-[#FACC15]">
-                          {lang === 'en'
-                            ? selectedProject.categoryLabel
-                            : selectedProject.categoryLabelAm}
-                        </span>
-                        {selectedProject.location && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span>{selectedProject.location}</span>
-                          </>
-                        )}
-                        {selectedProject.area && selectedProject.area !== '—' && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span>{selectedProject.area}</span>
-                          </>
-                        )}
-                        {selectedProject.year && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span>{selectedProject.year}</span>
-                          </>
-                        )}
-                      </div>
-
-                      <h3 className="mt-3 font-display text-2xl font-semibold tracking-tight text-white">
-                        {lang === 'en' ? selectedProject.title : selectedProject.titleAm}
-                      </h3>
-
-                      <p className="mt-4 text-sm leading-relaxed text-stone-300">
-                        {lang === 'en' ? selectedProject.summary : selectedProject.summaryAm}
-                      </p>
-
-                      <div className="mt-6 border-t border-white/10 pt-5">
-                        <p className="text-xs font-medium text-stone-400">
-                          {lang === 'en' ? 'Trades Executed' : 'የተከናወኑ ስራዎች'}
-                        </p>
-                        <p className="mt-2 text-sm text-stone-200">
-                          {selectedProject.trades.join(' · ')}
-                        </p>
-                      </div>
-                    </motion.div>
-                  </AnimatePresence>
-
-                  <div className="mt-6 flex flex-col gap-3 border-t border-white/10 pt-5 sm:mt-8 sm:pt-6">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const label = selectedProject.categoryLabel;
-                        setSelectedProject(null);
-                        onInquireProject(label);
-                      }}
-                      className="min-h-[48px] w-full rounded-xl bg-[#EAB308] px-5 py-3 text-sm font-semibold text-[#141413] transition-colors hover:bg-[#FACC15] cursor-pointer sm:rounded-lg"
-                    >
-                      {lang === 'en'
-                        ? 'Request Similar Project Quote'
-                        : 'ተመሳሳይ ስራ ለማሰራት ይጠይቁ'}
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Quick-switch gallery thumbnail strip */}
-              {filteredProjects.length > 1 && (
-                <div className="flex items-center gap-2.5 overflow-x-auto border-t border-white/10 bg-black/60 px-4 py-3">
-                  {filteredProjects.map((item, idx) => {
-                    const active = item.id === selectedProject.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => {
-                          setLightboxDirection(idx >= selectedIndex ? 1 : -1);
-                          setSelectedProject(item);
-                        }}
-                        aria-label={`View ${item.title}`}
-                        className={`relative h-14 w-20 shrink-0 overflow-hidden rounded-lg transition-opacity cursor-pointer ${
-                          active ? 'opacity-100' : 'opacity-50 hover:opacity-90'
-                        }`}
-                      >
-                        {item.image ? (
-                          <img
-                            src={item.image}
-                            alt={item.title}
-                            referrerPolicy="no-referrer"
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <span className="flex h-full w-full items-center justify-center bg-stone-900 text-stone-400">
-                            <Layers className="h-4 w-4" />
-                          </span>
-                        )}
-                        {active && (
-                          <motion.span
-                            layoutId="lightboxThumbFrame"
-                            transition={{type: 'spring', stiffness: 420, damping: 32}}
-                            className="pointer-events-none absolute inset-0 rounded-lg border-2 border-[#FACC15]"
-                          />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
             </motion.div>
           </motion.div>
         )}

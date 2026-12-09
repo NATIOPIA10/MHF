@@ -5,26 +5,192 @@ export type ServiceCategory =
   | 'furniture'
   | 'paint-electrical';
 
+export type ProjectSingleTrade =
+  | 'gypsum'
+  | 'ceramic'
+  | 'furniture'
+  | 'paint-electrical'
+  | 'plumbing'
+  | 'aluminum';
+
+export interface ProjectTradeOption {
+  slug: ProjectSingleTrade;
+  labelEn: string;
+  labelAm: string;
+  galleryCategory: Exclude<ServiceCategory, 'all'>;
+}
+
+export const PROJECT_TRADE_OPTIONS: readonly ProjectTradeOption[] = [
+  {
+    slug: 'gypsum',
+    labelEn: 'Gypsum & Ceilings',
+    labelAm: 'የጂፕሰም ቦርድ እና ጣሪያ',
+    galleryCategory: 'gypsum',
+  },
+  {
+    slug: 'ceramic',
+    labelEn: 'Ceramic & Stone',
+    labelAm: 'ሴራሚክ እና የድንጋይ ንጣፍ',
+    galleryCategory: 'ceramic',
+  },
+  {
+    slug: 'furniture',
+    labelEn: 'Custom Furniture',
+    labelAm: 'ፈርኒቸር እና ካቢኔት',
+    galleryCategory: 'furniture',
+  },
+  {
+    slug: 'paint-electrical',
+    labelEn: 'Paint & Electrical',
+    labelAm: 'ቀለም እና ኤሌክትሪክ',
+    galleryCategory: 'paint-electrical',
+  },
+  {
+    slug: 'plumbing',
+    labelEn: 'Plumbing & Water Lines',
+    labelAm: 'ቧንቧ እና የውሃ መስመር',
+    galleryCategory: 'ceramic',
+  },
+  {
+    slug: 'aluminum',
+    labelEn: 'Aluminum & Metal Works',
+    labelAm: 'አልሙኒየም እና ብረታ ብረት',
+    galleryCategory: 'furniture',
+  },
+];
+
+const PROJECT_TRADE_MAP = new Map<ProjectSingleTrade, ProjectTradeOption>(
+  PROJECT_TRADE_OPTIONS.map((opt) => [opt.slug, opt]),
+);
+
+export function serializeProjectTrades(
+  slugs: readonly ProjectSingleTrade[],
+  forceAll = false,
+): string {
+  const unique: ProjectSingleTrade[] = [];
+  for (const slug of slugs) {
+    if (PROJECT_TRADE_MAP.has(slug) && !unique.includes(slug)) {
+      unique.push(slug);
+    }
+  }
+  if (forceAll || unique.length >= PROJECT_TRADE_OPTIONS.length) {
+    return 'all';
+  }
+  if (unique.length === 0) {
+    return 'gypsum';
+  }
+  return unique.join(',');
+}
+
+export function parseProjectTrades(rawTrade: string | undefined | null): {
+  isAll: boolean;
+  slugs: ProjectSingleTrade[];
+  category: ServiceCategory;
+  filterCategories: Exclude<ServiceCategory, 'all'>[];
+  labelEn: string;
+  labelAm: string;
+  tradesEn: string[];
+  tradesAm: string[];
+} {
+  const cleaned = (rawTrade ?? '').trim().toLowerCase();
+  const tokens = cleaned
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean);
+
+  if (cleaned === 'all' || tokens.includes('all')) {
+    return {
+      isAll: true,
+      slugs: PROJECT_TRADE_OPTIONS.map((o) => o.slug),
+      category: 'all',
+      filterCategories: ['gypsum', 'ceramic', 'furniture', 'paint-electrical'],
+      labelEn: 'All Services (Full Finishing)',
+      labelAm: 'ሁሉም አገልግሎቶች (ሙሉ ፊኒሺንግ)',
+      tradesEn: PROJECT_TRADE_OPTIONS.map((o) => o.labelEn),
+      tradesAm: PROJECT_TRADE_OPTIONS.map((o) => o.labelAm),
+    };
+  }
+
+  const validSlugs: ProjectSingleTrade[] = [];
+  for (const token of tokens) {
+    if (PROJECT_TRADE_MAP.has(token as ProjectSingleTrade)) {
+      const slug = token as ProjectSingleTrade;
+      if (!validSlugs.includes(slug)) {
+        validSlugs.push(slug);
+      }
+    }
+  }
+
+  if (validSlugs.length >= PROJECT_TRADE_OPTIONS.length) {
+    return {
+      isAll: true,
+      slugs: PROJECT_TRADE_OPTIONS.map((o) => o.slug),
+      category: 'all',
+      filterCategories: ['gypsum', 'ceramic', 'furniture', 'paint-electrical'],
+      labelEn: 'All Services (Full Finishing)',
+      labelAm: 'ሁሉም አገልግሎቶች (ሙሉ ፊኒሺንግ)',
+      tradesEn: PROJECT_TRADE_OPTIONS.map((o) => o.labelEn),
+      tradesAm: PROJECT_TRADE_OPTIONS.map((o) => o.labelAm),
+    };
+  }
+
+  if (validSlugs.length === 0) {
+    validSlugs.push('gypsum');
+  }
+
+  const options = validSlugs.map((s) => PROJECT_TRADE_MAP.get(s)!);
+  const filterCategories = Array.from(new Set(options.map((o) => o.galleryCategory)));
+
+  if (options.length === 1) {
+    const single = options[0];
+    return {
+      isAll: false,
+      slugs: validSlugs,
+      category: single.galleryCategory,
+      filterCategories,
+      labelEn: single.labelEn,
+      labelAm: single.labelAm,
+      tradesEn: [single.labelEn],
+      tradesAm: [single.labelAm],
+    };
+  }
+
+  return {
+    isAll: false,
+    slugs: validSlugs,
+    category: 'all',
+    filterCategories,
+    labelEn: `${options.length} Finishing Services`,
+    labelAm: `${options.length} የፊኒሺንግ ስራዎች`,
+    tradesEn: options.map((o) => o.labelEn),
+    tradesAm: options.map((o) => o.labelAm),
+  };
+}
+
 export interface ProjectItem {
   id: string;
   title: string;
   titleAm: string;
-  category: Exclude<ServiceCategory, 'all'>;
+  category: ServiceCategory;
+  filterCategories?: Exclude<ServiceCategory, 'all'>[];
   categoryLabel: string;
   categoryLabelAm: string;
   location: string;
   year: string;
   area: string;
   image: string;
+  images?: string[];
   featured?: boolean;
   summary: string;
   summaryAm: string;
   trades: string[];
+  tradesAm?: string[];
 }
 
 export interface TikTokReel {
   id: string;
   index: string;
+  platform?: 'tiktok' | 'youtube' | 'facebook' | 'direct';
   title: string;
   titleAm: string;
   category: string;

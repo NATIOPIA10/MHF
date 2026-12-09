@@ -507,6 +507,107 @@ function storeBase64ImageUpload(string $dataUri): array
     ];
 }
 
+function storeUploadedVideoFile(array $fileInfo): array
+{
+    $errCode = (int) ($fileInfo['error'] ?? UPLOAD_ERR_NO_FILE);
+    if ($errCode !== UPLOAD_ERR_OK) {
+        $msg = match ($errCode) {
+            UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'Uploaded video exceeds the server maximum upload size limit.',
+            UPLOAD_ERR_PARTIAL => 'Video upload was interrupted. Please try again.',
+            UPLOAD_ERR_NO_FILE => 'No video file was received.',
+            default => 'Server could not process the uploaded video.',
+        };
+        throw new RuntimeException($msg);
+    }
+
+    $tmpPath = (string) ($fileInfo['tmp_name'] ?? '');
+    if ($tmpPath === '' || !is_uploaded_file($tmpPath)) {
+        throw new RuntimeException('Invalid uploaded video file.');
+    }
+
+    $size = (int) ($fileInfo['size'] ?? 0);
+    $maxBytes = 300 * 1024 * 1024; // 300 MB
+    if ($size <= 0 || $size > $maxBytes) {
+        throw new RuntimeException('Video file must be larger than 0 bytes and at most 300 MB.');
+    }
+
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $detectedMime = strtolower((string) $finfo->file($tmpPath));
+
+    // Read header bytes for strict container signature check (MP4/MOV/M4V ftyp or WebM EBML)
+    $fh = @fopen($tmpPath, 'rb');
+    if ($fh === false) {
+        throw new RuntimeException('Unable to inspect uploaded video file.');
+    }
+    $head = (string) @fread($fh, 16);
+    @fclose($fh);
+
+    if (strlen($head) < 12) {
+        throw new RuntimeException('Uploaded video file is too small or corrupted.');
+    }
+
+    $isWebm = substr($head, 0, 4) === "\x1A\x45\xDF\xA3";
+    $isIsoBmff = substr($head, 4, 4) === 'ftyp';
+
+    if ($isWebm && in_array($detectedMime, ['video/webm', 'application/octet-stream'], true)) {
+        $ext = 'webm';
+        $mimeType = 'video/webm';
+    } elseif ($isIsoBmff && in_array($detectedMime, ['video/mp4', 'video/quicktime', 'video/x-m4v', 'application/mp4'], true)) {
+        $ext = $detectedMime === 'video/quicktime' ? 'mov' : 'mp4';
+        $mimeType = $detectedMime === 'video/quicktime' ? 'video/quicktime' : 'video/mp4';
+    } else {
+        throw new RuntimeException('Unsupported video format. Upload a valid MP4, WebM, or MOV video file.');
+    }
+
+    $uploadDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'uploads';
+    if (!is_dir($uploadDir) && !@mkdir($uploadDir, 0755, true) && !is_dir($uploadDir)) {
+        throw new RuntimeException('Unable to create server uploads directory.');
+    }
+
+    $indexFile = $uploadDir . DIRECTORY_SEPARATOR . 'index.html';
+    if (!is_file($indexFile)) {
+        @file_put_contents($indexFile, '');
+    }
+
+    $safeHtaccess = "<FilesMatch \"\\.(php|phtml|php\\d|phar|cgi|pl|py|sh)$\">\n"
+        . "  <IfModule mod_authz_core.c>\n"
+        . "    Require all denied\n"
+        . "  </IfModule>\n"
+        . "  <IfModule !mod_authz_core.c>\n"
+        . "    Order allow,deny\n"
+        . "    Deny from all\n"
+        . "  </IfModule>\n"
+        . "</FilesMatch>\n";
+    $htaccessPath = $uploadDir . DIRECTORY_SEPARATOR . '.htaccess';
+    $existingHtaccess = is_file($htaccessPath) ? (string) @file_get_contents($htaccessPath) : '';
+    if (!is_file($htaccessPath) || str_contains($existingHtaccess, 'Options -Indexes')) {
+        @file_put_contents($htaccessPath, $safeHtaccess);
+    }
+
+    $hash = hash_file('sha256', $tmpPath);
+    if ($hash === false) {
+        throw new RuntimeException('Unable to hash uploaded video file.');
+    }
+
+    $filename = 'mhf_vid_' . substr($hash, 0, 32) . '.' . $ext;
+    $destPath = $uploadDir . DIRECTORY_SEPARATOR . $filename;
+    if (!is_file($destPath)) {
+        if (!@move_uploaded_file($tmpPath, $destPath)) {
+            throw new RuntimeException('Unable to save uploaded video file to server storage.');
+        }
+    }
+
+    $rawOrig = basename((string) ($fileInfo['name'] ?? $filename));
+    $safeOrig = preg_replace('/[^a-zA-Z0-9._-]/', '_', $rawOrig) ?: $filename;
+
+    return [
+        'stored' => '/uploads/' . $filename,
+        'orig'   => mhfTruncate($safeOrig, 255),
+        'mime'   => $mimeType,
+        'size'   => $size,
+    ];
+}
+
 function logActivity(
     PDO $pdo,
     ?int $userId,

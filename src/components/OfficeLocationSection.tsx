@@ -135,19 +135,21 @@ function OfficeLocationLayout({
       {/* Left: Main Office Location Info Card */}
       <div className="flex flex-col justify-between gap-6 lg:col-span-5">
         <div>
-          <p className="text-xs font-semibold tracking-wide text-[#A16207] dark:text-[#FACC15]">
-            {lang === 'en' ? 'Main Office Location' : 'ዋና የቢሮ መገኛ'}
-          </p>
-          <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#141413] sm:text-4xl [text-wrap:balance] dark:text-white">
-            {lang === 'en'
-              ? `Visit our main office in ${addressDisplay}.`
-              : `${addressDisplay} የሚገኘውን ዋና ቢሯችንን ይጎብኙ።`}
-          </h2>
-          <p className="mt-3 text-sm leading-relaxed text-stone-600 sm:text-base dark:text-stone-300">
-            {lang === 'en'
-              ? `Meet ${gmDisplay ? `${gmDisplay} and our finishing team` : 'our finishing team'} to review decorative paints, gypsum ceilings, lighting, plumbing, and tiling options in person.`
-              : `${gmDisplay ? `ከ${gmDisplay} እና ከቡድናችን ጋር` : 'ከቡድናችን ጋር'} በአካል በመገናኘት ስለ ፊኒሺንግ ስራዎ ይመካከሩ።`}
-          </p>
+          <div className="rounded-2xl border border-white/60 bg-[#FAF9F6]/72 p-5 shadow-sm backdrop-blur-md sm:p-6 dark:rounded-none dark:border-0 dark:bg-transparent dark:p-0 dark:shadow-none dark:backdrop-blur-none">
+            <p className="text-xs font-semibold tracking-wide text-[#A16207] dark:text-[#FACC15]">
+              {lang === 'en' ? 'Main Office Location' : 'ዋና የቢሮ መገኛ'}
+            </p>
+            <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#141413] sm:text-4xl [text-wrap:balance] dark:text-white">
+              {lang === 'en'
+                ? `Visit our main office in ${addressDisplay}.`
+                : `${addressDisplay} የሚገኘውን ዋና ቢሯችንን ይጎብኙ።`}
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-stone-600 sm:text-base dark:text-stone-300">
+              {lang === 'en'
+                ? `Meet ${gmDisplay ? `${gmDisplay} and our finishing team` : 'our finishing team'} to review decorative paints, gypsum ceilings, lighting, plumbing, and tiling options in person.`
+                : `${gmDisplay ? `ከ${gmDisplay} እና ከቡድናችን ጋር` : 'ከቡድናችን ጋር'} በአካል በመገናኘት ስለ ፊኒሺንግ ስራዎ ይመካከሩ።`}
+            </p>
+          </div>
 
           <div className="mt-6 divide-y divide-stone-900/10 rounded-2xl border border-stone-900/10 bg-white/80 p-5 shadow-sm backdrop-blur-md sm:p-6 dark:divide-white/10 dark:border-white/15 dark:bg-white/[0.04]">
             <div className="flex items-start gap-3.5 pb-4">

@@ -7,6 +7,7 @@ import type {
   SystemRestoreSummary,
 } from '../types';
 import type {AdminApi} from './AdminApi';
+import {saveLocalVideoBlob, validateVideoFileSignature} from './localVideoStore';
 import {
   cloneResult,
   loadDb,
@@ -570,6 +571,16 @@ export function createMockAdminOpsApi(): Omit<
         pushActivity(db, actor, 'restore', 'social', id, `Restored social post "${item.caption.en}"`);
         persistDb(db);
         return cloneResult(item);
+      },
+      async uploadVideo(actor, file) {
+        assertPermission(actor, 'social:write');
+        const sig = await validateVideoFileSignature(file);
+        const url = await saveLocalVideoBlob(file);
+        return {
+          url,
+          mimeType: sig.mimeType,
+          sizeBytes: file.size,
+        };
       },
     },
 

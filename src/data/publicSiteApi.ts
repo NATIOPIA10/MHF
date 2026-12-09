@@ -266,11 +266,12 @@ interface RawCompanyProfilePayload {
   regionalCities?: string[];
 }
 
-interface RawSocialPost {
+export interface RawSocialPost {
   id: string;
   platform: string;
   url: string;
   videoId?: string | null;
+  thumbnailUrl?: string | null;
   caption?: {en?: string; am?: string};
   featured?: boolean;
   sortOrder?: number;
@@ -436,12 +437,14 @@ function normalizeSupplierCategory(raw: string | undefined): SupplierCategory {
     : 'cement';
 }
 
-function normalizeProjectCategory(raw: string | undefined): Exclude<ServiceCategory, 'all'> {
+function normalizeProjectCategory(raw: string | undefined): ServiceCategory {
   const clean = (raw ?? '').trim().toLowerCase();
+  if (clean === 'all') return 'all';
   if ((VALID_PROJECT_CATEGORIES as readonly string[]).includes(clean)) {
     return clean as Exclude<ServiceCategory, 'all'>;
   }
   if (clean === 'plumbing') return 'ceramic';
+  if (clean === 'aluminum') return 'furniture';
   return 'gypsum';
 }
 
@@ -656,7 +659,38 @@ function extractTikTokVideoId(post: RawSocialPost): string | null {
   return match?.[1] ?? null;
 }
 
-function normalizeTikTokReels(
+function isSafeDirectOrLocalVideoUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (/^local-video:\/\/[a-zA-Z0-9_-]{4,80}$/.test(trimmed)) {
+    return true;
+  }
+  return isSafePublicUrl(trimmed, false);
+}
+
+function extractYouTubeIdFromUrl(post: RawSocialPost): string | null {
+  if (post.videoId && /^[a-zA-Z0-9_-]{6,16}$/.test(post.videoId.trim())) {
+    return post.videoId.trim();
+  }
+  try {
+    const parsed = new URL(post.url);
+    const host = parsed.hostname.toLowerCase();
+    if (host === 'youtu.be') {
+      const seg = parsed.pathname.split('/').filter(Boolean)[0];
+      return seg && /^[a-zA-Z0-9_-]{6,16}$/.test(seg) ? seg : null;
+    }
+    const vParam = parsed.searchParams.get('v');
+    if (vParam && /^[a-zA-Z0-9_-]{6,16}$/.test(vParam)) return vParam;
+    const parts = parsed.pathname.split('/').filter(Boolean);
+    if ((parts[0] === 'shorts' || parts[0] === 'embed') && parts[1]) {
+      return /^[a-zA-Z0-9_-]{6,16}$/.test(parts[1]) ? parts[1] : null;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+export function normalizeSocialPostsToReels(
   socialPosts: RawSocialPost[] | undefined,
   brand: PublicBrandInfo,
   strictLive = false,
@@ -665,23 +699,101 @@ function normalizeTikTokReels(
     return strictLive ? [] : TIKTOK_REELS;
   }
 
-  const tiktokPosts = socialPosts.filter(
-    (p) => p.platform === 'tiktok' && isSafePublicUrl(p.url ?? '', true),
-  );
+  const validPosts = socialPosts.filter((p) => {
+    const url = (p.url ?? '').trim();
+    if (!url) return false;
+    if (p.platform === 'direct') return isSafeDirectOrLocalVideoUrl(url);
+    if (p.platform === 'tiktok' || p.platform === 'youtube' || p.platform === 'facebook') {
+      return isSafePublicUrl(url, true);
+    }
+    return false;
+  });
 
-  if (tiktokPosts.length === 0) {
+  if (validPosts.length === 0) {
     return strictLive ? [] : TIKTOK_REELS;
   }
 
-  return tiktokPosts.map((post, idx) => {
-    const vid = extractTikTokVideoId(post);
+  return validPosts.map((post, idx) => {
     const captionEn =
       post.caption?.en?.trim() ||
       (brand.handle ? `${brand.handle} Walkthrough` : brand.name);
     const captionAm = post.caption?.am?.trim() || captionEn;
+    const customPoster =
+      post.thumbnailUrl && isSafePublicImageSrc(post.thumbnailUrl) ? post.thumbnailUrl : '';
+
+    if (post.platform === 'direct') {
+      return {
+        id: `direct-${post.id}`,
+        index: String(idx + 1).padStart(2, '0'),
+        platform: 'direct',
+        title: captionEn,
+        titleAm: captionAm,
+        category: 'Site Walkthrough Video',
+        categoryAm: 'የስራ ቦታ ቪዲዮ',
+        location: brand.officeAddressEn,
+        description: captionEn,
+        descriptionAm: captionAm,
+        url: post.url,
+        embedUrl: '',
+        posterImage:
+          customPoster || (strictLive ? '' : REEL_POSTER_FALLBACKS[idx % REEL_POSTER_FALLBACKS.length]),
+        isChannelCard: false,
+      };
+    }
+
+    if (post.platform === 'youtube') {
+      const ytId = extractYouTubeIdFromUrl(post);
+      return {
+        id: ytId ? `yt-${ytId}` : `yt-${post.id}`,
+        index: String(idx + 1).padStart(2, '0'),
+        platform: 'youtube',
+        title: captionEn,
+        titleAm: captionAm,
+        category: 'YouTube Video',
+        categoryAm: 'የዩቲዩብ ቪዲዮ',
+        location: brand.officeAddressEn,
+        description: captionEn,
+        descriptionAm: captionAm,
+        url: post.url,
+        embedUrl: ytId
+          ? `https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0`
+          : '',
+        posterImage:
+          customPoster ||
+          (ytId
+            ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`
+            : strictLive
+              ? ''
+              : REEL_POSTER_FALLBACKS[idx % REEL_POSTER_FALLBACKS.length]),
+        isChannelCard: !ytId,
+      };
+    }
+
+    if (post.platform === 'facebook') {
+      return {
+        id: `fb-${post.id}`,
+        index: String(idx + 1).padStart(2, '0'),
+        platform: 'facebook',
+        title: captionEn,
+        titleAm: captionAm,
+        category: 'Facebook Reel',
+        categoryAm: 'የፌስቡክ ቪዲዮ',
+        location: brand.officeAddressEn,
+        description: captionEn,
+        descriptionAm: captionAm,
+        url: post.url,
+        embedUrl: '',
+        posterImage:
+          customPoster || (strictLive ? '' : REEL_POSTER_FALLBACKS[idx % REEL_POSTER_FALLBACKS.length]),
+        isChannelCard: true,
+      };
+    }
+
+    const vid = extractTikTokVideoId(post);
     return {
       id: vid ?? `reel-${post.id}`,
       index: String(idx + 1).padStart(2, '0'),
+      platform: 'tiktok',
       title: captionEn,
       titleAm: captionAm,
       category: 'Site Walkthrough',
@@ -693,9 +805,8 @@ function normalizeTikTokReels(
       embedUrl: vid
         ? `https://www.tiktok.com/player/v1/${vid}?music_info=1&description=1&autoplay=1`
         : '',
-      posterImage: strictLive
-        ? ''
-        : REEL_POSTER_FALLBACKS[idx % REEL_POSTER_FALLBACKS.length],
+      posterImage:
+        customPoster || (strictLive ? '' : REEL_POSTER_FALLBACKS[idx % REEL_POSTER_FALLBACKS.length]),
       isChannelCard: !vid,
     };
   });
@@ -744,17 +855,39 @@ export async function fetchPublicSiteBootstrap({
     const projects: ProjectItem[] = Array.isArray(raw.projects)
       ? raw.projects.map((p) => {
           const category = normalizeProjectCategory(p.category);
+          const rawFilterCats = Array.isArray(p.filterCategories)
+            ? p.filterCategories.filter((c): c is Exclude<ServiceCategory, 'all'> =>
+                (VALID_PROJECT_CATEGORIES as readonly string[]).includes(c),
+              )
+            : [];
+          const filterCategories: Exclude<ServiceCategory, 'all'>[] =
+            rawFilterCats.length > 0
+              ? rawFilterCats
+              : category === 'all'
+                ? [...VALID_PROJECT_CATEGORIES]
+                : [category];
+          const rawImages = Array.isArray(p.images)
+            ? p.images.filter((src): src is string => isSafePublicImageSrc(src))
+            : [];
+          const coverCandidate = isSafePublicImageSrc(p.image) ? p.image : '';
+          const dedupedImages = Array.from(
+            new Set([coverCandidate, ...rawImages].filter((src) => Boolean(src))),
+          );
+          const primaryImage =
+            dedupedImages[0] ??
+            (strictLive ? '' : '/src/assets/images/project_gypsum_ceiling_1796114247927.jpg');
           return {
             ...p,
             id: String(p.id),
             category,
+            filterCategories,
             year: p.year ?? '',
-            image: isSafePublicImageSrc(p.image)
-              ? p.image
-              : strictLive
-                ? ''
-                : '/src/assets/images/project_gypsum_ceiling_1796114247927.jpg',
+            image: primaryImage,
+            images:
+              dedupedImages.length > 0 ? dedupedImages : primaryImage ? [primaryImage] : [],
             trades: Array.isArray(p.trades) && p.trades.length > 0 ? p.trades : [p.categoryLabel],
+            tradesAm:
+              Array.isArray(p.tradesAm) && p.tradesAm.length > 0 ? p.tradesAm : undefined,
           };
         })
       : strictLive
@@ -874,7 +1007,7 @@ export async function fetchPublicSiteBootstrap({
         ? []
         : ADS;
 
-    const tiktokReels = normalizeTikTokReels(raw.socialPosts, brand, strictLive);
+    const tiktokReels = normalizeSocialPostsToReels(raw.socialPosts, brand, strictLive);
 
     const cpRaw = raw.companyProfile;
     const parsedValues = Array.isArray(cpRaw?.values)
