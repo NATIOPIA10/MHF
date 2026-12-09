@@ -370,7 +370,7 @@ export function ContactSection({
 
         {/* Right column: Interactive Inquiry Form */}
         <div className="lg:col-span-7">
-          <div className="rounded-2xl border border-stone-900/10 bg-white/75 p-6 shadow-sm backdrop-blur-md sm:p-8 dark:border-white/15 dark:bg-white/[0.04]">
+          <div className="rounded-2xl border border-stone-900/10 bg-white/75 p-5 shadow-sm backdrop-blur-md sm:p-8 dark:border-white/15 dark:bg-white/[0.04]">
             <AnimatePresence mode="wait">
               {submittedRef ? (
                 <motion.div
@@ -435,7 +435,7 @@ export function ContactSection({
                     {brand.phoneRaw && brand.phoneDisplay && (
                       <a
                         href={`tel:${brand.phoneRaw}`}
-                        className="group inline-flex items-center gap-2 rounded-lg bg-[#141413] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#0284C7] hover:text-white dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
+                        className="group inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#141413] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#0284C7] hover:text-white sm:w-auto sm:rounded-lg dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
                       >
                         <Phone className="h-4 w-4 text-[#FACC15] transition-colors group-hover:text-white dark:text-[#141413] dark:group-hover:text-[#141413]" />
                         <span>
@@ -447,7 +447,7 @@ export function ContactSection({
                     <button
                       type="button"
                       onClick={handleReset}
-                      className="rounded-lg border border-stone-200 bg-white px-4 py-2.5 text-sm font-medium text-stone-700 transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] cursor-pointer dark:border-stone-700 dark:bg-[#171715] dark:text-stone-200 dark:hover:border-stone-600 dark:hover:bg-stone-800 dark:hover:text-white"
+                      className="min-h-[44px] w-full rounded-xl border border-stone-200 bg-white px-4 py-2.5 text-sm font-medium text-stone-700 transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] cursor-pointer sm:w-auto sm:rounded-lg dark:border-stone-700 dark:bg-[#171715] dark:text-stone-200 dark:hover:border-stone-600 dark:hover:bg-stone-800 dark:hover:text-white"
                     >
                       {lang === 'en' ? 'Send Another Inquiry' : 'ሌላ ጥያቄ ይላኩ'}
                     </button>
@@ -586,7 +586,7 @@ export function ContactSection({
                     <span className="block text-xs font-medium text-stone-700 dark:text-stone-300">
                       {lang === 'en' ? 'Finishing Services Needed *' : 'የሚፈልጉት የስራ አይነት *'}
                     </span>
-                    <div className="mt-2 flex flex-wrap gap-2">
+                    <div className="mt-2 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                       {TRADE_OPTIONS.map((trade) => {
                         const checked = selectedTrades.includes(trade.id);
                         return (
@@ -595,7 +595,7 @@ export function ContactSection({
                             type="button"
                             onClick={() => toggleTrade(trade.id)}
                             aria-pressed={checked}
-                            className={`min-h-[40px] rounded-lg border px-3.5 py-2 text-xs font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] ${
+                            className={`min-h-[44px] rounded-xl border px-3 py-2 text-left text-xs font-medium leading-snug transition-all duration-150 sm:min-h-[40px] sm:rounded-lg sm:px-3.5 sm:whitespace-nowrap sm:shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] ${
                               checked
                                 ? 'border-[#141413] bg-[#141413] text-white dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
                                 : 'border-stone-900/15 bg-white/50 text-stone-700 hover:border-[#0284C7]/75 hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-white/15 dark:bg-white/[0.04] dark:text-stone-300 dark:hover:border-stone-500 dark:hover:bg-white/[0.08] dark:hover:text-stone-100'
@@ -651,7 +651,7 @@ export function ContactSection({
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="group inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#141413] px-6 py-3 text-sm font-medium text-white transition-all duration-150 hover:bg-[#0284C7] hover:text-white active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap shrink-0 sm:w-auto cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
+                      className="group inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#141413] px-6 py-3 text-sm font-medium text-white transition-all duration-150 hover:bg-[#0284C7] hover:text-white active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap shrink-0 sm:min-h-[44px] sm:w-auto sm:rounded-lg cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
                     >
                       <span>
                         {submitting

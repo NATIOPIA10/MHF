@@ -29,7 +29,7 @@ export function BilingualField({
   const amMissing = value.en.trim().length > 0 && value.am.trim().length === 0;
 
   const inputClass =
-    'w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 shadow-xs transition focus:border-[#CA8A04] focus:outline-none focus:ring-2 focus:ring-[#CA8A04]/25 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:focus:border-[#FACC15] dark:focus:ring-[#FACC15]/25';
+    'min-h-[44px] w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base text-stone-900 shadow-xs transition focus:border-[#CA8A04] focus:outline-none focus:ring-2 focus:ring-[#CA8A04]/25 sm:min-h-[38px] sm:text-sm dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:focus:border-[#FACC15] dark:focus:ring-[#FACC15]/25';
 
   return (
     <div className="space-y-1.5">
@@ -44,7 +44,7 @@ export function BilingualField({
           <button
             type="button"
             onClick={() => setMobileTab('en')}
-            className={`rounded px-2 py-0.5 transition ${
+            className={`min-h-[34px] rounded px-3 py-1 transition ${
               mobileTab === 'en'
                 ? 'bg-[#CA8A04] text-white dark:bg-[#FACC15] dark:text-stone-950'
                 : 'text-stone-600 dark:text-stone-300'
@@ -55,7 +55,7 @@ export function BilingualField({
           <button
             type="button"
             onClick={() => setMobileTab('am')}
-            className={`rounded px-2 py-0.5 transition ${
+            className={`min-h-[34px] rounded px-3 py-1 transition ${
               mobileTab === 'am'
                 ? 'bg-[#CA8A04] text-white dark:bg-[#FACC15] dark:text-stone-950'
                 : 'text-stone-600 dark:text-stone-300'

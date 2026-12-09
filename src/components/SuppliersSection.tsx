@@ -445,7 +445,7 @@ function SupplierDetailModal({
           exit={prefersReducedMotion ? undefined : {opacity: 0}}
           transition={{duration: prefersReducedMotion ? 0 : 0.2}}
           onClick={onClose}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-3 backdrop-blur-md sm:p-6"
+          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-6"
         >
           <motion.div
             ref={modalRef}
@@ -453,12 +453,12 @@ function SupplierDetailModal({
             aria-modal="true"
             aria-labelledby="supplier-modal-title"
             aria-describedby="supplier-modal-desc"
-            initial={prefersReducedMotion ? false : {opacity: 0, scale: 0.96, y: 12}}
+            initial={prefersReducedMotion ? false : {opacity: 0, scale: 0.96, y: 16}}
             animate={{opacity: 1, scale: 1, y: 0}}
-            exit={prefersReducedMotion ? undefined : {opacity: 0, scale: 0.97, y: 8}}
+            exit={prefersReducedMotion ? undefined : {opacity: 0, scale: 0.97, y: 12}}
             transition={{duration: prefersReducedMotion ? 0 : 0.24, ease: EASE_SMOOTH}}
             onClick={(e) => e.stopPropagation()}
-            className="relative max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-stone-900/15 bg-[#FAF9F6] p-6 text-[#141413] shadow-2xl sm:p-8 dark:border-white/15 dark:bg-[#141413] dark:text-stone-100"
+            className="relative max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-t-2xl border border-stone-900/15 bg-[#FAF9F6] p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-[#141413] shadow-2xl sm:rounded-2xl sm:p-8 dark:border-white/15 dark:bg-[#141413] dark:text-stone-100"
           >
             {/* Close Button */}
             <button
@@ -466,7 +466,7 @@ function SupplierDetailModal({
               type="button"
               onClick={onClose}
               aria-label={lang === 'en' ? 'Close supplier details' : 'ዝርዝሩን ዝጋ'}
-              className="absolute top-4 right-4 inline-flex h-10 w-10 items-center justify-center rounded-full border border-stone-900/15 bg-white text-[#141413] transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-200 dark:hover:border-white/40 dark:hover:bg-white/15 dark:hover:text-white"
+              className="absolute top-3.5 right-3.5 inline-flex h-11 w-11 items-center justify-center rounded-full border border-stone-900/15 bg-white text-[#141413] transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] sm:top-4 sm:right-4 sm:h-10 sm:w-10 dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-200 dark:hover:border-white/40 dark:hover:bg-white/15 dark:hover:text-white"
             >
               <X className="h-5 w-5" />
             </button>
@@ -590,18 +590,18 @@ function SupplierDetailModal({
             )}
 
             {/* Modal Footer CTA */}
-            <div className="mt-7 flex flex-wrap items-center justify-end gap-3 border-t border-stone-900/10 pt-5 dark:border-white/10">
+            <div className="mt-7 flex flex-col-reverse gap-2.5 border-t border-stone-900/10 pt-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:gap-3 dark:border-white/10">
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[44px] rounded-lg border border-stone-900/15 bg-white/80 px-4 py-2.5 text-xs font-semibold text-stone-700 transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-200 dark:hover:border-white/40 dark:hover:bg-white/10 dark:hover:text-white"
+                className="min-h-[44px] w-full rounded-xl border border-stone-900/15 bg-white/80 px-4 py-2.5 text-xs font-semibold text-stone-700 transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] sm:w-auto sm:rounded-lg dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-200 dark:hover:border-white/40 dark:hover:bg-white/10 dark:hover:text-white"
               >
                 {lang === 'en' ? 'Close' : 'ዝጋ'}
               </button>
               <button
                 type="button"
                 onClick={() => onRequestPrice(CATEGORY_TO_TRADE[supplier.category])}
-                className="group inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#141413] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0284C7] hover:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
+                className="group inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#141413] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0284C7] hover:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] sm:min-h-[44px] sm:w-auto sm:rounded-lg dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
               >
                 <span>{lang === 'en' ? 'Request a price' : 'የዋጋ ግምት ይጠይቁ'}</span>
                 <ArrowRight className="h-4 w-4 text-[#FACC15] transition-colors group-hover:text-white dark:text-[#141413] dark:group-hover:text-[#141413]" />
@@ -722,11 +722,11 @@ export function SuppliersSection({lang, onRequestPrice}: SuppliersSectionProps) 
         </div>
       </div>
 
-      {/* Category Filter Chips */}
+      {/* Category Filter Chips: horizontal swipe strip on mobile */}
       <div
         role="tablist"
         aria-label={lang === 'en' ? 'Filter suppliers by category' : 'አቅራቢዎችን በዘርፍ ይለዩ'}
-        className="mt-8 flex flex-wrap items-center gap-2"
+        className="-mx-4 mt-7 flex flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar px-4 pb-1 sm:mx-0 sm:mt-8 sm:flex-wrap sm:px-0 sm:pb-0"
       >
         {FILTER_KEYS.map((key) => {
           const isActive = activeCategory === key;
@@ -737,7 +737,7 @@ export function SuppliersSection({lang, onRequestPrice}: SuppliersSectionProps) 
               role="tab"
               aria-selected={isActive}
               onClick={() => setActiveCategory(key)}
-              className={`min-h-[40px] rounded-full border px-4 py-2 text-xs font-medium transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] ${
+              className={`min-h-[44px] rounded-full border px-4 py-2 text-xs font-medium transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer sm:min-h-[40px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] ${
                 isActive
                   ? 'border-[#141413] bg-[#141413] text-white shadow-sm dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
                   : 'border-stone-900/15 bg-white/65 text-[#141413] hover:border-[#0284C7]/70 hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:border-white/15 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-white/40 dark:hover:bg-white/10 dark:hover:text-white'
@@ -865,14 +865,14 @@ export function FeaturedSuppliersStrip({lang, onRequestPrice}: FeaturedSuppliers
           </p>
           <Link
             to="/partners"
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#0284C7]/45 bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-[#0369A1] shadow-sm transition-colors hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284C7] focus-visible:ring-offset-4 dark:border-[#38BDF8]/40 dark:bg-white/[0.05] dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#0284C7]/45 bg-white/80 px-3.5 py-2 text-xs font-semibold text-[#0369A1] shadow-sm transition-colors hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284C7] focus-visible:ring-offset-4 sm:min-h-[36px] sm:py-1.5 dark:border-[#38BDF8]/40 dark:bg-white/[0.05] dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
           >
             <span>{lang === 'en' ? 'View all' : 'ሁሉንም ይመልከቱ'}</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-5 sm:gap-7 lg:gap-9">
+        <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-7 lg:gap-9">
           {suppliers.map((supplier) => {
             const name = lang === 'en' ? supplier.name.en : supplier.name.am || supplier.name.en;
             const hasLogo = Boolean(supplier.logo);

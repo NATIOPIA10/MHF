@@ -242,7 +242,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
               <span className="block text-xs font-semibold text-stone-700 dark:text-stone-200">
                 {lang === 'en' ? '1. Property Type' : '1. የንብረት / ቤት አይነት'}
               </span>
-              <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <div className="mt-2.5 grid grid-cols-3 gap-1.5 sm:gap-2">
                 {estimatorConfig.propertyMultipliers.map((opt) => {
                   const active = propertyType === opt.id;
                   return (
@@ -250,7 +250,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                       key={opt.id}
                       type="button"
                       onClick={() => setPropertyType(opt.id)}
-                      className={`min-h-[44px] rounded-xl border px-3.5 py-2.5 text-left text-xs font-semibold transition-colors whitespace-nowrap shrink-0 sm:text-sm ${
+                      className={`min-h-[44px] rounded-xl border px-2.5 py-2 text-center text-xs font-semibold leading-tight transition-colors sm:px-3.5 sm:py-2.5 sm:text-left sm:text-sm ${
                         active
                           ? 'border-[#141413] bg-[#141413] text-white dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
                           : 'border-stone-900/12 bg-white text-stone-700 hover:border-[#0284C7]/65 hover:bg-[#E0F2FE]/60 hover:text-[#0369A1] dark:border-white/12 dark:bg-white/[0.03] dark:text-stone-200 dark:hover:border-white/30 dark:hover:bg-white/[0.06] dark:hover:text-white'
@@ -283,7 +283,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                     onChange={(e) =>
                       setAreaSqm(Math.max(20, Math.min(2500, Number(e.target.value) || 20)))
                     }
-                    className="w-24 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-right font-display text-sm font-semibold text-[#141413] tabular-nums dark:border-stone-700 dark:bg-stone-900 dark:text-white"
+                    className="min-h-[42px] w-24 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-right font-display text-base font-semibold text-[#141413] tabular-nums sm:min-h-0 sm:text-sm dark:border-stone-700 dark:bg-stone-900 dark:text-white"
                   />
                   <span className="text-xs font-medium text-stone-500 dark:text-stone-400">m²</span>
                 </div>
@@ -297,7 +297,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                 step={5}
                 value={Math.min(600, Math.max(35, areaSqm))}
                 onChange={(e) => setAreaSqm(Number(e.target.value))}
-                className="mt-3 h-2 w-full cursor-pointer appearance-none rounded-lg bg-stone-200 accent-[#CA8A04] dark:bg-stone-800 dark:accent-[#FACC15]"
+                className="mt-3 h-2.5 w-full cursor-pointer appearance-none rounded-lg bg-stone-200 accent-[#CA8A04] sm:h-2 dark:bg-stone-800 dark:accent-[#FACC15]"
               />
 
               <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -306,7 +306,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                     key={preset}
                     type="button"
                     onClick={() => setAreaSqm(preset)}
-                    className={`min-h-[34px] rounded-lg border px-2.5 py-1 text-xs font-medium tabular-nums transition-colors whitespace-nowrap shrink-0 ${
+                    className={`min-h-[40px] rounded-lg border px-3 py-1.5 text-xs font-medium tabular-nums transition-colors whitespace-nowrap shrink-0 sm:min-h-[34px] sm:px-2.5 sm:py-1 ${
                       areaSqm === preset
                         ? 'border-[#CA8A04] bg-amber-50 text-[#A16207] dark:border-[#FACC15] dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
                         : 'border-stone-200 text-stone-600 hover:border-[#0284C7]/65 hover:bg-[#E0F2FE]/60 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-300 dark:hover:border-stone-500 dark:hover:bg-transparent dark:hover:text-stone-200'
@@ -402,7 +402,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                         : activeTrades.map((t) => t.id),
                     )
                   }
-                  className="rounded px-1.5 py-0.5 text-xs font-semibold text-[#0284C7] transition-colors hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-[#38BDF8] dark:hover:bg-white/[0.08] dark:hover:text-white"
+                  className="min-h-[38px] rounded-lg px-2.5 py-1 text-xs font-semibold text-[#0284C7] transition-colors hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] cursor-pointer dark:text-[#38BDF8] dark:hover:bg-white/[0.08] dark:hover:text-white"
                 >
                   {selectedTrades.length === activeTrades.length
                     ? lang === 'en'
@@ -460,12 +460,38 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                 })}
               </div>
             </div>
+
+            {/* Mobile instant estimate preview & jump bar */}
+            {calculation.breakdown.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#CA8A04]/35 bg-[#141413] px-4 py-3 text-white lg:hidden dark:border-[#FACC15]/35 dark:bg-[#111316]">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold text-[#7DD3FC]">
+                    {lang === 'en'
+                      ? `Live Estimate · ${calculation.minDays}–${calculation.maxDays} days`
+                      : `ግምታዊ ወጪ · ${calculation.minDays}–${calculation.maxDays} ቀናት`}
+                  </p>
+                  <p className="mt-0.5 font-display text-base font-bold text-white tabular-nums">
+                    ETB {formatEtb(calculation.totalMin)} – {formatEtb(calculation.totalMax)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    document.getElementById('estimator-summary')?.scrollIntoView({behavior: 'smooth'})
+                  }
+                  className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg bg-[#FACC15] px-3.5 py-2 text-xs font-semibold text-[#141413] transition-colors hover:bg-yellow-300 cursor-pointer"
+                >
+                  <span>{lang === 'en' ? 'Breakdown' : 'ዝርዝር'}</span>
+                  <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
         {/* Right Column: Live Estimate Summary */}
-        <div className="lg:col-span-5">
-          <div className="rounded-2xl border border-[#FACC15]/40 bg-[#141413] p-6 text-white shadow-[0_24px_60px_rgba(0,0,0,0.30)] sm:p-7 lg:sticky lg:top-24 lg:self-start dark:border-[#FACC15]/40 dark:bg-[#111316]">
+        <div id="estimator-summary" className="lg:col-span-5">
+          <div className="rounded-2xl border border-[#FACC15]/40 bg-[#141413] p-5 text-white shadow-[0_24px_60px_rgba(0,0,0,0.30)] sm:p-7 lg:sticky lg:top-24 lg:self-start dark:border-[#FACC15]/40 dark:bg-[#111316]">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold tracking-wide text-[#7DD3FC]">
@@ -490,7 +516,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                 onClick={handleReset}
                 title={lang === 'en' ? 'Reset estimator' : 'ዳግም አስጀምር'}
                 aria-label={lang === 'en' ? 'Reset estimator' : 'ዳግም አስጀምር'}
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 text-stone-300 transition-colors hover:border-[#38BDF8] hover:text-[#7DD3FC] dark:hover:border-white/40 dark:hover:text-white"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/15 text-stone-300 transition-colors hover:border-[#38BDF8] hover:text-[#7DD3FC] cursor-pointer dark:hover:border-white/40 dark:hover:text-white"
               >
                 <RotateCcw className="h-4 w-4" />
               </button>
@@ -512,8 +538,8 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
               </div>
             ) : (
               <>
-                <div className="mt-6 border-t border-b border-white/15 py-5">
-                  <p className="font-display text-2xl font-bold tracking-tight text-white tabular-nums sm:text-3xl">
+                <div className="mt-5 border-t border-b border-white/15 py-4 sm:mt-6 sm:py-5">
+                  <p className="font-display text-xl font-bold tracking-tight text-white tabular-nums sm:text-3xl">
                     ETB {formatEtb(calculation.totalMin)} – {formatEtb(calculation.totalMax)}
                   </p>
                   <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-stone-300 tabular-nums">
@@ -617,7 +643,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                     <button
                       type="button"
                       onClick={() => setShowMaterialBreakdown((prev) => !prev)}
-                      className="flex w-full items-center justify-between text-xs font-semibold text-[#7DD3FC] transition-colors hover:text-[#38BDF8]"
+                      className="flex min-h-[42px] w-full items-center justify-between gap-2 py-2 text-left text-xs font-semibold text-[#7DD3FC] transition-colors hover:text-[#38BDF8] cursor-pointer"
                     >
                       <span>
                         {lang === 'en'

@@ -183,7 +183,7 @@ export default function AdminInquiriesPage() {
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#CA8A04] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
+            className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-lg bg-[#CA8A04] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] sm:min-h-[36px] sm:w-auto dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
           >
             <Plus className="h-4 w-4" />
             <span>Log Inquiry</span>
@@ -205,12 +205,12 @@ export default function AdminInquiriesPage() {
         rowClassName={(r) => (!r.read ? 'bg-amber-50/40 dark:bg-yellow-500/[0.04]' : '')}
         onRowClick={(row) => void handleOpenRow(row)}
         toolbarExtra={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
             <select
               aria-label="Filter by inquiry type"
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
-              className="rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs dark:border-stone-700 dark:bg-stone-900"
+              className="min-h-[42px] rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-base sm:min-h-[36px] sm:text-xs dark:border-stone-700 dark:bg-stone-900"
             >
               <option value="all">All types</option>
               <option value="quote">Quote</option>
@@ -223,7 +223,7 @@ export default function AdminInquiriesPage() {
               aria-label="Filter by status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs dark:border-stone-700 dark:bg-stone-900"
+              className="min-h-[42px] rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-base sm:min-h-[36px] sm:text-xs dark:border-stone-700 dark:bg-stone-900"
             >
               <option value="all">All statuses</option>
               <option value="new">New</option>
@@ -238,15 +238,15 @@ export default function AdminInquiriesPage() {
               aria-label="Filter from date"
               value={dateFrom}
               onChange={(e) => setDateFrom(e.target.value)}
-              className="rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs dark:border-stone-700 dark:bg-stone-900"
+              className="min-h-[42px] rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-base sm:min-h-[36px] sm:text-xs dark:border-stone-700 dark:bg-stone-900"
             />
 
-            <label className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-700 dark:text-stone-300">
+            <label className="inline-flex min-h-[42px] items-center gap-2 px-1 text-xs font-medium text-stone-700 sm:min-h-[36px] dark:text-stone-300">
               <input
                 type="checkbox"
                 checked={showArchived}
                 onChange={(e) => setShowArchived(e.target.checked)}
-                className="h-3.5 w-3.5 accent-[#CA8A04]"
+                className="h-4 w-4 accent-[#CA8A04]"
               />
               <span>Show archived</span>
             </label>
@@ -311,7 +311,7 @@ export default function AdminInquiriesPage() {
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
-              className="rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
+              className="min-h-[42px] rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] sm:min-h-[36px] dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
             >
               Cancel
             </button>
@@ -319,7 +319,7 @@ export default function AdminInquiriesPage() {
               type="submit"
               form="create-inquiry-form"
               disabled={creating}
-              className="rounded-lg bg-[#CA8A04] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
+              className="min-h-[42px] rounded-lg bg-[#CA8A04] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] sm:min-h-[36px] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
             >
               {creating ? 'Saving...' : 'Save Inquiry'}
             </button>
@@ -337,7 +337,7 @@ export default function AdminInquiriesPage() {
               required
               value={newCustomer}
               onChange={(e) => setNewCustomer(e.target.value)}
-              className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+              className="min-h-[44px] w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base sm:min-h-[38px] sm:text-sm dark:border-stone-700 dark:bg-stone-900"
             />
           </div>
           <div>
@@ -351,7 +351,7 @@ export default function AdminInquiriesPage() {
               placeholder="0911 23 45 67"
               value={newPhone}
               onChange={(e) => setNewPhone(e.target.value)}
-              className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+              className="min-h-[44px] w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base sm:min-h-[38px] sm:text-sm dark:border-stone-700 dark:bg-stone-900"
             />
           </div>
           <div>
@@ -362,7 +362,7 @@ export default function AdminInquiriesPage() {
               id="inq-type"
               value={newType}
               onChange={(e) => setNewType(e.target.value as InquiryType)}
-              className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+              className="min-h-[44px] w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base sm:min-h-[38px] sm:text-sm dark:border-stone-700 dark:bg-stone-900"
             >
               <option value="quote">Project Quote</option>
               <option value="material_price">Material Price</option>
@@ -380,7 +380,7 @@ export default function AdminInquiriesPage() {
               required
               value={newMessage}
               onChange={(e) => setNewMessage(e.target.value)}
-              className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+              className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base sm:text-sm dark:border-stone-700 dark:bg-stone-900"
             />
           </div>
         </form>

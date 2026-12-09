@@ -422,12 +422,12 @@ export function PropertyDetailPage() {
   ];
 
   return (
-    <main className="min-h-[calc(100dvh-10rem)] w-full bg-[#FAF9F6]/65 px-4 py-10 transition-colors duration-300 sm:px-8 sm:py-14 lg:px-12 xl:px-16 2xl:px-20 dark:bg-[#0B0B0A]/70">
+    <main className="min-h-[calc(100dvh-10rem)] w-full bg-[#FAF9F6]/65 px-4 py-6 transition-colors duration-300 sm:px-8 sm:py-14 lg:px-12 xl:px-16 2xl:px-20 dark:bg-[#0B0B0A]/70">
       {/* Top Bar: Back + Share */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/properties"
-          className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-stone-900/15 bg-white/75 px-3.5 py-2 text-xs font-semibold text-[#141413] transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-100 dark:hover:border-[#FACC15] dark:hover:bg-white/10 dark:hover:text-white"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-stone-900/15 bg-white/75 px-3.5 py-2 text-xs font-semibold text-[#141413] transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-100 dark:hover:border-[#FACC15] dark:hover:bg-white/10 dark:hover:text-white"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>{lang === 'en' ? 'Back to Houses for Sale' : 'ወደ ቤቶች ዝርዝር ተመለስ'}</span>
@@ -437,7 +437,7 @@ export function PropertyDetailPage() {
           type="button"
           onClick={handleShare}
           aria-live="polite"
-          className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[#0284C7]/35 bg-white/80 px-3.5 py-2 text-xs font-semibold text-[#0369A1] transition-colors hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7] dark:border-[#38BDF8]/35 dark:bg-white/[0.06] dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#0284C7]/35 bg-white/80 px-3.5 py-2 text-xs font-semibold text-[#0369A1] transition-colors hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7] dark:border-[#38BDF8]/35 dark:bg-white/[0.06] dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
         >
           {shareCopied ? (
             <>
@@ -454,9 +454,9 @@ export function PropertyDetailPage() {
       </div>
 
       {/* Main Layout: Left Details + Right Sticky Contact Card */}
-      <div className="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
+      <div className="mt-5 grid grid-cols-1 gap-6 sm:mt-6 sm:gap-8 lg:grid-cols-12 lg:items-start lg:gap-10">
         {/* Left Column */}
-        <div className="space-y-8 lg:col-span-8">
+        <div className="space-y-6 sm:space-y-8 lg:col-span-8">
           {/* Interactive Photo Gallery */}
           <section
             aria-label={lang === 'en' ? 'Property photo gallery' : 'የቤቱ ፎቶዎች'}
@@ -548,7 +548,7 @@ export function PropertyDetailPage() {
                     type="button"
                     onClick={() => setLightboxOpen(true)}
                     aria-label={lang === 'en' ? 'Open full-screen gallery' : 'ፎቶውን በሙሉ ስክሪን ክፈት'}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-white/20 bg-black/75 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:border-[#38BDF8] hover:bg-[#0284C7]/90 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-white/20 bg-black/75 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:border-[#38BDF8] hover:bg-[#0284C7]/90 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
                   >
                     <Maximize2 className="h-3.5 w-3.5 text-[#38BDF8]" aria-hidden="true" />
                     <span>{lang === 'en' ? 'Full screen' : 'ሙሉ ስክሪን'}</span>
@@ -559,7 +559,7 @@ export function PropertyDetailPage() {
 
             {/* Thumbnails */}
             {totalImages > 1 && (
-              <div className="mt-3 flex gap-2.5 overflow-x-auto pb-1">
+              <div className="mt-3 flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
                 {property.images.map((imgSrc, idx) => {
                   const isActive = idx === activeImageIndex;
                   return (
@@ -588,7 +588,7 @@ export function PropertyDetailPage() {
           </section>
 
           {/* Title, Badges & Description */}
-          <section className="rounded-2xl border border-stone-900/10 bg-white/70 p-6 backdrop-blur-md sm:p-8 dark:border-white/10 dark:bg-white/[0.04]">
+          <section className="rounded-2xl border border-stone-900/10 bg-white/70 p-5 backdrop-blur-md sm:p-8 dark:border-white/10 dark:bg-white/[0.04]">
             <div className="flex flex-wrap items-center gap-2">
               <span
                 className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
@@ -635,6 +635,38 @@ export function PropertyDetailPage() {
               )}
             </div>
 
+            {/* Mobile Quick Inquiry Action Strip */}
+            <div className="mt-5 flex flex-col gap-2.5 sm:flex-row lg:hidden">
+              <button
+                type="button"
+                disabled={property.status === 'sold'}
+                onClick={handleAskAboutProperty}
+                className={`inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] ${
+                  property.status === 'sold'
+                    ? 'cursor-not-allowed bg-stone-300 text-stone-500 dark:bg-stone-800 dark:text-stone-500'
+                    : 'cursor-pointer bg-[#141413] text-white hover:bg-[#0284C7] dark:bg-[#FACC15] dark:text-[#141413]'
+                }`}
+              >
+                <span>
+                  {property.status === 'sold'
+                    ? lang === 'en'
+                      ? 'Sold'
+                      : 'ተሽጧል'
+                    : lang === 'en'
+                      ? 'Ask about this property'
+                      : 'ስለዚህ ቤት ይጠይቁ'}
+                </span>
+                {property.status !== 'sold' && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
+              </button>
+              <a
+                href={`tel:${brand.phoneRaw}`}
+                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg border border-stone-900/15 bg-white px-4 py-2.5 text-sm font-semibold text-[#141413] transition-colors hover:border-[#0284C7] hover:text-[#0369A1] dark:border-white/20 dark:bg-white/[0.06] dark:text-white"
+              >
+                <Phone className="h-4 w-4 text-[#CA8A04] dark:text-[#FACC15]" aria-hidden="true" />
+                <span className="tabular-nums">{brand.phoneDisplay}</span>
+              </a>
+            </div>
+
             {description && (
               <p className="mt-5 text-sm leading-relaxed text-stone-700 sm:text-base dark:text-stone-300">
                 {description}
@@ -643,25 +675,25 @@ export function PropertyDetailPage() {
           </section>
 
           {/* Key Facts Grid */}
-          <section className="rounded-2xl border border-stone-900/10 bg-white/70 p-6 backdrop-blur-md sm:p-8 dark:border-white/10 dark:bg-white/[0.04]">
+          <section className="rounded-2xl border border-stone-900/10 bg-white/70 p-5 backdrop-blur-md sm:p-8 dark:border-white/10 dark:bg-white/[0.04]">
             <h2 className="font-display text-xl font-semibold text-[#141413] dark:text-white">
               {lang === 'en' ? 'Key Facts' : 'ዋና ዋና መረጃዎች'}
             </h2>
-            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-5 sm:grid-cols-3 sm:gap-3">
               {keyFacts.map((fact, idx) => {
                 const Icon = fact.icon;
                 const isSkyValue = idx === 3 || idx === 8;
                 return (
                   <div
                     key={fact.label}
-                    className="rounded-xl border border-stone-900/10 bg-white/75 p-4 dark:border-white/10 dark:bg-white/[0.03]"
+                    className="rounded-xl border border-stone-900/10 bg-white/75 p-3.5 sm:p-4 dark:border-white/10 dark:bg-white/[0.03]"
                   >
                     <div className="flex items-center gap-2 text-xs font-medium text-stone-600 dark:text-stone-400">
                       <Icon
-                        className="h-4 w-4 text-[#CA8A04] dark:text-[#FACC15]"
+                        className="h-4 w-4 shrink-0 text-[#CA8A04] dark:text-[#FACC15]"
                         aria-hidden="true"
                       />
-                      <span>{fact.label}</span>
+                      <span className="truncate">{fact.label}</span>
                     </div>
                     <p
                       className={`mt-1.5 font-display text-base font-semibold tabular-nums ${
@@ -680,15 +712,15 @@ export function PropertyDetailPage() {
 
           {/* Features List */}
           {featuresList.length > 0 && (
-            <section className="rounded-2xl border border-stone-900/10 bg-white/70 p-6 backdrop-blur-md sm:p-8 dark:border-white/10 dark:bg-white/[0.04]">
+            <section className="rounded-2xl border border-stone-900/10 bg-white/70 p-5 backdrop-blur-md sm:p-8 dark:border-white/10 dark:bg-white/[0.04]">
               <h2 className="font-display text-xl font-semibold text-[#141413] dark:text-white">
                 {lang === 'en' ? 'Property Features' : 'የቤቱ ልዩ መገለጫዎች'}
               </h2>
-              <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <ul className="mt-4 grid grid-cols-1 gap-2.5 sm:mt-5 sm:grid-cols-2 sm:gap-3">
                 {featuresList.map((feature) => (
                   <li
                     key={feature}
-                    className="flex items-start gap-2.5 rounded-xl border border-stone-900/10 bg-white/75 px-4 py-3 text-sm font-medium text-[#141413] dark:border-white/10 dark:bg-white/[0.03] dark:text-stone-200"
+                    className="flex items-start gap-2.5 rounded-xl border border-stone-900/10 bg-white/75 px-3.5 py-3 text-sm font-medium text-[#141413] sm:px-4 dark:border-white/10 dark:bg-white/[0.03] dark:text-stone-200"
                   >
                     <CheckCircle2
                       className="mt-0.5 h-4 w-4 shrink-0 text-[#CA8A04] dark:text-[#FACC15]"
@@ -702,7 +734,7 @@ export function PropertyDetailPage() {
           )}
 
           {/* Location + Open in Google Maps link */}
-          <section className="rounded-2xl border border-stone-900/10 bg-white/70 p-6 backdrop-blur-md sm:p-8 dark:border-white/10 dark:bg-white/[0.04]">
+          <section className="rounded-2xl border border-stone-900/10 bg-white/70 p-5 backdrop-blur-md sm:p-8 dark:border-white/10 dark:bg-white/[0.04]">
             <h2 className="font-display text-xl font-semibold text-[#141413] dark:text-white">
               {lang === 'en' ? 'Location' : 'አድራሻ'}
             </h2>
@@ -726,7 +758,7 @@ export function PropertyDetailPage() {
                 href={mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-lg border border-[#0284C7]/45 bg-[#E0F2FE]/55 px-4 py-2.5 text-xs font-semibold text-[#0369A1] transition-colors hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7] dark:border-[#38BDF8]/40 dark:bg-[#38BDF8]/12 dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
+                className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-[#0284C7]/45 bg-[#E0F2FE]/55 px-4 py-2.5 text-xs font-semibold text-[#0369A1] transition-colors hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7] sm:w-auto dark:border-[#38BDF8]/40 dark:bg-[#38BDF8]/12 dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
               >
                 <span>
                   {lang === 'en' ? 'Open in Google Maps' : 'በGoogle ካርታ ይክፈቱ'}
@@ -739,7 +771,7 @@ export function PropertyDetailPage() {
 
         {/* Right Column: Sticky Contact Card */}
         <aside className="lg:sticky lg:top-24 lg:col-span-4">
-          <div className="rounded-2xl border border-[#CA8A04]/35 bg-white/85 p-6 shadow-sm backdrop-blur-md dark:border-[#FACC15]/30 dark:bg-white/[0.04]">
+          <div className="rounded-2xl border border-[#CA8A04]/35 bg-white/85 p-5 shadow-sm backdrop-blur-md sm:p-6 dark:border-[#FACC15]/30 dark:bg-white/[0.04]">
             <p className="text-xs font-semibold tracking-widest text-[#A16207] uppercase dark:text-[#FACC15]">
               {lang === 'en' ? 'Property Inquiry' : 'የንብረት ጥያቄ'}
             </p>
@@ -808,14 +840,14 @@ export function PropertyDetailPage() {
 
       {/* Similar Properties */}
       {similarProperties.length > 0 && (
-        <section className="mt-16 border-t border-stone-900/10 pt-12 dark:border-white/10">
+        <section className="mt-12 border-t border-stone-900/10 pt-10 sm:mt-16 sm:pt-12 dark:border-white/10">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display text-2xl font-semibold tracking-tight text-[#141413] dark:text-white">
               {lang === 'en' ? 'Similar properties' : 'ተመሳሳይ ቤቶች'}
             </h2>
             <Link
               to="/properties"
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#0284C7]/45 bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-[#0369A1] transition-colors hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white dark:border-[#38BDF8]/40 dark:bg-white/[0.05] dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#0284C7]/45 bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-[#0369A1] transition-colors hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white dark:border-[#38BDF8]/40 dark:bg-white/[0.05] dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
             >
               <span>{lang === 'en' ? 'View all listings' : 'ሁሉንም ይመልከቱ'}</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

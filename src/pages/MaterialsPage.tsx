@@ -400,21 +400,21 @@ export function MaterialsPage() {
     sortBy !== 'price-asc';
 
   return (
-    <main className="min-h-[calc(100dvh-10rem)] w-full bg-[#FAF9F6]/65 px-4 py-12 transition-colors duration-300 sm:px-8 sm:py-16 lg:px-12 xl:px-16 2xl:px-20 dark:bg-[#0B0B0A]/70">
+    <main className="min-h-[calc(100dvh-10rem)] w-full bg-[#FAF9F6]/65 px-4 py-8 transition-colors duration-300 sm:px-8 sm:py-16 lg:px-12 xl:px-16 2xl:px-20 dark:bg-[#0B0B0A]/70">
       {/* Hero Header */}
-      <section className="border-b border-stone-900/10 pb-10 dark:border-white/10">
+      <section className="border-b border-stone-900/10 pb-7 sm:pb-10 dark:border-white/10">
         <p className="text-xs font-semibold tracking-widest text-[#A16207] dark:text-[#FACC15]">
           {lang === 'en' ? 'SUPPLIER PRICE INDEX' : 'የአቅራቢዎች የዋጋ መረጃ'}
         </p>
         <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#141413] sm:text-5xl [text-wrap:balance] dark:text-white">
           {lang === 'en' ? 'Building Materials' : 'የግንባታ ቁሳቁሶች'}
         </h1>
-        <p className="mt-3 max-w-2xl text-base font-medium text-stone-700 sm:text-lg dark:text-stone-200">
+        <p className="mt-2.5 max-w-2xl text-sm font-medium text-stone-700 sm:mt-3 sm:text-lg dark:text-stone-200">
           {lang === 'en'
             ? 'Prices from our linked suppliers across Addis Ababa — compare current unit rates and availability.'
             : 'ከተባባሪ አቅራቢዎቻችን የቀረቡ ወቅታዊ ዋጋዎች — የቁሳቁስ ዋጋዎችን እና አቅርቦትን ያወዳድሩ።'}
         </p>
-        <p className="mt-3 inline-flex items-center gap-2 rounded-xl border border-[#0284C7]/40 bg-gradient-to-r from-[#E0F2FE]/85 to-[#0EA5E9]/14 px-4 py-2.5 text-xs font-semibold text-[#0369A1] shadow-sm dark:border-[#38BDF8]/35 dark:from-[#38BDF8]/15 dark:to-[#38BDF8]/05 dark:text-[#7DD3FC]">
+        <p className="mt-3 inline-flex items-center gap-2 rounded-xl border border-[#0284C7]/40 bg-gradient-to-r from-[#E0F2FE]/85 to-[#0EA5E9]/14 px-3.5 py-2 text-xs font-semibold text-[#0369A1] shadow-sm sm:px-4 sm:py-2.5 dark:border-[#38BDF8]/35 dark:from-[#38BDF8]/15 dark:to-[#38BDF8]/05 dark:text-[#7DD3FC]">
           <Info className="h-4 w-4 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
           <span>
             {lang === 'en'
@@ -517,14 +517,14 @@ export function MaterialsPage() {
         <div
           role="tablist"
           aria-label={lang === 'en' ? 'Filter by material category' : 'በቁሳቁስ ዘርፍ ይለዩ'}
-          className="flex flex-wrap items-center gap-2"
+          className="-mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0"
         >
           <button
             type="button"
             role="tab"
             aria-selected={activeCategory === 'all'}
             onClick={() => setActiveCategory('all')}
-            className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] ${
+            className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-medium whitespace-nowrap transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] sm:min-h-[40px] ${
               activeCategory === 'all'
                 ? 'border-[#141413] bg-[#141413] text-white shadow-sm dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
                 : 'border-stone-900/15 bg-white/70 text-[#141413] hover:border-[#0284C7]/70 hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:border-white/15 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-white/40 dark:hover:bg-white/10 dark:hover:text-white'
@@ -542,7 +542,7 @@ export function MaterialsPage() {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setActiveCategory(category.id)}
-                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] ${
+                className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-medium whitespace-nowrap transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] sm:min-h-[40px] ${
                   isActive
                     ? 'border-[#141413] bg-[#141413] text-white shadow-sm dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
                     : 'border-stone-900/15 bg-white/70 text-[#141413] hover:border-[#0284C7]/70 hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:border-white/15 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-white/40 dark:hover:bg-white/10 dark:hover:text-white'
@@ -556,7 +556,7 @@ export function MaterialsPage() {
         </div>
 
         {/* Result Count & Clear Action */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-900/10 pb-4 text-xs font-medium text-stone-600 dark:border-white/10 dark:text-stone-400">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-900/10 pb-3.5 text-xs font-medium text-stone-600 sm:pb-4 dark:border-white/10 dark:text-stone-400">
           <p aria-live="polite" className="tabular-nums">
             {loading
               ? lang === 'en'
@@ -570,7 +570,7 @@ export function MaterialsPage() {
             <button
               type="button"
               onClick={handleClearFilters}
-              className="text-xs font-semibold text-[#0284C7] underline-offset-4 hover:underline cursor-pointer dark:text-[#38BDF8]"
+              className="-mr-2 inline-flex min-h-[40px] items-center px-2 text-xs font-semibold text-[#0284C7] underline-offset-4 hover:underline cursor-pointer dark:text-[#38BDF8]"
             >
               {lang === 'en' ? 'Clear filters' : 'ማጣሪያዎችን አጽዳ'}
             </button>
@@ -783,7 +783,7 @@ export function MaterialsPage() {
                   }
                   transition={{duration: prefersReducedMotion ? 0 : 0.25, ease: EASE_SMOOTH}}
                   onClick={(e) => e.stopPropagation()}
-                  className="relative flex max-h-[92dvh] w-full flex-col overflow-y-auto rounded-t-2xl border border-stone-900/15 bg-[#FAF9F6] p-5 text-[#141413] shadow-2xl sm:max-w-3xl sm:rounded-2xl sm:p-7 lg:h-full lg:max-h-full lg:max-w-3xl lg:rounded-l-2xl lg:rounded-r-none dark:border-white/15 dark:bg-[#141413] dark:text-stone-100"
+                  className="relative flex max-h-[92dvh] w-full flex-col overflow-y-auto rounded-t-2xl border border-stone-900/15 bg-[#FAF9F6] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-[#141413] shadow-2xl sm:max-w-3xl sm:rounded-2xl sm:p-7 lg:h-full lg:max-h-full lg:max-w-3xl lg:rounded-l-2xl lg:rounded-r-none dark:border-white/15 dark:bg-[#141413] dark:text-stone-100"
                 >
                   {/* Close Button */}
                   <button
@@ -791,7 +791,7 @@ export function MaterialsPage() {
                     type="button"
                     onClick={() => setSelectedMaterialId(null)}
                     aria-label={lang === 'en' ? 'Close price comparison' : 'የዋጋ ንጽጽሩን ዝጋ'}
-                    className="absolute top-4 right-4 inline-flex h-10 w-10 items-center justify-center rounded-full border border-stone-900/15 bg-white text-[#141413] transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-200 dark:hover:border-white/40 dark:hover:bg-white/15 dark:hover:text-white"
+                    className="absolute top-3.5 right-3.5 inline-flex h-11 w-11 items-center justify-center rounded-full border border-stone-900/15 bg-white text-[#141413] transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] sm:top-4 sm:right-4 sm:h-10 sm:w-10 dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-200 dark:hover:border-white/40 dark:hover:bg-white/15 dark:hover:text-white"
                   >
                     <X className="h-5 w-5" />
                   </button>
@@ -948,7 +948,7 @@ export function MaterialsPage() {
                                   <button
                                     type="button"
                                     onClick={() => handleGetPrice(selectedEntry.material, row)}
-                                    className="mt-3 inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-lg bg-[#141413] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0284C7] hover:text-white cursor-pointer dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
+                                    className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg bg-[#141413] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0284C7] hover:text-white cursor-pointer dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
                                   >
                                     <span>{lang === 'en' ? 'Get this price' : 'ይህን ዋጋ ይጠይቁ'}</span>
                                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

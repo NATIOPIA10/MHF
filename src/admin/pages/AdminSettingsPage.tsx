@@ -266,12 +266,12 @@ export default function AdminSettingsPage() {
             : 'Owner-only configuration for company contact details, bilingual hero, team profile, alerts, backup, and reset.'
         }
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <button
               type="button"
               disabled={exportingBackup}
               onClick={() => void handleExportBackup()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#0284C7]/45 bg-white px-3.5 py-2 text-xs font-semibold text-[#0369A1] shadow-xs transition hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white disabled:opacity-50 dark:border-[#38BDF8]/40 dark:bg-stone-900 dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
+              className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#0284C7]/45 bg-white px-3.5 py-2 text-xs font-semibold text-[#0369A1] shadow-xs transition hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white disabled:opacity-50 sm:min-h-[36px] sm:flex-initial dark:border-[#38BDF8]/40 dark:bg-stone-900 dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
             >
               <Download className="h-3.5 w-3.5" />
               <span>{exportingBackup ? 'Exporting...' : 'Download Backup'}</span>
@@ -279,7 +279,7 @@ export default function AdminSettingsPage() {
             <button
               type="button"
               onClick={handleOpenResetModal}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-white px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 dark:border-red-900/60 dark:bg-stone-900 dark:text-red-400 dark:hover:bg-red-950/30"
+              className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-red-300 bg-white px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 sm:min-h-[36px] sm:flex-initial dark:border-red-900/60 dark:bg-stone-900 dark:text-red-400 dark:hover:bg-red-950/30"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Reset All Data</span>
@@ -290,7 +290,7 @@ export default function AdminSettingsPage() {
 
       <form onSubmit={(e) => void handleSave(e)} className="space-y-6">
         {/* Contact & Hero */}
-        <section className="space-y-4 rounded-xl border border-stone-200 bg-white p-5 shadow-xs dark:border-stone-800 dark:bg-stone-950">
+        <section className="space-y-4 rounded-xl border border-stone-200 bg-white p-4 shadow-xs sm:p-5 dark:border-stone-800 dark:bg-stone-950">
           <h2 className="font-display text-base font-bold">Contact & Bilingual Hero</h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
@@ -302,7 +302,7 @@ export default function AdminSettingsPage() {
                 type="tel"
                 value={settings.phone}
                 onChange={(e) => setSettings({...settings, phone: e.target.value})}
-                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+                className="min-h-[44px] w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base sm:min-h-[38px] sm:text-sm dark:border-stone-700 dark:bg-stone-900"
               />
             </div>
             <div>
@@ -314,7 +314,7 @@ export default function AdminSettingsPage() {
                 type="email"
                 value={settings.email}
                 onChange={(e) => setSettings({...settings, email: e.target.value})}
-                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+                className="min-h-[44px] w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base sm:min-h-[38px] sm:text-sm dark:border-stone-700 dark:bg-stone-900"
               />
             </div>
           </div>
@@ -386,7 +386,7 @@ export default function AdminSettingsPage() {
                 value={settings.licenseName ?? ''}
                 onChange={(e) => setSettings({...settings, licenseName: e.target.value})}
                 placeholder="TILAHUN BUILDING CONTRACTOR"
-                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+                className="min-h-[44px] w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base sm:min-h-[38px] sm:text-sm dark:border-stone-700 dark:bg-stone-900"
               />
             </div>
             <div>
@@ -399,7 +399,7 @@ export default function AdminSettingsPage() {
                 value={settings.establishedEc ?? ''}
                 onChange={(e) => setSettings({...settings, establishedEc: e.target.value})}
                 placeholder="2010 E.C."
-                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+                className="min-h-[44px] w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base sm:min-h-[38px] sm:text-sm dark:border-stone-700 dark:bg-stone-900"
               />
             </div>
             <div>
@@ -420,7 +420,7 @@ export default function AdminSettingsPage() {
                     },
                   })
                 }
-                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+                className="min-h-[44px] w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base sm:min-h-[38px] sm:text-sm dark:border-stone-700 dark:bg-stone-900"
               />
             </div>
           </div>
@@ -557,7 +557,7 @@ export default function AdminSettingsPage() {
                     })
                   }
                   placeholder="Trakon Real Estate, Noh Real Estate..."
-                  className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs dark:border-stone-700 dark:bg-stone-900"
+                  className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base sm:text-xs dark:border-stone-700 dark:bg-stone-900"
                 />
               </div>
 
@@ -579,7 +579,7 @@ export default function AdminSettingsPage() {
                     })
                   }
                   placeholder="Lebu, Jemo, Bole, Gerji..."
-                  className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs dark:border-stone-700 dark:bg-stone-900"
+                  className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base sm:text-xs dark:border-stone-700 dark:bg-stone-900"
                 />
               </div>
 
@@ -601,7 +601,7 @@ export default function AdminSettingsPage() {
                     })
                   }
                   placeholder="Adama, Ambo, Welenchiti..."
-                  className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs dark:border-stone-700 dark:bg-stone-900"
+                  className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base sm:text-xs dark:border-stone-700 dark:bg-stone-900"
                 />
               </div>
             </div>
@@ -686,7 +686,7 @@ export default function AdminSettingsPage() {
                           });
                         }}
                         placeholder="Engineer Tilahun Geremew"
-                        className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+                        className="min-h-[44px] w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base sm:min-h-[38px] sm:text-sm dark:border-stone-700 dark:bg-stone-900"
                       />
                     </div>
 
@@ -724,12 +724,12 @@ export default function AdminSettingsPage() {
         </section>
 
         {/* Social Platform Links */}
-        <section className="space-y-3 rounded-xl border border-stone-200 bg-white p-5 shadow-xs dark:border-stone-800 dark:bg-stone-950">
+        <section className="space-y-3 rounded-xl border border-stone-200 bg-white p-4 shadow-xs sm:p-5 dark:border-stone-800 dark:bg-stone-950">
           <h2 className="font-display text-base font-bold">Public Social Links</h2>
           <div className="space-y-2.5">
             {settings.socialLinks.map((soc, idx) => (
               <div key={soc.id} className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <label className="inline-flex w-32 items-center gap-2 text-xs font-semibold capitalize">
+                <label className="inline-flex min-h-[36px] w-32 items-center gap-2 text-xs font-semibold capitalize">
                   <input
                     type="checkbox"
                     checked={soc.enabled}
@@ -751,7 +751,7 @@ export default function AdminSettingsPage() {
                     next[idx] = {...soc, url: e.target.value};
                     setSettings({...settings, socialLinks: next});
                   }}
-                  className="flex-1 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs dark:border-stone-700 dark:bg-stone-900"
+                  className="min-h-[42px] flex-1 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-base sm:min-h-[34px] sm:text-xs dark:border-stone-700 dark:bg-stone-900"
                 />
               </div>
             ))}
@@ -759,7 +759,7 @@ export default function AdminSettingsPage() {
         </section>
 
         {/* Email Notification Settings */}
-        <section className="space-y-4 rounded-xl border border-stone-200 bg-white p-5 shadow-xs dark:border-stone-800 dark:bg-stone-950">
+        <section className="space-y-4 rounded-xl border border-stone-200 bg-white p-4 shadow-xs sm:p-5 dark:border-stone-800 dark:bg-stone-950">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-display text-base font-bold">Email Inquiry Alerts</h2>
@@ -773,7 +773,7 @@ export default function AdminSettingsPage() {
               type="button"
               disabled={sendingTest}
               onClick={() => void handleSendTest()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:hover:border-stone-600 dark:hover:bg-stone-800"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] sm:min-h-[32px] dark:border-stone-700 dark:hover:border-stone-600 dark:hover:bg-stone-800"
             >
               <Send className="h-3.5 w-3.5" />
               <span>{sendingTest ? 'Sending...' : 'Send test email'}</span>
@@ -795,7 +795,7 @@ export default function AdminSettingsPage() {
                     notifications: {...settings.notifications, alertRecipientEmail: e.target.value},
                   })
                 }
-                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+                className="min-h-[44px] w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base sm:min-h-[38px] sm:text-sm dark:border-stone-700 dark:bg-stone-900"
               />
             </div>
             <div>
@@ -812,7 +812,7 @@ export default function AdminSettingsPage() {
                     notifications: {...settings.notifications, fromMailboxName: e.target.value},
                   })
                 }
-                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+                className="min-h-[44px] w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base sm:min-h-[38px] sm:text-sm dark:border-stone-700 dark:bg-stone-900"
               />
             </div>
           </div>
@@ -845,7 +845,7 @@ export default function AdminSettingsPage() {
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#CA8A04] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0284C7] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
+            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[#CA8A04] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0284C7] sm:min-h-[42px] sm:w-auto dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
           >
             <Save className="h-4 w-4" />
             <span>{saving ? 'Saving...' : 'Save Settings'}</span>
@@ -854,7 +854,7 @@ export default function AdminSettingsPage() {
       </form>
 
       {/* Owner-only Data Backup, Restore & Reset */}
-      <section className="space-y-4 rounded-xl border border-stone-200 bg-white p-5 shadow-xs dark:border-stone-800 dark:bg-stone-950">
+      <section className="space-y-4 rounded-xl border border-stone-200 bg-white p-4 shadow-xs sm:p-5 dark:border-stone-800 dark:bg-stone-950">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
@@ -894,7 +894,7 @@ export default function AdminSettingsPage() {
               type="button"
               disabled={exportingBackup}
               onClick={() => void handleExportBackup()}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#0284C7]/45 bg-[#E0F2FE]/55 px-4 py-2 text-xs font-semibold text-[#0369A1] transition hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white disabled:opacity-50 dark:border-[#38BDF8]/40 dark:bg-[#38BDF8]/12 dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-[#0284C7]/45 bg-[#E0F2FE]/55 px-4 py-2 text-xs font-semibold text-[#0369A1] transition hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white disabled:opacity-50 sm:min-h-[38px] dark:border-[#38BDF8]/40 dark:bg-[#38BDF8]/12 dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
             >
               <Download className="h-3.5 w-3.5" />
               <span>{exportingBackup ? 'Preparing Backup...' : 'Download Backup (.json)'}</span>
@@ -923,7 +923,7 @@ export default function AdminSettingsPage() {
                 type="button"
                 disabled={restoring}
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-stone-300 bg-white px-4 py-2 text-xs font-semibold text-stone-800 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] disabled:opacity-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:hover:border-stone-600 dark:hover:bg-stone-800"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-stone-300 bg-white px-4 py-2 text-xs font-semibold text-stone-800 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] disabled:opacity-50 sm:min-h-[38px] dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:hover:border-stone-600 dark:hover:bg-stone-800"
               >
                 <Upload className="h-3.5 w-3.5" />
                 <span>Select Backup File (.json)</span>
@@ -944,7 +944,7 @@ export default function AdminSettingsPage() {
             <button
               type="button"
               onClick={handleOpenResetModal}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 dark:border-red-800 dark:bg-stone-950 dark:text-red-400 dark:hover:bg-red-950/40"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 sm:min-h-[38px] dark:border-red-800 dark:bg-stone-950 dark:text-red-400 dark:hover:bg-red-950/40"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Reset All Data...</span>
@@ -966,7 +966,7 @@ export default function AdminSettingsPage() {
               type="button"
               onClick={() => setPendingRestore(null)}
               disabled={restoring}
-              className="rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] disabled:opacity-50 dark:border-stone-700 dark:text-stone-200 dark:hover:border-stone-600 dark:hover:bg-stone-800"
+              className="min-h-[42px] rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] disabled:opacity-50 sm:min-h-[36px] dark:border-stone-700 dark:text-stone-200 dark:hover:border-stone-600 dark:hover:bg-stone-800"
             >
               Cancel
             </button>
@@ -974,7 +974,7 @@ export default function AdminSettingsPage() {
               type="button"
               onClick={() => void handleConfirmRestore()}
               disabled={restoring}
-              className="rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] disabled:opacity-50 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
+              className="min-h-[42px] rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] disabled:opacity-50 sm:min-h-[36px] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
             >
               {restoring ? 'Restoring...' : 'Restore Backup'}
             </button>
@@ -1032,7 +1032,7 @@ export default function AdminSettingsPage() {
               type="button"
               onClick={() => setResetModalOpen(false)}
               disabled={resetting}
-              className="rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] disabled:opacity-50 dark:border-stone-700 dark:text-stone-200 dark:hover:border-stone-600 dark:hover:bg-stone-800"
+              className="min-h-[42px] rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] disabled:opacity-50 sm:min-h-[36px] dark:border-stone-700 dark:text-stone-200 dark:hover:border-stone-600 dark:hover:bg-stone-800"
             >
               Cancel
             </button>
@@ -1040,7 +1040,7 @@ export default function AdminSettingsPage() {
               type="button"
               onClick={() => void handleConfirmReset()}
               disabled={resetting || resetConfirmText.trim().toUpperCase() !== 'RESET'}
-              className="rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-45"
+              className="min-h-[42px] rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-[36px]"
             >
               {resetting ? 'Resetting...' : 'Reset All Data'}
             </button>
@@ -1058,7 +1058,7 @@ export default function AdminSettingsPage() {
                 type="button"
                 disabled={exportingBackup}
                 onClick={() => void handleExportBackup()}
-                className="inline-flex items-center gap-1.5 rounded-md border border-red-300 bg-white px-2.5 py-1 text-xs font-semibold text-red-800 hover:bg-red-50 dark:border-red-800 dark:bg-stone-900 dark:text-red-300"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-red-300 bg-white px-2.5 py-1 text-xs font-semibold text-red-800 hover:bg-red-50 sm:min-h-[30px] dark:border-red-800 dark:bg-stone-900 dark:text-red-300"
               >
                 <Download className="h-3 w-3" />
                 <span>{exportingBackup ? 'Downloading...' : 'Download Backup First'}</span>
@@ -1122,7 +1122,7 @@ export default function AdminSettingsPage() {
               onChange={(e) => setResetConfirmText(e.target.value)}
               placeholder="RESET"
               autoComplete="off"
-              className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-mono uppercase dark:border-stone-700 dark:bg-stone-900"
+              className="min-h-[44px] w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base font-mono uppercase sm:min-h-[38px] sm:text-sm dark:border-stone-700 dark:bg-stone-900"
             />
           </div>
         </div>

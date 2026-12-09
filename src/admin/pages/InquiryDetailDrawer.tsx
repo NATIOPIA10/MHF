@@ -77,7 +77,7 @@ export function InquiryDetailDrawer({
                 <button
                   type="button"
                   onClick={() => void onRestore(inquiry.id)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-emerald-400 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 sm:min-h-[34px] dark:text-emerald-300 dark:hover:bg-emerald-950/40"
                 >
                   <ArchiveRestore className="h-3.5 w-3.5" />
                   <span>Restore</span>
@@ -86,7 +86,7 @@ export function InquiryDetailDrawer({
                 <button
                   type="button"
                   onClick={() => setConfirmMode('archive')}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] sm:min-h-[34px] dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   <span>Archive</span>
@@ -97,7 +97,7 @@ export function InquiryDetailDrawer({
                 <button
                   type="button"
                   onClick={() => setConfirmMode('permanent')}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-950/40"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 sm:min-h-[34px] dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-950/40"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   <span>Delete Permanently</span>
@@ -108,7 +108,7 @@ export function InquiryDetailDrawer({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg bg-[#141413] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0284C7] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
+              className="min-h-[40px] rounded-lg bg-[#141413] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0284C7] sm:min-h-[34px] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
             >
               Done
             </button>
@@ -127,7 +127,7 @@ export function InquiryDetailDrawer({
             <button
               type="button"
               onClick={() => void onToggleRead(inquiry.id, !inquiry.read)}
-              className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-semibold text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800"
+              className="min-h-[38px] rounded-lg border border-stone-300 bg-white px-3 py-1 text-xs font-semibold text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] sm:min-h-[30px] dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800"
             >
               Mark as {inquiry.read ? 'unread' : 'read'}
             </button>
@@ -144,7 +144,7 @@ export function InquiryDetailDrawer({
                   key={stage}
                   type="button"
                   onClick={() => void onStatusChange(inquiry.id, stage)}
-                  className={`rounded-lg border px-3 py-1.5 text-xs font-semibold capitalize transition ${
+                  className={`min-h-[38px] rounded-lg border px-3 py-1.5 text-xs font-semibold capitalize transition sm:min-h-[32px] ${
                     inquiry.status === stage
                       ? 'border-[#CA8A04] bg-[#CA8A04] text-white dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-stone-950'
                       : 'border-stone-300 bg-white text-stone-700 hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800'
@@ -261,7 +261,7 @@ export function InquiryDetailDrawer({
               </ul>
             )}
 
-            <form onSubmit={(e) => void handleNoteSubmit(e)} className="flex gap-2">
+            <form onSubmit={(e) => void handleNoteSubmit(e)} className="flex flex-col gap-2 sm:flex-row">
               <label htmlFor="inquiry-internal-note" className="sr-only">
                 Add internal note
               </label>
@@ -271,12 +271,12 @@ export function InquiryDetailDrawer({
                 value={noteText}
                 onChange={(e) => setNoteText(e.target.value)}
                 placeholder="Write a follow-up note..."
-                className="flex-1 rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs text-stone-900 focus:border-[#CA8A04] focus:outline-none dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+                className="min-h-[44px] flex-1 rounded-lg border border-stone-300 bg-white px-3 py-2 text-base text-stone-900 focus:border-[#CA8A04] focus:outline-none sm:min-h-[38px] sm:text-xs dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
               />
               <button
                 type="submit"
                 disabled={savingNote || !noteText.trim()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#CA8A04] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] disabled:opacity-45 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-[#CA8A04] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] disabled:opacity-45 sm:min-h-[38px] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
               >
                 <Send className="h-3.5 w-3.5" />
                 <span>Add note</span>

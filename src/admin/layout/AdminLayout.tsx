@@ -191,9 +191,9 @@ export function AdminLayout() {
             type="button"
             onClick={() => setMobileMenuOpen(false)}
             aria-label="Close navigation menu"
-            className="rounded-lg p-1.5 text-stone-500 transition hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-200"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-stone-500 transition hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-200"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" />
           </button>
         ) : (
           <button
@@ -238,7 +238,9 @@ export function AdminLayout() {
                         onClick={() => isMobile && setMobileMenuOpen(false)}
                         title={adminLang === 'en' ? item.labelEn : item.labelAm}
                         className={({isActive}) =>
-                          `flex items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-sm transition ${
+                          `flex items-center justify-between gap-2.5 rounded-lg px-3 ${
+                            isMobile ? 'min-h-[44px] py-2.5' : 'py-2'
+                          } text-sm transition ${
                             isActive
                               ? 'bg-[#CA8A04]/15 font-semibold text-[#92400E] dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
                               : 'font-medium text-stone-700 hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-stone-300 dark:hover:bg-stone-900 dark:hover:text-white'
@@ -274,12 +276,12 @@ export function AdminLayout() {
         })}
       </nav>
 
-      <div className="border-t border-stone-200 p-3 dark:border-stone-800">
+      <div className="border-t border-stone-200 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] dark:border-stone-800">
         <Link
           to="/"
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center justify-center gap-2 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm font-semibold text-stone-800 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200 dark:hover:border-[#38BDF8] dark:hover:bg-[#38BDF8]/15 dark:hover:text-[#7DD3FC]"
+          className="flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm font-semibold text-stone-800 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200 dark:hover:border-[#38BDF8] dark:hover:bg-[#38BDF8]/15 dark:hover:text-[#7DD3FC]"
         >
           <ExternalLink className="h-4 w-4 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" />
           {(!collapsed || isMobile) && <span>Public Website</span>}
@@ -328,22 +330,22 @@ export function AdminLayout() {
         )}
 
         {/* Topbar */}
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-stone-200 bg-white/90 px-4 py-3.5 backdrop-blur-md sm:px-6 dark:border-stone-800 dark:bg-stone-950/90">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-2.5 border-b border-stone-200 bg-white/90 px-3.5 py-2.5 backdrop-blur-md sm:gap-3 sm:px-6 sm:py-3.5 dark:border-stone-800 dark:bg-stone-950/90">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation menu"
-              className="rounded-lg border border-stone-200 p-2 text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] lg:hidden dark:border-stone-800 dark:text-stone-200 dark:hover:bg-stone-900"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-stone-200 text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] lg:hidden dark:border-stone-800 dark:text-stone-200 dark:hover:bg-stone-900"
             >
               <Menu className="h-4 w-4" />
             </button>
-            <p className="truncate font-display text-lg font-semibold tracking-tight text-stone-900 dark:text-white">
+            <p className="truncate font-display text-base font-semibold tracking-tight text-stone-900 sm:text-lg dark:text-white">
               {pageTitle}
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             {user && (
               <div className="hidden items-center gap-2 rounded-lg border border-stone-200 bg-stone-50 px-3 py-1.5 sm:flex dark:border-stone-800 dark:bg-stone-900">
                 <span className="max-w-[150px] truncate text-xs font-semibold text-stone-800 dark:text-stone-200">
@@ -360,7 +362,7 @@ export function AdminLayout() {
               type="button"
               onClick={() => setAdminLang(adminLang === 'en' ? 'am' : 'en')}
               aria-label="Toggle admin language"
-              className="rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-800 dark:text-stone-200 dark:hover:border-[#FACC15] dark:hover:bg-stone-900 dark:hover:text-[#FACC15]"
+              className="inline-flex min-h-[40px] items-center rounded-lg border border-stone-200 px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] sm:min-h-[34px] sm:px-3 dark:border-stone-800 dark:text-stone-200 dark:hover:border-[#FACC15] dark:hover:bg-stone-900 dark:hover:text-[#FACC15]"
             >
               {adminLang === 'en' ? 'EN / አማ' : 'አማ / EN'}
             </button>
@@ -369,7 +371,7 @@ export function AdminLayout() {
               type="button"
               onClick={toggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-              className="rounded-lg border border-stone-200 p-2 text-stone-700 transition hover:border-[#0284C7] hover:text-[#0284C7] dark:border-stone-800 dark:text-stone-200 dark:hover:border-[#38BDF8] dark:hover:text-[#38BDF8]"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-stone-200 text-stone-700 transition hover:border-[#0284C7] hover:text-[#0284C7] sm:h-9 sm:w-9 dark:border-stone-800 dark:text-stone-200 dark:hover:border-[#38BDF8] dark:hover:text-[#38BDF8]"
             >
               {theme === 'dark' ? <Sun className="h-4 w-4 text-[#FACC15]" /> : <Moon className="h-4 w-4 text-[#0284C7]" />}
             </button>
@@ -378,7 +380,7 @@ export function AdminLayout() {
               type="button"
               onClick={() => void handleLogout()}
               aria-label="Sign out"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-stone-700 transition hover:border-red-300 hover:bg-red-50 hover:text-red-700 dark:border-stone-800 dark:text-stone-200 dark:hover:border-red-900/60 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1.5 rounded-lg border border-stone-200 px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-stone-700 transition hover:border-red-300 hover:bg-red-50 hover:text-red-700 sm:min-h-[34px] sm:px-3 dark:border-stone-800 dark:text-stone-200 dark:hover:border-red-900/60 dark:hover:bg-red-950/40 dark:hover:text-red-300"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Sign out</span>
@@ -402,14 +404,14 @@ export function AdminLayout() {
             <button
               type="button"
               onClick={() => void handleLogout()}
-              className="rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
+              className="min-h-[42px] rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] sm:min-h-[36px] dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
             >
               Sign out now
             </button>
             <button
               type="button"
               onClick={extendSession}
-              className="rounded-lg bg-[#CA8A04] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
+              className="min-h-[42px] rounded-lg bg-[#CA8A04] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] sm:min-h-[36px] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
             >
               Stay signed in
             </button>

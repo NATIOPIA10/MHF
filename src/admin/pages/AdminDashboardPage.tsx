@@ -95,7 +95,7 @@ export default function AdminDashboardPage() {
               type="button"
               onClick={() => void loadDashboard(true)}
               disabled={loading || refreshing}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 shadow-xs transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] disabled:opacity-50 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200 dark:hover:border-[#FACC15] dark:hover:bg-stone-800 dark:hover:text-[#FACC15]"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 shadow-xs transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] disabled:opacity-50 sm:min-h-[36px] dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200 dark:hover:border-[#FACC15] dark:hover:bg-stone-800 dark:hover:text-[#FACC15]"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
               <span>{isEn ? 'Refresh' : 'አድስ'}</span>
@@ -121,10 +121,10 @@ export default function AdminDashboardPage() {
       )}
 
       {/* Primary KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
         <Link
           to="/admin/inquiries"
-          className="rounded-xl border border-stone-200 bg-white p-4 shadow-xs transition hover:border-[#0284C7] dark:border-stone-800 dark:bg-stone-950 dark:hover:border-[#FACC15]"
+          className="rounded-xl border border-stone-200 bg-white p-3.5 shadow-xs transition hover:border-[#0284C7] sm:p-4 dark:border-stone-800 dark:bg-stone-950 dark:hover:border-[#FACC15]"
         >
           <div className="flex items-center justify-between text-xs font-semibold text-stone-500 dark:text-stone-400">
             <span>{isEn ? 'New Inquiries' : 'አዲስ ጥያቄዎች'}</span>
@@ -194,7 +194,7 @@ export default function AdminDashboardPage() {
 
         <Link
           to="/admin/ads"
-          className="rounded-xl border border-stone-200 bg-white p-4 shadow-xs transition hover:border-[#0284C7] dark:border-stone-800 dark:bg-stone-950 dark:hover:border-[#FACC15]"
+          className="col-span-2 rounded-xl border border-stone-200 bg-white p-3.5 shadow-xs transition hover:border-[#0284C7] sm:col-span-2 sm:p-4 xl:col-span-1 dark:border-stone-800 dark:bg-stone-950 dark:hover:border-[#FACC15]"
         >
           <div className="flex items-center justify-between text-xs font-semibold text-stone-500 dark:text-stone-400">
             <span>{isEn ? 'Live Promos / Ads' : 'ንቁ ማስታወቂያዎች'}</span>
@@ -211,7 +211,7 @@ export default function AdminDashboardPage() {
 
       {/* Live Website Catalog & Company Snapshot */}
       <section aria-label={isEn ? 'Catalog and company summary' : 'የድረ-ገጽ ይዘት ማጠቃለያ'}>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">
           <Link
             to="/admin/projects"
             className="rounded-xl border border-stone-200 bg-white p-3.5 shadow-xs transition hover:border-[#0284C7] dark:border-stone-800 dark:bg-stone-950 dark:hover:border-[#FACC15]"
@@ -374,7 +374,7 @@ export default function AdminDashboardPage() {
               <button
                 type="button"
                 onClick={() => setChartRange('weekly')}
-                className={`rounded-md px-2.5 py-1 transition ${
+                className={`min-h-[36px] rounded-md px-3 py-1 transition sm:min-h-[30px] sm:px-2.5 ${
                   chartRange === 'weekly'
                     ? 'bg-[#141413] text-white shadow-xs dark:bg-[#FACC15] dark:text-[#141413]'
                     : 'text-stone-600 hover:text-[#0369A1] dark:text-stone-400 dark:hover:text-white'
@@ -385,7 +385,7 @@ export default function AdminDashboardPage() {
               <button
                 type="button"
                 onClick={() => setChartRange('daily')}
-                className={`rounded-md px-2.5 py-1 transition ${
+                className={`min-h-[36px] rounded-md px-3 py-1 transition sm:min-h-[30px] sm:px-2.5 ${
                   chartRange === 'daily'
                     ? 'bg-[#141413] text-white shadow-xs dark:bg-[#FACC15] dark:text-[#141413]'
                     : 'text-stone-600 hover:text-[#0369A1] dark:text-stone-400 dark:hover:text-white'
@@ -474,7 +474,7 @@ export default function AdminDashboardPage() {
               <p className="mb-2 text-xs font-semibold tracking-wider text-stone-500 uppercase dark:text-stone-400">
                 {isEn ? 'Pipeline Status' : 'የጥያቄዎች ሁኔታ'}
               </p>
-              <div className="grid grid-cols-5 gap-1.5 text-center">
+              <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-5 sm:gap-1.5">
                 {(
                   [
                     ['new', isEn ? 'New' : 'አዲስ'],
@@ -486,7 +486,9 @@ export default function AdminDashboardPage() {
                 ).map(([key, label]) => (
                   <div
                     key={key}
-                    className="rounded-lg border border-stone-200 bg-stone-50 px-1.5 py-2 dark:border-stone-800 dark:bg-stone-900"
+                    className={`rounded-lg border border-stone-200 bg-stone-50 px-2 py-2.5 sm:px-1.5 sm:py-2 dark:border-stone-800 dark:bg-stone-900 ${
+                      key === 'closed' ? 'col-span-2 sm:col-span-1' : ''
+                    }`}
                   >
                     <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
                       {label}

@@ -140,7 +140,7 @@ export function HomeBannerCarousel({lang}: HomeBannerCarouselProps) {
         </div>
 
         {/* Fixed aspect ratio container (16:10 on mobile, ~21:9 on desktop) prevents layout shift */}
-        <div className="relative aspect-[16/10] min-h-[250px] w-full overflow-hidden sm:min-h-0 md:aspect-[21/9]">
+        <div className="relative aspect-[16/10] min-h-[290px] w-full overflow-hidden sm:min-h-0 md:aspect-[21/9]">
           <AnimatePresence initial={false} custom={direction}>
             <motion.div
               key={currentAd.id}
@@ -179,7 +179,7 @@ export function HomeBannerCarousel({lang}: HomeBannerCarouselProps) {
                 className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/20 sm:hidden"
               />
 
-              <div className="relative z-10 flex h-full flex-col justify-center p-5 sm:p-10 md:px-16 lg:px-20">
+              <div className="relative z-10 flex h-full flex-col justify-center p-5 pb-14 sm:p-10 md:px-16 lg:px-20">
                 <div className="max-w-2xl">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded border border-white/25 bg-black/55 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-stone-200 uppercase backdrop-blur-sm">
@@ -204,7 +204,7 @@ export function HomeBannerCarousel({lang}: HomeBannerCarouselProps) {
                     <AdCtaLink
                       ad={currentAd}
                       lang={lang}
-                      className="inline-flex min-h-[38px] items-center gap-2 rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-all duration-150 hover:bg-[#0284C7] hover:text-white active:scale-[0.98] sm:min-h-[44px] sm:px-5 sm:py-2.5 sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
+                      className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-all duration-150 hover:bg-[#0284C7] hover:text-white active:scale-[0.98] sm:min-h-[44px] sm:px-5 sm:py-2.5 sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
                     >
                       <span>{currentAd.ctaLabel[lang]}</span>
                       <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -236,12 +236,12 @@ export function HomeBannerCarousel({lang}: HomeBannerCarouselProps) {
               </button>
 
               {/* Mobile bottom-right arrow controls so text stays clear on 360px screens */}
-              <div className="absolute right-3 bottom-2.5 z-20 flex items-center gap-1.5 sm:hidden">
+              <div className="absolute right-3 bottom-2.5 z-20 flex items-center gap-2 sm:hidden">
                 <button
                   type="button"
                   onClick={goToPrev}
                   aria-label={lang === 'en' ? 'Previous promotion' : 'ቀዳሚ ማስታወቂያ'}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white backdrop-blur-md hover:border-[#38BDF8] hover:text-[#7DD3FC] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15] dark:hover:border-[#FACC15] dark:hover:text-[#FACC15]"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/65 text-white backdrop-blur-md hover:border-[#38BDF8] hover:text-[#7DD3FC] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15] dark:hover:border-[#FACC15] dark:hover:text-[#FACC15]"
                 >
                   <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -249,7 +249,7 @@ export function HomeBannerCarousel({lang}: HomeBannerCarouselProps) {
                   type="button"
                   onClick={goToNext}
                   aria-label={lang === 'en' ? 'Next promotion' : 'ቀጣይ ማስታወቂያ'}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white backdrop-blur-md hover:border-[#38BDF8] hover:text-[#7DD3FC] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15] dark:hover:border-[#FACC15] dark:hover:text-[#FACC15]"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/65 text-white backdrop-blur-md hover:border-[#38BDF8] hover:text-[#7DD3FC] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15] dark:hover:border-[#FACC15] dark:hover:text-[#FACC15]"
                 >
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -258,7 +258,7 @@ export function HomeBannerCarousel({lang}: HomeBannerCarouselProps) {
               <div
                 role="tablist"
                 aria-label={lang === 'en' ? 'Promotion slides' : 'የማስታወቂያ ስላይዶች'}
-                className="absolute bottom-3 left-5 z-20 flex items-center gap-1.5 sm:left-1/2 sm:-translate-x-1/2"
+                className="absolute bottom-3 left-4 z-20 flex items-center gap-1 sm:left-1/2 sm:-translate-x-1/2"
               >
                 {ads.map((ad, idx) => {
                   const active = idx === safeIndex;
@@ -274,10 +274,14 @@ export function HomeBannerCarousel({lang}: HomeBannerCarouselProps) {
                           : `ማስታወቂያ ${idx + 1} አሳይ፡ ${ad.title.am}`
                       }
                       onClick={() => goToIndex(idx)}
-                      className={`h-2 rounded-full transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15] ${
-                        active ? 'w-6 bg-[#FACC15]' : 'w-2 bg-white/50 hover:bg-white/80'
-                      }`}
-                    />
+                      className="inline-flex min-h-[32px] items-center justify-center px-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
+                    >
+                      <span
+                        className={`block h-2 rounded-full transition-all ${
+                          active ? 'w-6 bg-[#FACC15]' : 'w-2 bg-white/55 hover:bg-white/85'
+                        }`}
+                      />
+                    </button>
                   );
                 })}
               </div>

@@ -80,11 +80,11 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="admin-portal flex min-h-screen flex-col justify-between bg-[#FAF9F6] px-4 py-8 text-stone-900 dark:bg-[#0B0B0A] dark:text-stone-100">
+    <div className="admin-portal flex min-h-screen flex-col justify-between bg-[#FAF9F6] px-4 py-5 text-stone-900 sm:py-8 dark:bg-[#0B0B0A] dark:text-stone-100">
       <div className="mx-auto flex w-full max-w-md items-center justify-between">
         <Link
           to="/"
-          className="text-sm font-medium text-stone-600 transition hover:text-[#0284C7] dark:text-stone-400 dark:hover:text-[#FACC15]"
+          className="inline-flex min-h-[40px] items-center text-sm font-medium text-stone-600 transition hover:text-[#0284C7] dark:text-stone-400 dark:hover:text-[#FACC15]"
         >
           ← Back to public website
         </Link>
@@ -92,13 +92,13 @@ export default function AdminLoginPage() {
           type="button"
           onClick={toggleTheme}
           aria-label="Toggle theme"
-          className="rounded-lg border border-stone-200 bg-white p-2 text-stone-700 transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200 dark:hover:border-stone-700 dark:hover:bg-stone-800"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-700 transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200 dark:hover:border-stone-700 dark:hover:bg-stone-800"
         >
           {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </button>
       </div>
 
-      <div className="mx-auto my-8 w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-xl sm:p-8 dark:border-stone-800 dark:bg-stone-950">
+      <div className="mx-auto my-6 w-full max-w-md rounded-2xl border border-stone-200 bg-white p-5 shadow-xl sm:my-8 sm:p-8 dark:border-stone-800 dark:bg-stone-950">
         <div className="flex items-center gap-3.5">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-stone-200 bg-[#FAF9F6] dark:border-stone-800 dark:bg-stone-900">
             <BrandLogoMark className="h-7 w-7 shrink-0" />
@@ -144,7 +144,7 @@ export default function AdminLoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={isPhpBackend ? 'you@example.com' : 'owner@mhf-demo.local'}
-                className="w-full rounded-lg border border-stone-300 bg-white py-2.5 pr-3 pl-9 text-sm text-stone-900 focus:border-[#CA8A04] focus:outline-none focus:ring-2 focus:ring-[#CA8A04]/25 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:focus:border-[#FACC15]"
+                className="min-h-[46px] w-full rounded-lg border border-stone-300 bg-white py-2.5 pr-3 pl-9 text-base text-stone-900 focus:border-[#CA8A04] focus:outline-none focus:ring-2 focus:ring-[#CA8A04]/25 sm:min-h-[42px] sm:text-sm dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:focus:border-[#FACC15]"
               />
             </div>
           </div>
@@ -166,7 +166,7 @@ export default function AdminLoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
-                className="w-full rounded-lg border border-stone-300 bg-white py-2.5 pr-3 pl-9 text-sm text-stone-900 focus:border-[#CA8A04] focus:outline-none focus:ring-2 focus:ring-[#CA8A04]/25 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:focus:border-[#FACC15]"
+                className="min-h-[46px] w-full rounded-lg border border-stone-300 bg-white py-2.5 pr-3 pl-9 text-base text-stone-900 focus:border-[#CA8A04] focus:outline-none focus:ring-2 focus:ring-[#CA8A04]/25 sm:min-h-[42px] sm:text-sm dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:focus:border-[#FACC15]"
               />
             </div>
           </div>
@@ -192,7 +192,7 @@ export default function AdminLoginPage() {
           <button
             type="submit"
             disabled={submitting || lockSecondsLeft > 0}
-            className="w-full rounded-lg bg-[#141413] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0284C7] disabled:opacity-50 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
+            className="min-h-[46px] w-full rounded-lg bg-[#141413] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0284C7] disabled:opacity-50 sm:min-h-[42px] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
           >
             {submitting ? 'Signing in...' : 'Sign in'}
           </button>
@@ -205,7 +205,7 @@ export default function AdminLoginPage() {
               type="button"
               onClick={() => setDemoOpen((o) => !o)}
               aria-expanded={demoOpen}
-              className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-xs font-semibold text-stone-700 transition-colors hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:text-stone-300 dark:hover:bg-stone-900 dark:hover:text-white"
+              className="flex min-h-[40px] w-full items-center justify-between rounded-lg px-2 py-1.5 text-xs font-semibold text-stone-700 transition-colors hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:text-stone-300 dark:hover:bg-stone-900 dark:hover:text-white"
             >
               <span>Demo accounts (prototype shortcut)</span>
               {demoOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -239,7 +239,7 @@ export default function AdminLoginPage() {
                       <button
                         type="button"
                         onClick={() => setEmail(acc.email)}
-                        className="rounded border border-stone-300 px-2.5 py-1 text-xs font-medium text-stone-700 transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-300 dark:hover:border-stone-600 dark:hover:bg-stone-800 dark:hover:text-white"
+                        className="min-h-[38px] rounded border border-stone-300 px-2.5 py-1 text-xs font-medium text-stone-700 transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] sm:min-h-[30px] dark:border-stone-700 dark:text-stone-300 dark:hover:border-stone-600 dark:hover:bg-stone-800 dark:hover:text-white"
                       >
                         Fill email
                       </button>
@@ -247,7 +247,7 @@ export default function AdminLoginPage() {
                         type="button"
                         disabled={submitting}
                         onClick={() => void handleDemoSignIn(acc.id)}
-                        className="rounded bg-[#CA8A04] px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-[#0284C7] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
+                        className="min-h-[38px] rounded bg-[#CA8A04] px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-[#0284C7] sm:min-h-[30px] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
                       >
                         Demo sign-in
                       </button>

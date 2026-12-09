@@ -128,13 +128,13 @@ export function DataTable<T extends {id: string}>({
                 }}
                 placeholder={searchPlaceholder}
                 aria-label={searchPlaceholder}
-                className="w-full rounded-lg border border-stone-300 bg-white py-2 pr-3 pl-9 text-sm text-stone-900 shadow-xs transition focus:border-[#CA8A04] focus:outline-none focus:ring-2 focus:ring-[#CA8A04]/25 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:focus:border-[#FACC15]"
+                className="min-h-[44px] w-full rounded-lg border border-stone-300 bg-white py-2 pr-3 pl-9 text-base text-stone-900 shadow-xs transition focus:border-[#CA8A04] focus:outline-none focus:ring-2 focus:ring-[#CA8A04]/25 sm:min-h-[38px] sm:text-sm dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:focus:border-[#FACC15]"
               />
             </div>
           ) : (
             <div />
           )}
-          {toolbarExtra && <div className="flex flex-wrap items-center gap-2">{toolbarExtra}</div>}
+          {toolbarExtra && <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">{toolbarExtra}</div>}
         </div>
       )}
 
@@ -253,15 +253,15 @@ export function DataTable<T extends {id: string}>({
             Showing {sorted.length === 0 ? 0 : (safePage - 1) * pageSize + 1}–
             {Math.min(safePage * pageSize, sorted.length)} of {sorted.length}
           </span>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               disabled={safePage <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               aria-label="Previous page"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-stone-300 bg-white transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] disabled:opacity-40 dark:border-stone-700 dark:bg-stone-900 dark:hover:bg-stone-800"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-stone-300 bg-white transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] disabled:opacity-40 sm:h-8 sm:w-8 dark:border-stone-700 dark:bg-stone-900 dark:hover:bg-stone-800"
             >
-              <ChevronLeft className="h-3.5 w-3.5" />
+              <ChevronLeft className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
             </button>
             <span className="px-2 font-medium tabular-nums">
               {safePage} / {totalPages}
@@ -271,9 +271,9 @@ export function DataTable<T extends {id: string}>({
               disabled={safePage >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               aria-label="Next page"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-stone-300 bg-white transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] disabled:opacity-40 dark:border-stone-700 dark:bg-stone-900 dark:hover:bg-stone-800"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-stone-300 bg-white transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] disabled:opacity-40 sm:h-8 sm:w-8 dark:border-stone-700 dark:bg-stone-900 dark:hover:bg-stone-800"
             >
-              <ChevronRight className="h-3.5 w-3.5" />
+              <ChevronRight className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
             </button>
           </div>
         </div>

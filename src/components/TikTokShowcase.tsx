@@ -350,7 +350,7 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                         )}
 
                         {/* Top Translucent Glass Controls Inside Center Card */}
-                        <div className="pointer-events-none absolute top-3.5 right-3.5 left-3.5 z-20 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                        <div className="pointer-events-none absolute top-3 right-3 left-3 z-20 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:top-3.5 sm:right-3.5 sm:left-3.5">
                           <div className="pointer-events-auto justify-self-start">
                             {isPlayingInline && (
                               <button
@@ -360,9 +360,9 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                                   setPlayingReelId(null);
                                 }}
                                 aria-label="Stop inline video preview"
-                                className="inline-flex h-8 items-center gap-1 rounded-full border border-white/25 bg-black/45 px-3 text-[11px] font-medium text-white backdrop-blur-xl transition-colors hover:bg-black/70 cursor-pointer"
+                                className="inline-flex h-10 items-center gap-1 rounded-full border border-white/25 bg-black/55 px-3 text-xs font-medium text-white backdrop-blur-xl transition-colors hover:bg-black/75 cursor-pointer sm:h-8 sm:text-[11px]"
                               >
-                                <RotateCcw className="h-3 w-3" />
+                                <RotateCcw className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
                                 <span>{lang === 'en' ? 'Preview' : 'መልስ'}</span>
                               </button>
                             )}
@@ -374,7 +374,7 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                               e.stopPropagation();
                               setExpandedReel(reel);
                             }}
-                            className="pointer-events-auto justify-self-center inline-flex h-8 items-center gap-1.5 rounded-full border border-[#38BDF8]/60 bg-black/55 px-3.5 text-xs font-semibold text-[#7DD3FC] shadow-md backdrop-blur-xl transition-colors hover:border-[#38BDF8] hover:bg-[#38BDF8] hover:text-[#0B0B0A] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#38BDF8]"
+                            className="pointer-events-auto justify-self-center inline-flex h-10 items-center gap-1.5 rounded-full border border-[#38BDF8]/60 bg-black/60 px-4 text-xs font-semibold text-[#7DD3FC] shadow-md backdrop-blur-xl transition-colors hover:border-[#38BDF8] hover:bg-[#38BDF8] hover:text-[#0B0B0A] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#38BDF8] sm:h-8 sm:px-3.5"
                           >
                             <Maximize2 className="h-3.5 w-3.5" />
                             <span>{lang === 'en' ? 'Expand' : 'አስፋ'}</span>
@@ -387,9 +387,9 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                             onClick={(e) => e.stopPropagation()}
                             aria-label="Open video on TikTok"
                             title="Open on TikTok"
-                            className="pointer-events-auto justify-self-end inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-xl transition-colors hover:bg-[#FACC15] hover:border-[#FACC15] hover:text-[#141413] focus-visible:outline-2 focus-visible:outline-white"
+                            className="pointer-events-auto justify-self-end inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-xl transition-colors hover:bg-[#FACC15] hover:border-[#FACC15] hover:text-[#141413] focus-visible:outline-2 focus-visible:outline-white sm:h-8 sm:w-8"
                           >
-                            <TikTokIcon className="h-3.5 w-3.5" />
+                            <TikTokIcon className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                           </a>
                         </div>
                       </div>
@@ -513,7 +513,7 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
           </div>
 
           {/* Pagination Dots Beneath Dock */}
-          <div className="mt-4 flex items-center justify-center gap-2" role="tablist" aria-label="TikTok reel slides">
+          <div className="mt-3 flex items-center justify-center gap-1" role="tablist" aria-label="TikTok reel slides">
             {reels.map((reel, idx) => {
               const active = idx === safeActiveIndex;
               return (
@@ -524,10 +524,14 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                   aria-selected={active}
                   aria-label={`Select reel ${idx + 1}: ${reel.title}`}
                   onClick={() => jumpToReel(idx)}
-                  className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
-                    active ? 'w-6 bg-[#FACC15]' : 'w-1.5 bg-white/35 hover:bg-white/65'
-                  }`}
-                />
+                  className="inline-flex min-h-[34px] items-center justify-center px-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FACC15]"
+                >
+                  <span
+                    className={`block h-1.5 rounded-full transition-all duration-300 ${
+                      active ? 'w-6 bg-[#FACC15]' : 'w-2 bg-white/35 hover:bg-white/65'
+                    }`}
+                  />
+                </button>
               );
             })}
           </div>
@@ -548,7 +552,7 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                 role="dialog"
                 aria-modal="true"
                 aria-label={expandedReel.title}
-                className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 backdrop-blur-lg"
+                className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-2.5 backdrop-blur-lg sm:p-4"
               >
                 <motion.div
                   initial={{opacity: 0, scale: 0.96, y: 12}}
@@ -556,18 +560,18 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                   exit={{opacity: 0, scale: 0.97, y: 10}}
                   transition={{duration: 0.25, ease: EASE_SMOOTH}}
                   onClick={(e) => e.stopPropagation()}
-                  className="relative grid max-h-[90dvh] w-full max-w-4xl grid-cols-1 overflow-y-auto rounded-3xl border border-[#FACC15]/35 bg-[#121210] text-white shadow-2xl md:grid-cols-12 md:overflow-hidden"
+                  className="relative grid max-h-[92dvh] w-full max-w-4xl grid-cols-1 overflow-y-auto rounded-2xl border border-[#FACC15]/35 bg-[#121210] text-white shadow-2xl sm:rounded-3xl md:grid-cols-12 md:overflow-hidden"
                 >
               <button
                 type="button"
                 onClick={() => setExpandedReel(null)}
                 aria-label="Close reel theater"
-                className="absolute top-4 right-4 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/65 text-white backdrop-blur-md transition-colors hover:bg-black cursor-pointer"
+                className="absolute top-3 right-3 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-black/75 text-white backdrop-blur-md transition-colors hover:bg-black cursor-pointer sm:top-4 sm:right-4 sm:h-10 sm:w-10"
               >
                 <X className="h-5 w-5" />
               </button>
 
-              <div className="aspect-[9/16] max-h-[65vh] w-full bg-black md:col-span-6 md:max-h-[82vh]">
+              <div className="aspect-[9/16] max-h-[58dvh] w-full bg-black md:col-span-6 md:max-h-[82vh]">
                 {expandedReel.isChannelCard ? (
                   expandedReel.posterImage ? (
                     <img
@@ -646,7 +650,7 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                   <button
                     type="button"
                     onClick={() => void handleCopyReelLink(expandedReel)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-white/10 cursor-pointer"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-white/10 cursor-pointer"
                   >
                     {copiedId === expandedReel.id ? (
                       <>

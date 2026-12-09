@@ -259,21 +259,21 @@ export function PropertiesPage() {
     sortBy !== 'newest';
 
   return (
-    <main className="min-h-[calc(100dvh-10rem)] w-full bg-[#FAF9F6]/65 px-4 py-12 transition-colors duration-300 sm:px-8 sm:py-16 lg:px-12 xl:px-16 2xl:px-20 dark:bg-[#0B0B0A]/70">
+    <main className="min-h-[calc(100dvh-10rem)] w-full bg-[#FAF9F6]/65 px-4 py-8 transition-colors duration-300 sm:px-8 sm:py-16 lg:px-12 xl:px-16 2xl:px-20 dark:bg-[#0B0B0A]/70">
       {/* Header */}
-      <section className="border-b border-stone-900/10 pb-10 dark:border-white/10">
+      <section className="border-b border-stone-900/10 pb-7 sm:pb-10 dark:border-white/10">
         <p className="text-xs font-semibold tracking-widest text-[#A16207] dark:text-[#FACC15]">
           {lang === 'en' ? 'ADDIS ABABA PROPERTY LISTINGS' : 'በአዲስ አበባ የሚሸጡ ንብረቶች'}
         </p>
         <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#141413] sm:text-5xl [text-wrap:balance] dark:text-white">
           {lang === 'en' ? 'Houses for Sale' : 'ቤቶች ለሽያጭ'}
         </h1>
-        <p className="mt-3 max-w-2xl text-base font-medium text-stone-700 sm:text-lg dark:text-stone-200">
+        <p className="mt-2.5 max-w-2xl text-sm font-medium text-stone-700 sm:mt-3 sm:text-lg dark:text-stone-200">
           {lang === 'en'
             ? 'Curated villas, apartments, condominiums, plots, and commercial spaces across Addis Ababa — including turnkey residences finished by MHF.'
             : 'በአዲስ አበባ የተመረጡ ቪላዎች፣ አፓርትመንቶች፣ ኮንዶሚኒየሞች፣ ቦታዎች እና የንግድ ህንጻዎች — በMHF የተጠናቀቁ ዘመናዊ ቤቶችን ጨምሮ።'}
         </p>
-        <p className="mt-3 inline-flex items-center gap-2 rounded-xl border border-[#0284C7]/40 bg-gradient-to-r from-[#E0F2FE]/85 to-[#0EA5E9]/14 px-4 py-2.5 text-xs font-semibold text-[#0369A1] shadow-sm dark:border-[#38BDF8]/35 dark:from-[#38BDF8]/15 dark:to-[#38BDF8]/05 dark:text-[#7DD3FC]">
+        <p className="mt-3 inline-flex items-center gap-2 rounded-xl border border-[#0284C7]/40 bg-gradient-to-r from-[#E0F2FE]/85 to-[#0EA5E9]/14 px-3.5 py-2 text-xs font-semibold text-[#0369A1] shadow-sm sm:px-4 sm:py-2.5 dark:border-[#38BDF8]/35 dark:from-[#38BDF8]/15 dark:to-[#38BDF8]/05 dark:text-[#7DD3FC]">
           <Info className="h-4 w-4 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
           <span>
             {lang === 'en'
@@ -377,7 +377,7 @@ export function PropertiesPage() {
 
         {/* Row 2: Price Range, Status, Finished by MHF Toggle */}
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-          <div className="grid grid-cols-2 gap-3 lg:col-span-5">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:col-span-5">
             <div>
               <label htmlFor="property-min-price" className="sr-only">
                 {lang === 'en' ? 'Min price in ETB' : 'ዝቅተኛ ዋጋ በብር'}
@@ -388,8 +388,8 @@ export function PropertiesPage() {
                 inputMode="numeric"
                 value={formatThousandsInput(minPriceDigits)}
                 onChange={(e) => setMinPriceDigits(sanitizeDigits(e.target.value))}
-                placeholder={lang === 'en' ? 'Min ETB (e.g. 8,000,000)' : 'ዝቅተኛ ዋጋ (ብር)'}
-                className="min-h-[44px] w-full rounded-xl border border-stone-900/15 bg-white/75 px-3.5 py-2.5 text-base text-[#141413] tabular-nums outline-none transition-colors placeholder:text-stone-400 focus:border-[#141413] sm:text-sm dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-stone-500 dark:focus:border-[#FACC15]"
+                placeholder={lang === 'en' ? 'Min ETB' : 'ዝቅተኛ (ብር)'}
+                className="min-h-[44px] w-full rounded-xl border border-stone-900/15 bg-white/75 px-3 py-2.5 text-base text-[#141413] tabular-nums outline-none transition-colors placeholder:text-stone-400 focus:border-[#141413] sm:px-3.5 sm:text-sm dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-stone-500 dark:focus:border-[#FACC15]"
               />
             </div>
             <div>
@@ -402,8 +402,8 @@ export function PropertiesPage() {
                 inputMode="numeric"
                 value={formatThousandsInput(maxPriceDigits)}
                 onChange={(e) => setMaxPriceDigits(sanitizeDigits(e.target.value))}
-                placeholder={lang === 'en' ? 'Max ETB (e.g. 40,000,000)' : 'ከፍተኛ ዋጋ (ብር)'}
-                className="min-h-[44px] w-full rounded-xl border border-stone-900/15 bg-white/75 px-3.5 py-2.5 text-base text-[#141413] tabular-nums outline-none transition-colors placeholder:text-stone-400 focus:border-[#141413] sm:text-sm dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-stone-500 dark:focus:border-[#FACC15]"
+                placeholder={lang === 'en' ? 'Max ETB' : 'ከፍተኛ (ብር)'}
+                className="min-h-[44px] w-full rounded-xl border border-stone-900/15 bg-white/75 px-3 py-2.5 text-base text-[#141413] tabular-nums outline-none transition-colors placeholder:text-stone-400 focus:border-[#141413] sm:px-3.5 sm:text-sm dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-stone-500 dark:focus:border-[#FACC15]"
               />
             </div>
           </div>
@@ -466,7 +466,7 @@ export function PropertiesPage() {
         <div
           role="tablist"
           aria-label={lang === 'en' ? 'Filter by property type' : 'በንብረት አይነት ይለዩ'}
-          className="flex flex-wrap items-center gap-2"
+          className="-mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0"
         >
           {TYPE_KEYS.map((key) => {
             const isSelected = typeFilter === key;
@@ -486,7 +486,7 @@ export function PropertiesPage() {
                 role="tab"
                 aria-selected={isSelected}
                 onClick={() => setTypeFilter(key)}
-                className={`inline-flex min-h-[40px] items-center rounded-full border px-4 py-2 text-xs font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] ${
+                className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full border px-4 py-2 text-xs font-medium whitespace-nowrap transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] sm:min-h-[40px] ${
                   isSelected
                     ? 'border-[#141413] bg-[#141413] text-white shadow-sm dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
                     : 'border-stone-900/15 bg-white/70 text-[#141413] hover:border-[#0284C7]/70 hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:border-white/15 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-white/40 dark:hover:bg-white/10 dark:hover:text-white'
@@ -499,7 +499,7 @@ export function PropertiesPage() {
         </div>
 
         {/* Result Count */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-900/10 pb-4 text-xs font-medium text-stone-600 dark:border-white/10 dark:text-stone-400">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-900/10 pb-3.5 text-xs font-medium text-stone-600 sm:pb-4 dark:border-white/10 dark:text-stone-400">
           <p aria-live="polite" className="tabular-nums">
             {loading
               ? lang === 'en'
@@ -513,7 +513,7 @@ export function PropertiesPage() {
             <button
               type="button"
               onClick={handleClearFilters}
-              className="text-xs font-semibold text-[#0284C7] underline-offset-4 hover:underline cursor-pointer dark:text-[#38BDF8]"
+              className="-mr-2 inline-flex min-h-[40px] items-center px-2 text-xs font-semibold text-[#0284C7] underline-offset-4 hover:underline cursor-pointer dark:text-[#38BDF8]"
             >
               {lang === 'en' ? 'Clear filters' : 'ማጣሪያዎችን አጽዳ'}
             </button>

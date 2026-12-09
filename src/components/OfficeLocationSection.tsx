@@ -81,12 +81,12 @@ function EmbeddedOfficeMapFrame({
         className="h-full w-full border-0"
         allowFullScreen
       />
-      <div className="pointer-events-none absolute right-4 bottom-4 left-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="pointer-events-auto rounded-xl border border-stone-900/15 bg-white/95 px-4 py-2.5 shadow-md backdrop-blur-md dark:border-white/15 dark:bg-[#141413]/95">
-          <p className="font-display text-xs font-semibold text-[#141413] dark:text-white">
+      <div className="pointer-events-none absolute right-2.5 bottom-2.5 left-2.5 flex items-end justify-between gap-2 sm:right-4 sm:bottom-4 sm:left-4 sm:items-center sm:gap-3">
+        <div className="pointer-events-auto min-w-0 rounded-xl border border-stone-900/15 bg-white/95 px-3 py-2 shadow-md backdrop-blur-md sm:px-4 sm:py-2.5 dark:border-white/15 dark:bg-[#141413]/95">
+          <p className="truncate font-display text-xs font-semibold text-[#141413] dark:text-white">
             {officeName}
           </p>
-          <p className="mt-0.5 text-[11px] text-stone-600 dark:text-stone-300">
+          <p className="mt-0.5 truncate text-[11px] text-stone-600 dark:text-stone-300">
             {addressDisplay}
             {phoneDisplay ? ` · ${phoneDisplay}` : ''}
           </p>
@@ -95,7 +95,7 @@ function EmbeddedOfficeMapFrame({
           href={directionsHref}
           target="_blank"
           rel="noopener noreferrer"
-          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-xl border border-[#0284C7]/60 bg-[#141413]/90 px-3.5 py-2 text-xs font-semibold text-[#7DD3FC] shadow-md backdrop-blur-md transition-colors hover:border-[#38BDF8] hover:bg-[#0284C7] hover:text-white"
+          className="pointer-events-auto inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-[#0284C7]/60 bg-[#141413]/90 px-3.5 py-2 text-xs font-semibold text-[#7DD3FC] shadow-md backdrop-blur-md transition-colors hover:border-[#38BDF8] hover:bg-[#0284C7] hover:text-white"
         >
           <span>{lang === 'en' ? 'Open Map' : 'ካርታ ክፈት'}</span>
           <ExternalLink className="h-3.5 w-3.5" />
@@ -149,7 +149,7 @@ function OfficeLocationLayout({
               : `${gmDisplay ? `ከ${gmDisplay} እና ከቡድናችን ጋር` : 'ከቡድናችን ጋር'} በአካል በመገናኘት ስለ ፊኒሺንግ ስራዎ ይመካከሩ።`}
           </p>
 
-          <div className="mt-6 divide-y divide-stone-900/10 rounded-2xl border border-stone-900/10 bg-white/80 p-6 shadow-sm backdrop-blur-md dark:divide-white/10 dark:border-white/15 dark:bg-white/[0.04]">
+          <div className="mt-6 divide-y divide-stone-900/10 rounded-2xl border border-stone-900/10 bg-white/80 p-5 shadow-sm backdrop-blur-md sm:p-6 dark:divide-white/10 dark:border-white/15 dark:bg-white/[0.04]">
             <div className="flex items-start gap-3.5 pb-4">
               <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#CA8A04]/15 text-[#A16207] dark:bg-[#FACC15]/15 dark:text-[#FACC15]">
                 <MapPin className="h-5 w-5" />
@@ -230,7 +230,7 @@ function OfficeLocationLayout({
             href={directionsHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="group inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#141413] px-5 py-3 text-sm font-medium text-white transition-all duration-150 hover:bg-[#0284C7] hover:text-white sm:w-auto dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
+            className="group inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#141413] px-5 py-3 text-sm font-medium text-white transition-all duration-150 hover:bg-[#0284C7] hover:text-white sm:w-auto dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
           >
             <Navigation className="h-4 w-4 text-[#38BDF8] transition-colors group-hover:text-white dark:text-[#0369A1] dark:group-hover:text-[#0369A1]" />
             <span>{lang === 'en' ? 'Get Directions on Google Maps' : 'በጎግል ካርታ አቅጣጫ ይመልከቱ'}</span>
@@ -478,7 +478,7 @@ function OfficeMapInner({
               <button
                 type="button"
                 onClick={() => void handleSelectSuggestion(suggestion)}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-[#141413] transition-colors hover:bg-[#E0F2FE]/75 hover:text-[#0369A1] cursor-pointer dark:text-stone-200 dark:hover:bg-white/10 dark:hover:text-white"
+                className="flex min-h-[44px] w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-[#141413] transition-colors hover:bg-[#E0F2FE]/75 hover:text-[#0369A1] cursor-pointer dark:text-stone-200 dark:hover:bg-white/10 dark:hover:text-white"
               >
                 <MapPin className="h-3.5 w-3.5 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
                 <span className="truncate">{suggestion.placePrediction?.text.text}</span>

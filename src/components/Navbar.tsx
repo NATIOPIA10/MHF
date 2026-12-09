@@ -13,6 +13,7 @@ import {
   MessageSquare,
   Moon,
   Package,
+  Phone,
   Sun,
   X,
 } from 'lucide-react';
@@ -248,6 +249,15 @@ export function Navbar({onRequestQuote}: NavbarProps) {
     };
   }, []);
 
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileOpen]);
+
   const handleSectionLinkClick = (hash: string) => {
     setOpenDesktopMenu(null);
     setMobileOpen(false);
@@ -378,16 +388,16 @@ export function Navbar({onRequestQuote}: NavbarProps) {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-stone-900/10 bg-[#FAF9F6]/65 backdrop-blur-xl transition-colors duration-200 dark:border-white/15 dark:bg-[#0D0D0C]/65">
-      <div className="flex h-16 w-full items-center justify-between gap-2 px-3 sm:gap-8 sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
-        {/* Zone 1: Single-line brand mark */}
+    <header className="sticky top-0 z-40 border-b border-stone-900/10 bg-[#FAF9F6]/80 backdrop-blur-xl transition-colors duration-200 dark:border-white/15 dark:bg-[#0D0D0C]/80">
+      <div className="flex h-14 w-full items-center justify-between gap-2 px-3 sm:h-16 sm:gap-8 sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
+        {/* Zone 1: Single-line brand mark (truncates cleanly on 360px screens) */}
         <Link
           to="/"
           onClick={handleBrandClick}
-          className="flex items-center gap-1.5 text-sm font-semibold tracking-tight text-[#141413] whitespace-nowrap shrink-0 sm:gap-2.5 sm:text-[17px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04] dark:text-stone-100"
+          className="flex min-w-0 items-center gap-1.5 text-sm font-semibold tracking-tight text-[#141413] sm:shrink-0 sm:gap-2.5 sm:text-[17px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04] dark:text-stone-100"
         >
           <BrandLogoMark />
-          <span className="font-display">{brand.name}</span>
+          <span className="truncate font-display">{brand.name}</span>
         </Link>
 
         {/* Zone 2: Categorized single-line nav tabs with dropdowns */}
@@ -435,7 +445,7 @@ export function Navbar({onRequestQuote}: NavbarProps) {
               type="button"
               onClick={() => setLang('en')}
               aria-pressed={lang === 'en'}
-              className={`rounded-md px-2 py-1 font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`min-h-[34px] rounded-md px-2.5 py-1 font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer sm:min-h-0 sm:px-2 ${
                 lang === 'en'
                   ? 'bg-[#141413] text-white dark:bg-[#FACC15] dark:text-[#141413]'
                   : 'text-stone-600 hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-stone-300 dark:hover:bg-white/[0.08] dark:hover:text-white'
@@ -447,7 +457,7 @@ export function Navbar({onRequestQuote}: NavbarProps) {
               type="button"
               onClick={() => setLang('am')}
               aria-pressed={lang === 'am'}
-              className={`rounded-md px-2 py-1 font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`min-h-[34px] rounded-md px-2.5 py-1 font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer sm:min-h-0 sm:px-2 ${
                 lang === 'am'
                   ? 'bg-[#141413] text-white dark:bg-[#FACC15] dark:text-[#141413]'
                   : 'text-stone-600 hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-stone-300 dark:hover:bg-white/[0.08] dark:hover:text-white'
@@ -462,16 +472,16 @@ export function Navbar({onRequestQuote}: NavbarProps) {
             type="button"
             onClick={toggleTheme}
             aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-stone-900/10 bg-white/60 px-2.5 text-xs font-medium text-[#141413] backdrop-blur-md transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/75 hover:text-[#0369A1] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-100 dark:hover:border-[#FACC15]/60 dark:hover:bg-white/[0.1] dark:hover:text-[#FACC15]"
+            className="inline-flex h-10 w-10 items-center justify-center gap-1.5 rounded-lg border border-stone-900/10 bg-white/60 text-xs font-medium text-[#141413] backdrop-blur-md transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/75 hover:text-[#0369A1] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] sm:h-9 sm:w-auto sm:px-2.5 dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-100 dark:hover:border-[#FACC15]/60 dark:hover:bg-white/[0.1] dark:hover:text-[#FACC15]"
           >
             {theme === 'light' ? (
               <>
-                <Moon className="h-3.5 w-3.5 text-[#0284C7]" />
+                <Moon className="h-4 w-4 text-[#0284C7] sm:h-3.5 sm:w-3.5" />
                 <span className="hidden sm:inline">{lang === 'en' ? 'Dark' : 'ጨለማ'}</span>
               </>
             ) : (
               <>
-                <Sun className="h-3.5 w-3.5 text-[#FACC15]" />
+                <Sun className="h-4 w-4 text-[#FACC15] sm:h-3.5 sm:w-3.5" />
                 <span className="hidden sm:inline">{lang === 'en' ? 'Light' : 'ብርሃን'}</span>
               </>
             )}
@@ -494,7 +504,7 @@ export function Navbar({onRequestQuote}: NavbarProps) {
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-stone-900/10 bg-white/55 text-[#141413] backdrop-blur-md transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] lg:hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-100 dark:hover:border-white/30 dark:hover:bg-white/10 dark:hover:text-white"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-stone-900/10 bg-white/55 text-[#141413] backdrop-blur-md transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] lg:hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-100 dark:hover:border-white/30 dark:hover:bg-white/10 dark:hover:text-white"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -508,16 +518,77 @@ export function Navbar({onRequestQuote}: NavbarProps) {
             animate={{opacity: 1, y: 0}}
             exit={{opacity: 0, y: -8}}
             transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
-            className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-stone-900/10 bg-[#FAF9F6]/95 px-4 py-4 backdrop-blur-xl lg:hidden dark:border-white/10 dark:bg-[#0D0D0C]/95"
+            className="max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-stone-900/10 bg-[#FAF9F6]/98 px-4 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden dark:border-white/10 dark:bg-[#0D0D0C]/98"
           >
-            <nav aria-label="Mobile navigation" className="flex flex-col gap-1.5">
-              {categories.slice(0, 2).map((category) => {
+            {/* Mobile Quick Actions Grid — 1-tap access to core visitor goals */}
+            <div className="mb-3 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onRequestQuote();
+                }}
+                className="flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[#141413] px-3 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0284C7] cursor-pointer dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+              >
+                <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="truncate">{lang === 'en' ? 'Get Quote' : 'ዋጋ ይጠይቁ'}</span>
+              </button>
+
+              {brand.phoneRaw ? (
+                <a
+                  href={`tel:${brand.phoneRaw}`}
+                  onClick={() => setMobileOpen(false)}
+                  className="flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-[#0284C7]/45 bg-[#E0F2FE]/60 px-3 py-2.5 text-sm font-semibold text-[#0369A1] transition-colors hover:bg-[#0284C7] hover:text-white dark:border-[#38BDF8]/40 dark:bg-[#38BDF8]/15 dark:text-[#7DD3FC]"
+                >
+                  <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{lang === 'en' ? 'Call Office' : 'ይደውሉ'}</span>
+                </a>
+              ) : (
+                <Link
+                  to="/materials"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-[#0284C7]/45 bg-[#E0F2FE]/60 px-3 py-2.5 text-sm font-semibold text-[#0369A1] transition-colors dark:border-[#38BDF8]/40 dark:bg-[#38BDF8]/15 dark:text-[#7DD3FC]"
+                >
+                  <Package className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{lang === 'en' ? 'Materials' : 'ቁሳቁሶች'}</span>
+                </Link>
+              )}
+
+              <Link
+                to="/properties"
+                aria-current={isPropertiesRoute ? 'page' : undefined}
+                onClick={() => setMobileOpen(false)}
+                className={`flex min-h-[46px] items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors ${
+                  isPropertiesRoute
+                    ? 'border-[#CA8A04]/70 bg-[#CA8A04]/15 text-[#92400E] dark:border-[#FACC15]/70 dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
+                    : 'border-stone-900/15 bg-white/80 text-[#141413] dark:border-white/15 dark:bg-white/[0.05] dark:text-stone-100'
+                }`}
+              >
+                <Building2 className="h-4 w-4 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
+                <span className="truncate">{lang === 'en' ? 'Houses for Sale' : 'ቤቶች ለሽያጭ'}</span>
+              </Link>
+
+              <Link
+                to="/#estimator"
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleSectionLinkClick('#estimator');
+                }}
+                className="flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-stone-900/15 bg-white/80 px-3 py-2.5 text-sm font-semibold text-[#141413] transition-colors dark:border-white/15 dark:bg-white/[0.05] dark:text-stone-100"
+              >
+                <Calculator className="h-4 w-4 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" aria-hidden="true" />
+                <span className="truncate">{lang === 'en' ? 'Estimator' : 'የዋጋ ማስያ'}</span>
+              </Link>
+            </div>
+
+            <nav aria-label="Mobile navigation" className="flex flex-col gap-2">
+              {categories.map((category) => {
                 const isExpanded = openMobileGroup === category.id;
                 const isActive = isCategoryActive(category);
                 return (
                   <div
                     key={category.id}
-                    className="rounded-xl border border-stone-900/10 bg-white/55 dark:border-white/10 dark:bg-white/[0.03]"
+                    className="rounded-xl border border-stone-900/10 bg-white/60 dark:border-white/10 dark:bg-white/[0.03]"
                   >
                     <button
                       type="button"
@@ -525,7 +596,7 @@ export function Navbar({onRequestQuote}: NavbarProps) {
                       onClick={() =>
                         setOpenMobileGroup((prev) => (prev === category.id ? null : category.id))
                       }
-                      className={`flex w-full items-center justify-between px-3.5 py-2.5 text-left text-base font-medium transition-colors cursor-pointer ${
+                      className={`flex min-h-[46px] w-full items-center justify-between px-3.5 py-2.5 text-left text-[15px] font-semibold transition-colors cursor-pointer ${
                         isActive
                           ? 'text-[#A16207] dark:text-[#FACC15]'
                           : 'text-[#141413] dark:text-stone-100'
@@ -567,14 +638,19 @@ export function Navbar({onRequestQuote}: NavbarProps) {
                                       setMobileOpen(false);
                                     }
                                   }}
-                                  className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                                  className={`flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                                     itemActive
                                       ? 'bg-[#CA8A04]/15 text-[#A16207] dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
                                       : 'text-stone-700 hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-stone-300 dark:hover:bg-stone-800/70 dark:hover:text-white'
                                   }`}
                                 >
                                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                                  <span>{item.label}</span>
+                                  <div className="min-w-0">
+                                    <span className="block truncate">{item.label}</span>
+                                    <span className="block truncate text-[11px] font-normal text-stone-500 dark:text-stone-400">
+                                      {item.description}
+                                    </span>
+                                  </div>
                                 </Link>
                               );
                             })}
@@ -585,112 +661,6 @@ export function Navbar({onRequestQuote}: NavbarProps) {
                   </div>
                 );
               })}
-
-              <Link
-                to="/properties"
-                aria-current={isPropertiesRoute ? 'page' : undefined}
-                onClick={() => setMobileOpen(false)}
-                className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-base font-semibold transition-colors ${
-                  isPropertiesRoute
-                    ? 'border-[#CA8A04]/70 bg-[#CA8A04]/15 text-[#92400E] dark:border-[#FACC15]/70 dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
-                    : 'border-stone-900/15 bg-white/65 text-[#141413] hover:border-[#0284C7]/60 hover:bg-[#E0F2FE]/55 hover:text-[#0369A1] dark:border-white/15 dark:bg-white/[0.04] dark:text-stone-100 dark:hover:border-[#38BDF8]/60 dark:hover:bg-[#38BDF8]/12 dark:hover:text-[#7DD3FC]'
-                }`}
-              >
-                <span>{lang === 'en' ? 'Houses for Sale' : 'ቤቶች ለሽያጭ'}</span>
-                <Building2
-                  className={`h-4 w-4 shrink-0 ${
-                    isPropertiesRoute
-                      ? 'text-[#A16207] dark:text-[#FACC15]'
-                      : 'text-[#0284C7] dark:text-[#38BDF8]'
-                  }`}
-                  aria-hidden="true"
-                />
-              </Link>
-
-              {categories.slice(2).map((category) => {
-                const isExpanded = openMobileGroup === category.id;
-                const isActive = isCategoryActive(category);
-                return (
-                  <div
-                    key={category.id}
-                    className="rounded-xl border border-stone-900/10 bg-white/55 dark:border-white/10 dark:bg-white/[0.03]"
-                  >
-                    <button
-                      type="button"
-                      aria-expanded={isExpanded}
-                      onClick={() =>
-                        setOpenMobileGroup((prev) => (prev === category.id ? null : category.id))
-                      }
-                      className={`flex w-full items-center justify-between px-3.5 py-2.5 text-left text-base font-medium transition-colors cursor-pointer ${
-                        isActive
-                          ? 'text-[#A16207] dark:text-[#FACC15]'
-                          : 'text-[#141413] dark:text-stone-100'
-                      }`}
-                    >
-                      <span>{category.label}</span>
-                      <ChevronDown
-                        className={`h-4 w-4 transition-transform duration-200 ${
-                          isExpanded ? 'rotate-180 text-[#CA8A04] dark:text-[#FACC15]' : ''
-                        }`}
-                        aria-hidden="true"
-                      />
-                    </button>
-
-                    <AnimatePresence initial={false}>
-                      {isExpanded && (
-                        <motion.div
-                          initial={{height: 0, opacity: 0}}
-                          animate={{height: 'auto', opacity: 1}}
-                          exit={{height: 0, opacity: 0}}
-                          transition={{duration: 0.16}}
-                          className="overflow-hidden border-t border-stone-900/10 dark:border-white/10"
-                        >
-                          <div className="flex flex-col gap-1 p-1.5">
-                            {category.items.map((item) => {
-                              const Icon = item.icon;
-                              const itemActive = isItemActive(item);
-                              const targetTo = item.to ?? `/${item.hash}`;
-                              return (
-                                <Link
-                                  key={item.id}
-                                  to={targetTo}
-                                  onClick={(e) => {
-                                    if (item.hash) {
-                                      e.preventDefault();
-                                      handleSectionLinkClick(item.hash);
-                                    } else {
-                                      setMobileOpen(false);
-                                    }
-                                  }}
-                                  className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                                    itemActive
-                                      ? 'bg-[#CA8A04]/15 text-[#A16207] dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
-                                      : 'text-stone-700 hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-stone-300 dark:hover:bg-stone-800/70 dark:hover:text-white'
-                                  }`}
-                                >
-                                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                                  <span>{item.label}</span>
-                                </Link>
-                              );
-                            })}
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                );
-              })}
-
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileOpen(false);
-                  onRequestQuote();
-                }}
-                className="mt-2 w-full rounded-lg bg-[#141413] px-4 py-3 text-center text-sm font-medium text-white transition-colors hover:bg-[#0284C7] hover:text-white cursor-pointer dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
-              >
-                {lang === 'en' ? 'Request Quote' : 'ዋጋ ይጠይቁ'}
-              </button>
             </nav>
           </motion.div>
         )}

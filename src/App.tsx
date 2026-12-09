@@ -129,8 +129,8 @@ function HomePage() {
     <>
       <main>
         {/* Full-Viewport Centered Hero Over Unobstructed Interior View */}
-        <section className="flex w-full flex-col justify-between px-4 pt-8 pb-8 sm:px-8 sm:pt-10 sm:pb-10 lg:min-h-[calc(100dvh-4rem)] lg:px-12 xl:px-16 2xl:px-20">
-          <div className="flex flex-1 flex-col items-center justify-center py-8 sm:py-12">
+        <section className="flex w-full flex-col justify-between px-4 pt-5 pb-8 sm:px-8 sm:pt-10 sm:pb-10 lg:min-h-[calc(100dvh-4rem)] lg:px-12 xl:px-16 2xl:px-20">
+          <div className="flex flex-1 flex-col items-center justify-center py-5 sm:py-12">
             <motion.div
               initial={{opacity: 0, y: 18}}
               animate={{opacity: 1, y: 0}}
@@ -138,12 +138,12 @@ function HomePage() {
               className="mx-auto max-w-3xl bg-transparent text-center"
             >
               {eyebrowParts.length > 0 && (
-                <div className="flex flex-wrap items-center justify-center gap-2.5 text-xs font-semibold tracking-wide sm:text-sm">
+                <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs font-semibold tracking-wide sm:gap-2.5 sm:text-sm">
                   {eyebrowParts.map((part, idx) => {
                     const isFirst = idx === 0;
                     const isLastAddress = eyebrowParts.length > 1 && idx === eyebrowParts.length - 1;
                     return (
-                      <span key={`${part}-${idx}`} className="inline-flex items-center gap-2.5">
+                      <span key={`${part}-${idx}`} className="inline-flex items-center gap-2 sm:gap-2.5">
                         {idx > 0 && (
                           <span aria-hidden="true" className="text-[#CA8A04] dark:text-[#FACC15]">
                             ·
@@ -166,21 +166,21 @@ function HomePage() {
                 </div>
               )}
 
-              <h1 className="mt-4 font-display text-[clamp(2.5rem,5.4vw,4.5rem)] font-bold leading-[1.04] tracking-tight text-[#141413] [text-wrap:balance] dark:text-white">
+              <h1 className="mt-3.5 font-display text-[clamp(2rem,8.4vw,4.5rem)] font-bold leading-[1.06] tracking-tight text-[#141413] [text-wrap:balance] sm:mt-4 sm:text-[clamp(2.5rem,5.4vw,4.5rem)] sm:leading-[1.04] dark:text-white">
                 {lang === 'en' ? brand.heroHeadlineEn : brand.heroHeadlineAm}
               </h1>
 
               {(brand.heroSubtitleEn || brand.heroSubtitleAm) && (
-                <p className="mx-auto mt-5 max-w-2xl text-lg font-medium leading-relaxed text-stone-900 sm:text-[21px] dark:text-stone-100">
+                <p className="mx-auto mt-4 max-w-2xl text-base font-medium leading-relaxed text-stone-900 sm:mt-5 sm:text-[21px] dark:text-stone-100">
                   {lang === 'en' ? brand.heroSubtitleEn : brand.heroSubtitleAm}
                 </p>
               )}
 
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+              <div className="mt-6 flex w-full flex-col items-stretch justify-center gap-3 sm:mt-8 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
                 <button
                   type="button"
                   onClick={() => scrollToContact()}
-                  className="group inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#141413] px-6 py-3.5 text-sm font-medium text-white shadow-sm transition-all duration-150 hover:bg-[#0284C7] hover:text-white active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+                  className="group inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#141413] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:bg-[#0284C7] hover:text-white active:scale-[0.98] whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] sm:min-h-[44px] sm:w-auto sm:rounded-lg sm:font-medium dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
                 >
                   <span>{lang === 'en' ? 'Request a Project Quote' : 'የዋጋ ግምት ይጠይቁ'}</span>
                   <ArrowDownRight className="h-4 w-4 text-[#FACC15] transition-colors group-hover:text-white dark:text-[#141413] dark:group-hover:text-[#141413]" />
@@ -188,7 +188,7 @@ function HomePage() {
 
                 <a
                   href="#projects"
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#0284C7]/45 bg-white/75 px-5 py-3 text-sm font-semibold text-[#0369A1] backdrop-blur-md transition-all duration-150 hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7] dark:border-[#38BDF8]/45 dark:bg-white/[0.06] dark:text-[#7DD3FC] dark:hover:border-[#38BDF8] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
+                  className="inline-flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#0284C7]/45 bg-white/75 px-5 py-3 text-sm font-semibold text-[#0369A1] backdrop-blur-md transition-all duration-150 hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7] sm:min-h-[44px] sm:w-auto sm:rounded-lg dark:border-[#38BDF8]/45 dark:bg-white/[0.06] dark:text-[#7DD3FC] dark:hover:border-[#38BDF8] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
                 >
                   {lang === 'en' ? 'Explore Project Gallery' : 'የስራ ጋለሪውን ይመልከቱ'}
                 </a>
@@ -253,12 +253,12 @@ function HomePage() {
               )}
 
               {addressHeadline && (
-                <div>
+                <div className="min-w-0">
                   <a
                     href="#location"
                     className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04]"
                   >
-                    <p className="font-display text-xl font-semibold tracking-tight text-[#141413] transition-colors group-hover:text-[#0284C7] sm:text-2xl dark:text-white dark:group-hover:text-[#FACC15]">
+                    <p className="font-display text-lg font-semibold tracking-tight text-[#141413] transition-colors group-hover:text-[#0284C7] sm:text-2xl dark:text-white dark:group-hover:text-[#FACC15]">
                       {addressHeadline}
                     </p>
                     <p className="mt-1 text-xs font-medium text-stone-800 dark:text-stone-200">
@@ -269,12 +269,12 @@ function HomePage() {
               )}
 
               {brand.phoneDisplay && (
-                <div>
+                <div className="min-w-0">
                   <a
                     href={brand.phoneRaw ? `tel:${brand.phoneRaw}` : '#contact'}
                     className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0284C7]"
                   >
-                    <p className="font-display text-2xl font-semibold tracking-tight text-[#0369A1] tabular-nums transition-colors group-hover:text-[#0284C7] sm:text-3xl dark:text-[#7DD3FC] dark:group-hover:text-[#38BDF8]">
+                    <p className="font-display text-lg font-semibold tracking-tight text-[#0369A1] tabular-nums whitespace-nowrap transition-colors group-hover:text-[#0284C7] sm:text-3xl dark:text-[#7DD3FC] dark:group-hover:text-[#38BDF8]">
                       {brand.phoneDisplay}
                     </p>
                     <p className="mt-1 text-xs font-medium text-stone-800 dark:text-stone-200">
@@ -469,7 +469,7 @@ function AppShell() {
 
       {/* Quiet Footer shared across routes */}
       <footer className="border-t border-stone-900/10 bg-white/45 backdrop-blur-md transition-colors duration-200 dark:border-white/15 dark:bg-black/45">
-        <div className="flex w-full flex-col items-start justify-between gap-6 px-4 py-10 sm:flex-row sm:items-center sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
+        <div className="flex w-full flex-col items-start justify-between gap-6 px-4 py-8 sm:flex-row sm:items-center sm:px-8 sm:py-10 lg:px-12 xl:px-16 2xl:px-20">
           <Link to="/" className="flex items-center gap-3">
             <BrandLogoMark />
             <div>
@@ -484,14 +484,14 @@ function AppShell() {
             </div>
           </Link>
 
-          <div className="flex flex-wrap items-center gap-6 text-xs font-medium text-stone-600 dark:text-stone-400">
+          <div className="grid w-full grid-cols-2 gap-x-4 gap-y-1 text-xs font-medium text-stone-600 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-6 dark:text-stone-400">
             <Link
               to="/#projects"
               onClick={(e) => {
                 e.preventDefault();
                 handleFooterSectionClick('#projects');
               }}
-              className="transition-colors hover:text-[#0284C7] dark:hover:text-[#FACC15]"
+              className="inline-flex min-h-[38px] items-center transition-colors hover:text-[#0284C7] sm:min-h-0 dark:hover:text-[#FACC15]"
             >
               {lang === 'en' ? 'Projects' : 'ስራዎች'}
             </Link>
@@ -501,7 +501,7 @@ function AppShell() {
                 e.preventDefault();
                 handleFooterSectionClick('#reels');
               }}
-              className="transition-colors hover:text-[#0284C7] dark:hover:text-[#FACC15]"
+              className="inline-flex min-h-[38px] items-center transition-colors hover:text-[#0284C7] sm:min-h-0 dark:hover:text-[#FACC15]"
             >
               {lang === 'en' ? 'Reels' : 'ቪዲዮዎች'}
             </Link>
@@ -511,7 +511,7 @@ function AppShell() {
                 e.preventDefault();
                 handleFooterSectionClick('#services');
               }}
-              className="transition-colors hover:text-[#0284C7] dark:hover:text-[#FACC15]"
+              className="inline-flex min-h-[38px] items-center transition-colors hover:text-[#0284C7] sm:min-h-0 dark:hover:text-[#FACC15]"
             >
               {lang === 'en' ? 'Services' : 'አገልግሎቶች'}
             </Link>
@@ -521,7 +521,7 @@ function AppShell() {
                 e.preventDefault();
                 handleFooterSectionClick('#estimator');
               }}
-              className="transition-colors hover:text-[#0284C7] dark:hover:text-[#FACC15]"
+              className="inline-flex min-h-[38px] items-center transition-colors hover:text-[#0284C7] sm:min-h-0 dark:hover:text-[#FACC15]"
             >
               {lang === 'en' ? 'Cost Estimator' : 'የዋጋ ግምት'}
             </Link>
@@ -531,25 +531,25 @@ function AppShell() {
                 e.preventDefault();
                 handleFooterSectionClick('#faq');
               }}
-              className="transition-colors hover:text-[#0284C7] dark:hover:text-[#FACC15]"
+              className="inline-flex min-h-[38px] items-center transition-colors hover:text-[#0284C7] sm:min-h-0 dark:hover:text-[#FACC15]"
             >
               {lang === 'en' ? 'FAQ' : 'ጥያቄዎች'}
             </Link>
             <Link
               to="/properties"
-              className="font-semibold text-[#0369A1] transition-colors hover:text-[#0284C7] dark:text-[#7DD3FC] dark:hover:text-[#38BDF8]"
+              className="inline-flex min-h-[38px] items-center font-semibold text-[#0369A1] transition-colors hover:text-[#0284C7] sm:min-h-0 dark:text-[#7DD3FC] dark:hover:text-[#38BDF8]"
             >
               {lang === 'en' ? 'Houses for Sale' : 'ቤቶች ለሽያጭ'}
             </Link>
             <Link
               to="/partners"
-              className="transition-colors hover:text-[#0284C7] dark:hover:text-[#FACC15]"
+              className="inline-flex min-h-[38px] items-center transition-colors hover:text-[#0284C7] sm:min-h-0 dark:hover:text-[#FACC15]"
             >
               {lang === 'en' ? 'Partners' : 'አጋሮች'}
             </Link>
             <Link
               to="/materials"
-              className="transition-colors hover:text-[#0284C7] dark:hover:text-[#FACC15]"
+              className="inline-flex min-h-[38px] items-center transition-colors hover:text-[#0284C7] sm:min-h-0 dark:hover:text-[#FACC15]"
             >
               {lang === 'en' ? 'Materials' : 'ቁሳቁሶች'}
             </Link>
@@ -559,30 +559,32 @@ function AppShell() {
                 e.preventDefault();
                 handleFooterSectionClick('#location');
               }}
-              className="inline-flex items-center gap-1 font-semibold text-[#0369A1] transition-colors hover:text-[#0284C7] dark:text-[#7DD3FC] dark:hover:text-[#38BDF8]"
+              className="inline-flex min-h-[38px] items-center gap-1.5 font-semibold text-[#0369A1] transition-colors hover:text-[#0284C7] sm:min-h-0 dark:text-[#7DD3FC] dark:hover:text-[#38BDF8]"
             >
-              <MapPin className="h-3.5 w-3.5 text-[#0284C7] dark:text-[#38BDF8]" />
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" />
               <span>{lang === 'en' ? 'Office Location' : 'አድራሻ'}</span>
             </Link>
             {brand.phoneDisplay && (
               <a
                 href={brand.phoneRaw ? `tel:${brand.phoneRaw}` : '#contact'}
-                className="inline-flex items-center gap-1.5 text-[#141413] tabular-nums transition-colors hover:text-[#0284C7] dark:text-stone-200 dark:hover:text-[#FACC15]"
+                className="inline-flex min-h-[38px] items-center gap-1.5 text-[#141413] tabular-nums transition-colors hover:text-[#0284C7] sm:min-h-0 dark:text-stone-200 dark:hover:text-[#FACC15]"
               >
-                <Phone className="h-3.5 w-3.5 text-[#CA8A04] dark:text-[#FACC15]" />
-                <span>{brand.phoneDisplay}</span>
+                <Phone className="h-3.5 w-3.5 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
+                <span className="truncate">{brand.phoneDisplay}</span>
               </a>
             )}
             {brand.email?.trim() && (
               <a
                 href={`mailto:${brand.email.trim()}`}
-                className="inline-flex items-center gap-1.5 font-semibold text-[#0369A1] transition-colors hover:text-[#0284C7] dark:text-[#7DD3FC] dark:hover:text-[#38BDF8]"
+                className="col-span-2 inline-flex min-h-[38px] items-center gap-1.5 font-semibold text-[#0369A1] transition-colors hover:text-[#0284C7] sm:col-span-1 sm:min-h-0 dark:text-[#7DD3FC] dark:hover:text-[#38BDF8]"
               >
-                <Mail className="h-3.5 w-3.5 text-[#0284C7] dark:text-[#38BDF8]" />
-                <span>{brand.email.trim()}</span>
+                <Mail className="h-3.5 w-3.5 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" />
+                <span className="truncate">{brand.email.trim()}</span>
               </a>
             )}
-            <SocialLinks lang={lang} variant="default" />
+            <div className="col-span-2 pt-2 sm:col-span-1 sm:pt-0">
+              <SocialLinks lang={lang} variant="default" />
+            </div>
           </div>
 
           <p className="text-xs text-stone-500 dark:text-stone-400">

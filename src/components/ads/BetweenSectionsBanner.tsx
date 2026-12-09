@@ -76,7 +76,7 @@ export function BetweenSectionsBanner({
             <AdCtaLink
               ad={ad}
               lang={lang}
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#141413] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#0284C7] hover:text-white active:scale-[0.98] sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#141413] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#0284C7] hover:text-white active:scale-[0.98] sm:w-auto sm:rounded-lg sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
             >
               <span>{ad.ctaLabel[lang]}</span>
               <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
