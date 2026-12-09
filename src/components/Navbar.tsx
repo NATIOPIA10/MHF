@@ -287,16 +287,22 @@ export function Navbar({onRequestQuote}: NavbarProps) {
           aria-expanded={isOpen}
           aria-controls={menuId}
           onClick={() => setOpenDesktopMenu((prev) => (prev === category.id ? null : category.id))}
-          className={`relative inline-flex items-center gap-1.5 text-sm font-medium transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer after:absolute after:-bottom-1 after:left-0 after:h-[1.5px] after:bg-gradient-to-r after:from-[#CA8A04] after:to-[#FACC15] after:transition-all after:duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04] dark:after:from-[#FACC15] dark:after:to-[#FDE047] ${
-            isActive || isOpen
-              ? 'text-[#141413] after:w-full dark:text-white'
-              : 'text-stone-600 after:w-0 hover:text-[#141413] hover:after:w-full dark:text-stone-400 dark:hover:text-white'
+          className={`relative inline-flex items-center gap-1.5 text-sm font-medium transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer after:absolute after:-bottom-1 after:left-0 after:h-[1.5px] after:bg-gradient-to-r after:transition-all after:duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04] dark:after:from-[#FACC15] dark:after:to-[#FDE047] ${
+            isActive
+              ? 'text-[#141413] after:w-full after:from-[#CA8A04] after:to-[#FACC15] dark:text-white'
+              : isOpen
+                ? 'text-[#0369A1] after:w-full after:from-[#0284C7] after:to-[#38BDF8] dark:text-white'
+                : 'text-stone-600 after:w-0 after:from-[#0284C7] after:to-[#38BDF8] hover:text-[#0369A1] hover:after:w-full dark:text-stone-400 dark:hover:text-white'
           }`}
         >
           <span>{category.label}</span>
           <ChevronDown
             className={`h-3.5 w-3.5 transition-transform duration-200 ${
-              isOpen ? 'rotate-180 text-[#CA8A04] dark:text-[#FACC15]' : ''
+              isOpen
+                ? isActive
+                  ? 'rotate-180 text-[#CA8A04] dark:text-[#FACC15]'
+                  : 'rotate-180 text-[#0284C7] dark:text-[#FACC15]'
+                : ''
             }`}
             aria-hidden="true"
           />
@@ -334,7 +340,7 @@ export function Navbar({onRequestQuote}: NavbarProps) {
                       className={`group flex items-start gap-3 rounded-lg px-3 py-2.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#CA8A04] ${
                         itemActive
                           ? 'bg-[#CA8A04]/12 dark:bg-[#FACC15]/12'
-                          : 'hover:bg-stone-100/85 dark:hover:bg-white/[0.06]'
+                          : 'hover:bg-[#E0F2FE]/65 dark:hover:bg-white/[0.06]'
                       }`}
                     >
                       <span
@@ -351,7 +357,7 @@ export function Navbar({onRequestQuote}: NavbarProps) {
                           className={`block text-sm font-medium ${
                             itemActive
                               ? 'text-[#A16207] dark:text-[#FACC15]'
-                              : 'text-[#141413] dark:text-stone-100'
+                              : 'text-[#141413] transition-colors group-hover:text-[#0369A1] dark:text-stone-100 dark:group-hover:text-white'
                           }`}
                         >
                           {item.label}
@@ -432,7 +438,7 @@ export function Navbar({onRequestQuote}: NavbarProps) {
               className={`rounded-md px-2 py-1 font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 lang === 'en'
                   ? 'bg-[#141413] text-white dark:bg-[#FACC15] dark:text-[#141413]'
-                  : 'text-stone-600 hover:text-[#141413] dark:text-stone-300 dark:hover:text-white'
+                  : 'text-stone-600 hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-stone-300 dark:hover:bg-white/[0.08] dark:hover:text-white'
               }`}
             >
               EN
@@ -444,7 +450,7 @@ export function Navbar({onRequestQuote}: NavbarProps) {
               className={`rounded-md px-2 py-1 font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 lang === 'am'
                   ? 'bg-[#141413] text-white dark:bg-[#FACC15] dark:text-[#141413]'
-                  : 'text-stone-600 hover:text-[#141413] dark:text-stone-300 dark:hover:text-white'
+                  : 'text-stone-600 hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-stone-300 dark:hover:bg-white/[0.08] dark:hover:text-white'
               }`}
             >
               አማ
@@ -456,7 +462,7 @@ export function Navbar({onRequestQuote}: NavbarProps) {
             type="button"
             onClick={toggleTheme}
             aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-stone-900/10 bg-white/60 px-2.5 text-xs font-medium text-[#141413] backdrop-blur-md transition-colors hover:border-[#CA8A04]/60 hover:text-[#A16207] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-100 dark:hover:border-[#FACC15]/60 dark:hover:text-[#FACC15]"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-stone-900/10 bg-white/60 px-2.5 text-xs font-medium text-[#141413] backdrop-blur-md transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/75 hover:text-[#0369A1] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-100 dark:hover:border-[#FACC15]/60 dark:hover:bg-white/[0.1] dark:hover:text-[#FACC15]"
           >
             {theme === 'light' ? (
               <>
@@ -478,7 +484,7 @@ export function Navbar({onRequestQuote}: NavbarProps) {
               setMobileOpen(false);
               onRequestQuote();
             }}
-            className="hidden sm:inline-flex items-center justify-center rounded-lg bg-[#141413] px-4 py-2 text-sm font-medium text-white transition-all duration-150 hover:bg-stone-800 active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+            className="hidden sm:inline-flex items-center justify-center rounded-lg bg-[#141413] px-4 py-2 text-sm font-medium text-white transition-all duration-150 hover:bg-[#0284C7] hover:text-white active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
           >
             {lang === 'en' ? 'Request Quote' : 'ዋጋ ይጠይቁ'}
           </button>
@@ -488,7 +494,7 @@ export function Navbar({onRequestQuote}: NavbarProps) {
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-stone-900/10 bg-white/55 text-[#141413] backdrop-blur-md lg:hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-100"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-stone-900/10 bg-white/55 text-[#141413] backdrop-blur-md transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] lg:hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-100 dark:hover:border-white/30 dark:hover:bg-white/10 dark:hover:text-white"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -564,7 +570,7 @@ export function Navbar({onRequestQuote}: NavbarProps) {
                                   className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                                     itemActive
                                       ? 'bg-[#CA8A04]/15 text-[#A16207] dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
-                                      : 'text-stone-700 hover:bg-stone-100 hover:text-[#141413] dark:text-stone-300 dark:hover:bg-stone-800/70 dark:hover:text-white'
+                                      : 'text-stone-700 hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-stone-300 dark:hover:bg-stone-800/70 dark:hover:text-white'
                                   }`}
                                 >
                                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -659,7 +665,7 @@ export function Navbar({onRequestQuote}: NavbarProps) {
                                   className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                                     itemActive
                                       ? 'bg-[#CA8A04]/15 text-[#A16207] dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
-                                      : 'text-stone-700 hover:bg-stone-100 hover:text-[#141413] dark:text-stone-300 dark:hover:bg-stone-800/70 dark:hover:text-white'
+                                      : 'text-stone-700 hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-stone-300 dark:hover:bg-stone-800/70 dark:hover:text-white'
                                   }`}
                                 >
                                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -681,7 +687,7 @@ export function Navbar({onRequestQuote}: NavbarProps) {
                   setMobileOpen(false);
                   onRequestQuote();
                 }}
-                className="mt-2 w-full rounded-lg bg-[#141413] px-4 py-3 text-center text-sm font-medium text-white transition-colors hover:bg-stone-800 cursor-pointer dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+                className="mt-2 w-full rounded-lg bg-[#141413] px-4 py-3 text-center text-sm font-medium text-white transition-colors hover:bg-[#0284C7] hover:text-white cursor-pointer dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
               >
                 {lang === 'en' ? 'Request Quote' : 'ዋጋ ይጠይቁ'}
               </button>

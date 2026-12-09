@@ -218,7 +218,7 @@ export default function AdminPricesPage() {
             type="button"
             disabled={savingMatId === r.material.id || !r.priceInput}
             onClick={() => void handleSaveRow(r)}
-            className="inline-flex items-center gap-1 rounded-lg bg-[#CA8A04] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#A16207] disabled:opacity-40 dark:bg-[#FACC15] dark:text-stone-950"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#CA8A04] px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#0284C7] disabled:opacity-40 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
           >
             <Save className="h-3 w-3" />
             <span>{savingMatId === r.material.id ? '...' : 'Save'}</span>
@@ -232,7 +232,7 @@ export default function AdminPricesPage() {
               })
             }
             aria-label={`Price history for ${r.material.name.en}`}
-            className="rounded-lg border border-stone-300 p-1.5 text-stone-600 hover:bg-stone-100 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
+            className="rounded-lg border border-stone-300 p-1.5 text-stone-600 transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-300 dark:hover:border-stone-600 dark:hover:bg-stone-800 dark:hover:text-white"
           >
             <History className="h-3.5 w-3.5" />
           </button>

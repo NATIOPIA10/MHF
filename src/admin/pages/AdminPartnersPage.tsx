@@ -206,7 +206,7 @@ export default function AdminPartnersPage() {
             type="button"
             onClick={() => openEdit(r)}
             aria-label={`Edit ${r.name.en}`}
-            className="rounded-lg p-1.5 text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800"
+            className="rounded-lg p-1.5 text-stone-600 transition hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-stone-300 dark:hover:bg-stone-800"
           >
             <Pencil className="h-3.5 w-3.5" />
           </button>
@@ -253,7 +253,7 @@ export default function AdminPartnersPage() {
           <button
             type="button"
             onClick={openCreate}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#CA8A04] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#A16207] dark:bg-[#FACC15] dark:text-stone-950"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#CA8A04] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
           >
             <Plus className="h-4 w-4" />
             <span>Add Partner</span>
@@ -291,7 +291,7 @@ export default function AdminPartnersPage() {
             <button
               type="button"
               onClick={() => setDrawerOpen(false)}
-              className="rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 dark:border-stone-700 dark:text-stone-200"
+              className="rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
             >
               Cancel
             </button>
@@ -299,7 +299,7 @@ export default function AdminPartnersPage() {
               type="submit"
               form="partner-form"
               disabled={saving}
-              className="rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white dark:bg-[#FACC15] dark:text-stone-950"
+              className="rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
             >
               {saving ? 'Saving...' : 'Save Partner'}
             </button>

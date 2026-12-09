@@ -309,10 +309,10 @@ export function CompanyProfileSection({lang}: CompanyProfileSectionProps) {
                 whileInView={{opacity: 1, y: 0}}
                 viewport={{once: true, amount: 0.25}}
                 transition={{duration: 0.35, delay: idx * 0.05}}
-                className={`flex h-full flex-col justify-between rounded-2xl border p-6 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 ${
+                className={`group flex h-full flex-col justify-between rounded-2xl border p-6 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 ${
                   useSkyAccent
-                    ? 'border-[#0284C7]/25 bg-gradient-to-br from-[#E0F2FE]/55 via-white/85 to-white/75 shadow-sm hover:border-[#0284C7]/55 dark:border-[#38BDF8]/25 dark:from-[#38BDF8]/[0.10] dark:via-white/[0.05] dark:to-white/[0.02] dark:hover:border-[#38BDF8]/55'
-                    : 'border-stone-900/10 bg-gradient-to-b from-white/80 to-white/60 hover:border-[#CA8A04]/45 dark:border-white/10 dark:from-white/[0.06] dark:to-white/[0.025] dark:hover:border-[#FACC15]/40'
+                    ? 'border-[#0284C7]/25 bg-gradient-to-br from-[#E0F2FE]/55 via-white/85 to-white/75 shadow-sm hover:border-[#0284C7] hover:shadow-[0_12px_28px_rgba(2,132,199,0.14)] dark:border-[#38BDF8]/25 dark:from-[#38BDF8]/[0.10] dark:via-white/[0.05] dark:to-white/[0.02] dark:hover:border-[#38BDF8]/55'
+                    : 'border-stone-900/10 bg-gradient-to-b from-white/80 to-white/60 hover:border-[#0284C7]/65 hover:shadow-[0_12px_28px_rgba(2,132,199,0.12)] dark:border-white/10 dark:from-white/[0.06] dark:to-white/[0.025] dark:hover:border-[#FACC15]/40'
                 }`}
               >
                 <div>
@@ -337,7 +337,7 @@ export function CompanyProfileSection({lang}: CompanyProfileSectionProps) {
                     </span>
                   </div>
 
-                  <h3 className="mt-4 font-display text-lg font-semibold text-[#141413] sm:text-xl dark:text-white">
+                  <h3 className="mt-4 font-display text-lg font-semibold text-[#141413] transition-colors group-hover:text-[#0369A1] sm:text-xl dark:text-white dark:group-hover:text-white">
                     {card.title}
                   </h3>
 
@@ -370,7 +370,7 @@ export function CompanyProfileSection({lang}: CompanyProfileSectionProps) {
                 whileInView={{opacity: 1, y: 0}}
                 viewport={{once: true, amount: 0.2}}
                 transition={{duration: 0.35}}
-                className={`flex h-full flex-col rounded-2xl border border-stone-900/10 bg-gradient-to-b from-white/80 to-white/60 p-6 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CA8A04]/40 dark:border-white/10 dark:from-white/[0.06] dark:to-white/[0.025] dark:hover:border-[#FACC15]/35 ${cardSpanClass}`}
+                className={`group flex h-full flex-col rounded-2xl border border-stone-900/10 bg-gradient-to-b from-white/80 to-white/60 p-6 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0284C7]/65 hover:shadow-[0_12px_28px_rgba(2,132,199,0.12)] dark:border-white/10 dark:from-white/[0.06] dark:to-white/[0.025] dark:hover:border-[#FACC15]/35 ${cardSpanClass}`}
               >
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3.5">
@@ -426,7 +426,7 @@ export function CompanyProfileSection({lang}: CompanyProfileSectionProps) {
                 whileInView={{opacity: 1, y: 0}}
                 viewport={{once: true, amount: 0.2}}
                 transition={{duration: 0.35, delay: 0.05}}
-                className={`flex h-full flex-col rounded-2xl border border-[#0284C7]/25 bg-gradient-to-br from-[#E0F2FE]/50 via-white/85 to-white/75 p-6 shadow-sm backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0284C7]/55 dark:border-[#38BDF8]/25 dark:from-[#38BDF8]/[0.10] dark:via-white/[0.05] dark:to-white/[0.02] dark:hover:border-[#38BDF8]/55 ${cardSpanClass}`}
+                className={`group flex h-full flex-col rounded-2xl border border-[#0284C7]/25 bg-gradient-to-br from-[#E0F2FE]/50 via-white/85 to-white/75 p-6 shadow-sm backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0284C7] hover:shadow-[0_12px_28px_rgba(2,132,199,0.14)] dark:border-[#38BDF8]/25 dark:from-[#38BDF8]/[0.10] dark:via-white/[0.05] dark:to-white/[0.02] dark:hover:border-[#38BDF8]/55 ${cardSpanClass}`}
               >
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3.5">

@@ -262,7 +262,7 @@ export default function AdminEstimatorPage() {
               type="button"
               onClick={handleResetDefaults}
               disabled={loading || saving}
-              className="inline-flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:bg-stone-50 disabled:opacity-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] disabled:opacity-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:border-stone-600 dark:hover:bg-stone-800 whitespace-nowrap shrink-0"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>{adminLang === 'en' ? 'Restore Default Rates' : 'ነባሪ ተመኖችን መልስ'}</span>
@@ -271,7 +271,7 @@ export default function AdminEstimatorPage() {
               type="button"
               onClick={() => void handleSave()}
               disabled={loading || saving}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#A16207] disabled:opacity-50 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] disabled:opacity-50 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300 whitespace-nowrap shrink-0"
             >
               <Save className="h-3.5 w-3.5" />
               <span>
@@ -430,7 +430,7 @@ export default function AdminEstimatorPage() {
               type="button"
               onClick={applyDailyRateToAll}
               disabled={loading || saving}
-              className="rounded-lg border border-stone-900 bg-stone-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-stone-700 disabled:opacity-50 dark:border-white/20 dark:bg-white dark:text-stone-950 dark:hover:bg-stone-200"
+              className="rounded-lg border border-stone-900 bg-stone-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:border-[#0284C7] hover:bg-[#0284C7] disabled:opacity-50 dark:border-white/20 dark:bg-white dark:text-stone-950 dark:hover:border-stone-200 dark:hover:bg-stone-200"
             >
               {adminLang === 'en' ? 'Apply to All Trades' : 'ለሁሉም ስራዎች ተግብር'}
             </button>
@@ -652,7 +652,7 @@ export default function AdminEstimatorPage() {
                               className={`rounded-md px-2.5 py-1 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
                                 isSelected
                                   ? 'bg-[#CA8A04] text-white dark:bg-[#FACC15] dark:text-stone-950'
-                                  : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white'
+                                  : 'text-stone-600 hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:text-stone-400 dark:hover:bg-transparent dark:hover:text-white'
                               }`}
                             >
                               {modeOpt.label}

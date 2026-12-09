@@ -19,7 +19,7 @@ export function MaterialsAdCard({lang, ad: explicitAd}: MaterialsAdCardProps) {
   return (
     <aside
       aria-label={`${getAdLabel(lang)}: ${ad.title[lang]}`}
-      className="group flex h-full flex-col justify-between rounded-2xl border border-[#CA8A04]/35 bg-gradient-to-br from-[#CA8A04]/[0.06] via-white/90 to-white/80 p-5 text-left shadow-sm backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CA8A04] hover:shadow-[0_14px_34px_rgba(202,138,4,0.14)] dark:border-[#FACC15]/30 dark:from-[#FACC15]/[0.07] dark:via-white/[0.04] dark:to-white/[0.02] dark:hover:border-[#FACC15]"
+      className="group flex h-full flex-col justify-between rounded-2xl border border-[#CA8A04]/35 bg-gradient-to-br from-[#CA8A04]/[0.06] via-white/90 to-white/80 p-5 text-left shadow-sm backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0284C7] hover:shadow-[0_14px_34px_rgba(2,132,199,0.16)] dark:border-[#FACC15]/30 dark:from-[#FACC15]/[0.07] dark:via-white/[0.04] dark:to-white/[0.02] dark:hover:border-[#FACC15]"
     >
       <div>
         <div className="flex items-center justify-between gap-2">
@@ -44,7 +44,7 @@ export function MaterialsAdCard({lang, ad: explicitAd}: MaterialsAdCardProps) {
           </div>
         )}
 
-        <h2 className="mt-3.5 font-display text-base font-semibold leading-snug tracking-tight text-[#141413] dark:text-white">
+        <h2 className="mt-3.5 font-display text-base font-semibold leading-snug tracking-tight text-[#141413] transition-colors group-hover:text-[#0369A1] dark:text-white dark:group-hover:text-white">
           {ad.title[lang]}
         </h2>
 
@@ -57,7 +57,7 @@ export function MaterialsAdCard({lang, ad: explicitAd}: MaterialsAdCardProps) {
         <AdCtaLink
           ad={ad}
           lang={lang}
-          className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-lg bg-[#141413] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-stone-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+          className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-lg bg-[#141413] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#0284C7] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
         >
           <span>{ad.ctaLabel[lang]}</span>
           <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

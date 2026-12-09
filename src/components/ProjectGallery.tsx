@@ -216,7 +216,7 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
               className={`min-h-[40px] rounded-full border px-5 py-2 text-xs font-medium transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] ${
                 isActive
                   ? 'border-[#141413] bg-[#141413] text-white shadow-sm dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
-                  : 'border-stone-900/20 bg-white/75 text-[#141413] hover:border-stone-900/50 hover:bg-white dark:border-white/20 dark:bg-white/[0.05] dark:text-stone-200 dark:hover:border-white/45 dark:hover:bg-white/10'
+                  : 'border-stone-900/20 bg-white/75 text-[#141413] hover:border-[#0284C7]/70 hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:border-white/20 dark:bg-white/[0.05] dark:text-stone-200 dark:hover:border-white/45 dark:hover:bg-white/10 dark:hover:text-white'
               }`}
             >
               {lang === 'en' ? filter.labelEn : filter.labelAm}
@@ -256,7 +256,7 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
             <button
               type="button"
               onClick={() => handleSelectFilter('all')}
-              className="mt-4 inline-flex min-h-[40px] items-center rounded-lg border border-stone-900/20 bg-white/80 px-4 py-2 text-xs font-semibold text-[#141413] transition-colors hover:border-[#141413] hover:bg-white cursor-pointer dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15]"
+              className="mt-4 inline-flex min-h-[40px] items-center rounded-lg border border-stone-900/20 bg-white/80 px-4 py-2 text-xs font-semibold text-[#141413] transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] cursor-pointer dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15] dark:hover:bg-white/10 dark:hover:text-white"
             >
               {lang === 'en' ? 'Show all works' : 'ሁሉንም ስራዎች አሳይ'}
             </button>
@@ -369,8 +369,8 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
                 }}
                 className={`group absolute h-[355px] w-[240px] cursor-pointer overflow-hidden rounded-[22px] bg-[#141413] will-change-transform focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04] sm:h-[410px] sm:w-[275px] lg:h-[450px] lg:w-[305px] ${
                   isCenter
-                    ? 'border-2 border-[#CA8A04]/85 shadow-[0_28px_80px_rgba(234,179,8,0.22)] dark:border-[#FACC15]/85'
-                    : 'border border-white/15 shadow-[0_18px_45px_rgba(0,0,0,0.32)]'
+                    ? 'border-2 border-[#CA8A04]/85 shadow-[0_28px_80px_rgba(234,179,8,0.22)] hover:border-[#0284C7] dark:border-[#FACC15]/85 dark:hover:border-[#FACC15]'
+                    : 'border border-white/15 shadow-[0_18px_45px_rgba(0,0,0,0.32)] hover:border-[#38BDF8]/80 dark:hover:border-white/40'
                 }`}
               >
                 <ProjectImage
@@ -406,7 +406,7 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
 
                 {/* Expand affordance hint on hover for center card */}
                 {isCenter && (
-                  <span className="pointer-events-none absolute top-1/2 left-1/2 inline-flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-[#FACC15]/60 bg-black/70 text-[#FACC15] opacity-0 shadow-lg backdrop-blur-md transition-all duration-200 group-hover:scale-105 group-hover:opacity-100">
+                  <span className="pointer-events-none absolute top-1/2 left-1/2 inline-flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-[#38BDF8]/80 bg-[#0284C7]/90 text-white opacity-0 shadow-lg backdrop-blur-md transition-all duration-200 group-hover:scale-105 group-hover:opacity-100 dark:border-[#FACC15]/60 dark:bg-black/70 dark:text-[#FACC15]">
                     <Maximize2 className="h-4 w-4" />
                   </span>
                 )}
@@ -436,7 +436,7 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
             onClick={() => stepSlide(-1)}
             disabled={total < 2}
             aria-label="Previous project slide"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-stone-900/15 bg-white/85 text-[#141413] transition-all duration-150 hover:border-[#CA8A04] hover:bg-amber-50 hover:text-[#A16207] active:scale-95 disabled:opacity-40 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15] dark:hover:bg-[#FACC15]/15 dark:hover:text-[#FACC15]"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-stone-900/15 bg-white/85 text-[#141413] transition-all duration-150 hover:border-[#0284C7] hover:bg-[#E0F2FE]/80 hover:text-[#0369A1] active:scale-95 disabled:opacity-40 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15] dark:hover:bg-[#FACC15]/15 dark:hover:text-[#FACC15]"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
@@ -446,7 +446,7 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
             onClick={() => stepSlide(1)}
             disabled={total < 2}
             aria-label="Next project slide"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-stone-900/15 bg-white/85 text-[#141413] transition-all duration-150 hover:border-[#CA8A04] hover:bg-amber-50 hover:text-[#A16207] active:scale-95 disabled:opacity-40 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15] dark:hover:bg-[#FACC15]/15 dark:hover:text-[#FACC15]"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-stone-900/15 bg-white/85 text-[#141413] transition-all duration-150 hover:border-[#0284C7] hover:bg-[#E0F2FE]/80 hover:text-[#0369A1] active:scale-95 disabled:opacity-40 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15] dark:hover:bg-[#FACC15]/15 dark:hover:text-[#FACC15]"
           >
             <ArrowRight className="h-4 w-4" />
           </button>

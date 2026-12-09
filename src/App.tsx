@@ -180,10 +180,10 @@ function HomePage() {
                 <button
                   type="button"
                   onClick={() => scrollToContact()}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#141413] px-6 py-3.5 text-sm font-medium text-white shadow-sm transition-all duration-150 hover:bg-stone-800 active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+                  className="group inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#141413] px-6 py-3.5 text-sm font-medium text-white shadow-sm transition-all duration-150 hover:bg-[#0284C7] hover:text-white active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
                 >
                   <span>{lang === 'en' ? 'Request a Project Quote' : 'የዋጋ ግምት ይጠይቁ'}</span>
-                  <ArrowDownRight className="h-4 w-4 text-[#FACC15] dark:text-[#141413]" />
+                  <ArrowDownRight className="h-4 w-4 text-[#FACC15] transition-colors group-hover:text-white dark:text-[#141413] dark:group-hover:text-[#141413]" />
                 </button>
 
                 <a
@@ -212,7 +212,7 @@ function HomePage() {
                     href="#about"
                     className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04]"
                   >
-                    <p className="font-display text-2xl font-semibold tracking-tight text-[#141413] tabular-nums transition-colors group-hover:text-[#A16207] sm:text-3xl dark:text-white dark:group-hover:text-[#FACC15]">
+                    <p className="font-display text-2xl font-semibold tracking-tight text-[#141413] tabular-nums transition-colors group-hover:text-[#0284C7] sm:text-3xl dark:text-white dark:group-hover:text-[#FACC15]">
                       {brand.establishedEc || `${publicData.companyProfile.projectsCompleted}+`}
                     </p>
                     <p className="mt-1 text-xs font-medium text-stone-800 dark:text-stone-200">
@@ -234,7 +234,7 @@ function HomePage() {
                     href="#about"
                     className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04]"
                   >
-                    <p className="font-display text-2xl font-semibold tracking-tight text-[#A16207] tabular-nums transition-colors group-hover:text-[#141413] sm:text-3xl dark:text-[#FACC15] dark:group-hover:text-white">
+                    <p className="font-display text-2xl font-semibold tracking-tight text-[#A16207] tabular-nums transition-colors group-hover:text-[#0284C7] sm:text-3xl dark:text-[#FACC15] dark:group-hover:text-white">
                       {brand.experienceYears
                         ? `${brand.experienceYears} ${lang === 'en' ? 'Years' : 'ዓመታት'}`
                         : gmName}
@@ -258,7 +258,7 @@ function HomePage() {
                     href="#location"
                     className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04]"
                   >
-                    <p className="font-display text-xl font-semibold tracking-tight text-[#141413] transition-colors group-hover:text-[#A16207] sm:text-2xl dark:text-white dark:group-hover:text-[#FACC15]">
+                    <p className="font-display text-xl font-semibold tracking-tight text-[#141413] transition-colors group-hover:text-[#0284C7] sm:text-2xl dark:text-white dark:group-hover:text-[#FACC15]">
                       {addressHeadline}
                     </p>
                     <p className="mt-1 text-xs font-medium text-stone-800 dark:text-stone-200">
@@ -491,7 +491,7 @@ function AppShell() {
                 e.preventDefault();
                 handleFooterSectionClick('#projects');
               }}
-              className="transition-colors hover:text-[#A16207] dark:hover:text-[#FACC15]"
+              className="transition-colors hover:text-[#0284C7] dark:hover:text-[#FACC15]"
             >
               {lang === 'en' ? 'Projects' : 'ስራዎች'}
             </Link>
@@ -501,7 +501,7 @@ function AppShell() {
                 e.preventDefault();
                 handleFooterSectionClick('#reels');
               }}
-              className="transition-colors hover:text-[#A16207] dark:hover:text-[#FACC15]"
+              className="transition-colors hover:text-[#0284C7] dark:hover:text-[#FACC15]"
             >
               {lang === 'en' ? 'Reels' : 'ቪዲዮዎች'}
             </Link>
@@ -511,7 +511,7 @@ function AppShell() {
                 e.preventDefault();
                 handleFooterSectionClick('#services');
               }}
-              className="transition-colors hover:text-[#A16207] dark:hover:text-[#FACC15]"
+              className="transition-colors hover:text-[#0284C7] dark:hover:text-[#FACC15]"
             >
               {lang === 'en' ? 'Services' : 'አገልግሎቶች'}
             </Link>
@@ -521,7 +521,7 @@ function AppShell() {
                 e.preventDefault();
                 handleFooterSectionClick('#estimator');
               }}
-              className="transition-colors hover:text-[#A16207] dark:hover:text-[#FACC15]"
+              className="transition-colors hover:text-[#0284C7] dark:hover:text-[#FACC15]"
             >
               {lang === 'en' ? 'Cost Estimator' : 'የዋጋ ግምት'}
             </Link>
@@ -531,7 +531,7 @@ function AppShell() {
                 e.preventDefault();
                 handleFooterSectionClick('#faq');
               }}
-              className="transition-colors hover:text-[#A16207] dark:hover:text-[#FACC15]"
+              className="transition-colors hover:text-[#0284C7] dark:hover:text-[#FACC15]"
             >
               {lang === 'en' ? 'FAQ' : 'ጥያቄዎች'}
             </Link>
@@ -543,13 +543,13 @@ function AppShell() {
             </Link>
             <Link
               to="/partners"
-              className="transition-colors hover:text-[#A16207] dark:hover:text-[#FACC15]"
+              className="transition-colors hover:text-[#0284C7] dark:hover:text-[#FACC15]"
             >
               {lang === 'en' ? 'Partners' : 'አጋሮች'}
             </Link>
             <Link
               to="/materials"
-              className="transition-colors hover:text-[#A16207] dark:hover:text-[#FACC15]"
+              className="transition-colors hover:text-[#0284C7] dark:hover:text-[#FACC15]"
             >
               {lang === 'en' ? 'Materials' : 'ቁሳቁሶች'}
             </Link>
@@ -567,7 +567,7 @@ function AppShell() {
             {brand.phoneDisplay && (
               <a
                 href={brand.phoneRaw ? `tel:${brand.phoneRaw}` : '#contact'}
-                className="inline-flex items-center gap-1.5 text-[#141413] tabular-nums transition-colors hover:text-[#A16207] dark:text-stone-200 dark:hover:text-[#FACC15]"
+                className="inline-flex items-center gap-1.5 text-[#141413] tabular-nums transition-colors hover:text-[#0284C7] dark:text-stone-200 dark:hover:text-[#FACC15]"
               >
                 <Phone className="h-3.5 w-3.5 text-[#CA8A04] dark:text-[#FACC15]" />
                 <span>{brand.phoneDisplay}</span>

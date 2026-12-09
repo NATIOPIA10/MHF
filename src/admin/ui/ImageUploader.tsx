@@ -216,7 +216,7 @@ export function ImageUploader({
           type="button"
           disabled={processing || images.length >= maxImages}
           onClick={() => inputRef.current?.click()}
-          className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-800 transition hover:bg-stone-100 disabled:opacity-45 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:hover:bg-stone-800"
+          className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-800 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] disabled:opacity-45 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:hover:bg-stone-800"
         >
           <ImagePlus className="h-3.5 w-3.5" />
           <span>Choose {maxImages > 1 ? 'images' : 'image'}</span>
@@ -284,7 +284,7 @@ export function ImageUploader({
                           onClick={() => moveImage(index, -1)}
                           disabled={index === 0}
                           aria-label={`Move image ${index + 1} left`}
-                          className="rounded p-1 text-stone-600 hover:bg-stone-100 disabled:opacity-30 dark:text-stone-300 dark:hover:bg-stone-800"
+                          className="rounded p-1 text-stone-600 hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] disabled:opacity-30 dark:text-stone-300 dark:hover:bg-stone-800"
                         >
                           <ArrowLeft className="h-3 w-3" />
                         </button>
@@ -293,7 +293,7 @@ export function ImageUploader({
                           onClick={() => moveImage(index, 1)}
                           disabled={index === images.length - 1}
                           aria-label={`Move image ${index + 1} right`}
-                          className="rounded p-1 text-stone-600 hover:bg-stone-100 disabled:opacity-30 dark:text-stone-300 dark:hover:bg-stone-800"
+                          className="rounded p-1 text-stone-600 hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] disabled:opacity-30 dark:text-stone-300 dark:hover:bg-stone-800"
                         >
                           <ArrowRight className="h-3 w-3" />
                         </button>
@@ -307,7 +307,7 @@ export function ImageUploader({
                         className={`rounded p-1 transition ${
                           isCover
                             ? 'text-[#CA8A04] dark:text-[#FACC15]'
-                            : 'text-stone-400 hover:text-stone-700 dark:hover:text-stone-200'
+                            : 'text-stone-400 hover:text-[#0284C7] dark:hover:text-stone-200'
                         }`}
                       >
                         <Star className="h-3 w-3" fill={isCover ? 'currentColor' : 'none'} />

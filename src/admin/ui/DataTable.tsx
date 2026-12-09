@@ -160,7 +160,7 @@ export function DataTable<T extends {id: string}>({
                       <button
                         type="button"
                         onClick={() => toggleSort(col.key)}
-                        className="inline-flex items-center gap-1 font-semibold hover:text-stone-900 dark:hover:text-white"
+                        className="inline-flex items-center gap-1 font-semibold transition-colors hover:text-[#0369A1] dark:hover:text-white"
                       >
                         <span>{col.header}</span>
                         {sortKey === col.key ? (
@@ -215,7 +215,7 @@ export function DataTable<T extends {id: string}>({
                   <tr
                     key={row.id}
                     onClick={onRowClick ? () => onRowClick(row) : undefined}
-                    className={`transition-colors hover:bg-stone-50 dark:hover:bg-stone-900/50 ${
+                    className={`transition-colors hover:bg-[#E0F2FE]/45 dark:hover:bg-stone-900/50 ${
                       onRowClick ? 'cursor-pointer' : ''
                     } ${rowClassName ? rowClassName(row) : ''}`}
                   >
@@ -259,7 +259,7 @@ export function DataTable<T extends {id: string}>({
               disabled={safePage <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               aria-label="Previous page"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-stone-300 bg-white transition hover:bg-stone-100 disabled:opacity-40 dark:border-stone-700 dark:bg-stone-900 dark:hover:bg-stone-800"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-stone-300 bg-white transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] disabled:opacity-40 dark:border-stone-700 dark:bg-stone-900 dark:hover:bg-stone-800"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
             </button>
@@ -271,7 +271,7 @@ export function DataTable<T extends {id: string}>({
               disabled={safePage >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               aria-label="Next page"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-stone-300 bg-white transition hover:bg-stone-100 disabled:opacity-40 dark:border-stone-700 dark:bg-stone-900 dark:hover:bg-stone-800"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-stone-300 bg-white transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] disabled:opacity-40 dark:border-stone-700 dark:bg-stone-900 dark:hover:bg-stone-800"
             >
               <ChevronRight className="h-3.5 w-3.5" />
             </button>

@@ -86,7 +86,7 @@ export function InquiryDetailDrawer({
                 <button
                   type="button"
                   onClick={() => setConfirmMode('archive')}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   <span>Archive</span>
@@ -108,7 +108,7 @@ export function InquiryDetailDrawer({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg bg-[#141413] px-4 py-1.5 text-xs font-semibold text-white dark:bg-[#FACC15] dark:text-stone-950"
+              className="rounded-lg bg-[#141413] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0284C7] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
             >
               Done
             </button>
@@ -127,7 +127,7 @@ export function InquiryDetailDrawer({
             <button
               type="button"
               onClick={() => void onToggleRead(inquiry.id, !inquiry.read)}
-              className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200"
+              className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-semibold text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800"
             >
               Mark as {inquiry.read ? 'unread' : 'read'}
             </button>
@@ -147,7 +147,7 @@ export function InquiryDetailDrawer({
                   className={`rounded-lg border px-3 py-1.5 text-xs font-semibold capitalize transition ${
                     inquiry.status === stage
                       ? 'border-[#CA8A04] bg-[#CA8A04] text-white dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-stone-950'
-                      : 'border-stone-300 bg-white text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800'
+                      : 'border-stone-300 bg-white text-stone-700 hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800'
                   }`}
                 >
                   {stage}
@@ -162,7 +162,7 @@ export function InquiryDetailDrawer({
               <p className="text-xs font-medium text-stone-500 dark:text-stone-400">Phone</p>
               <a
                 href={`tel:${inquiry.phone}`}
-                className="mt-0.5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#CA8A04] hover:underline dark:text-[#FACC15]"
+                className="mt-0.5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#CA8A04] transition-colors hover:text-[#0284C7] hover:underline dark:text-[#FACC15] dark:hover:text-[#FACC15]"
               >
                 <Phone className="h-3.5 w-3.5" />
                 <span>{inquiry.phone}</span>
@@ -276,7 +276,7 @@ export function InquiryDetailDrawer({
               <button
                 type="submit"
                 disabled={savingNote || !noteText.trim()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#CA8A04] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#A16207] disabled:opacity-45 dark:bg-[#FACC15] dark:text-stone-950"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#CA8A04] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] disabled:opacity-45 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
               >
                 <Send className="h-3.5 w-3.5" />
                 <span>Add note</span>

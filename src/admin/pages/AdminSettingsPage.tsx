@@ -641,7 +641,7 @@ export default function AdminSettingsPage() {
                     },
                   });
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-800 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:hover:bg-stone-800"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-800 transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:hover:border-stone-600 dark:hover:bg-stone-800"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>
@@ -773,7 +773,7 @@ export default function AdminSettingsPage() {
               type="button"
               disabled={sendingTest}
               onClick={() => void handleSendTest()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-semibold hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:hover:border-stone-600 dark:hover:bg-stone-800"
             >
               <Send className="h-3.5 w-3.5" />
               <span>{sendingTest ? 'Sending...' : 'Send test email'}</span>
@@ -845,7 +845,7 @@ export default function AdminSettingsPage() {
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#CA8A04] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#A16207] dark:bg-[#FACC15] dark:text-stone-950"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#CA8A04] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0284C7] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
           >
             <Save className="h-4 w-4" />
             <span>{saving ? 'Saving...' : 'Save Settings'}</span>
@@ -923,7 +923,7 @@ export default function AdminSettingsPage() {
                 type="button"
                 disabled={restoring}
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-stone-300 bg-white px-4 py-2 text-xs font-semibold text-stone-800 transition hover:bg-stone-50 disabled:opacity-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:hover:bg-stone-800"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-stone-300 bg-white px-4 py-2 text-xs font-semibold text-stone-800 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] disabled:opacity-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:hover:border-stone-600 dark:hover:bg-stone-800"
               >
                 <Upload className="h-3.5 w-3.5" />
                 <span>Select Backup File (.json)</span>
@@ -966,7 +966,7 @@ export default function AdminSettingsPage() {
               type="button"
               onClick={() => setPendingRestore(null)}
               disabled={restoring}
-              className="rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:bg-stone-100 disabled:opacity-50 dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
+              className="rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] disabled:opacity-50 dark:border-stone-700 dark:text-stone-200 dark:hover:border-stone-600 dark:hover:bg-stone-800"
             >
               Cancel
             </button>
@@ -974,7 +974,7 @@ export default function AdminSettingsPage() {
               type="button"
               onClick={() => void handleConfirmRestore()}
               disabled={restoring}
-              className="rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#A16207] disabled:opacity-50 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
+              className="rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] disabled:opacity-50 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
             >
               {restoring ? 'Restoring...' : 'Restore Backup'}
             </button>
@@ -1032,7 +1032,7 @@ export default function AdminSettingsPage() {
               type="button"
               onClick={() => setResetModalOpen(false)}
               disabled={resetting}
-              className="rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:bg-stone-100 disabled:opacity-50 dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
+              className="rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] disabled:opacity-50 dark:border-stone-700 dark:text-stone-200 dark:hover:border-stone-600 dark:hover:bg-stone-800"
             >
               Cancel
             </button>
@@ -1070,7 +1070,7 @@ export default function AdminSettingsPage() {
             <p className="text-xs font-semibold text-stone-700 dark:text-stone-200">
               Choose reset mode:
             </p>
-            <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-stone-200 p-3 hover:bg-stone-50 dark:border-stone-800 dark:hover:bg-stone-900/60">
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-stone-200 p-3 transition-colors hover:border-[#0284C7]/60 hover:bg-[#E0F2FE]/45 dark:border-stone-800 dark:hover:border-stone-700 dark:hover:bg-stone-900/60">
               <input
                 type="radio"
                 name="reset-mode"
@@ -1089,7 +1089,7 @@ export default function AdminSettingsPage() {
               </div>
             </label>
 
-            <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-stone-200 p-3 hover:bg-stone-50 dark:border-stone-800 dark:hover:bg-stone-900/60">
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-stone-200 p-3 transition-colors hover:border-[#0284C7]/60 hover:bg-[#E0F2FE]/45 dark:border-stone-800 dark:hover:border-stone-700 dark:hover:bg-stone-900/60">
               <input
                 type="radio"
                 name="reset-mode"

@@ -191,7 +191,7 @@ export function AdminLayout() {
             type="button"
             onClick={() => setMobileMenuOpen(false)}
             aria-label="Close navigation menu"
-            className="rounded-lg p-1.5 text-stone-500 hover:bg-stone-100 dark:text-stone-400 dark:hover:bg-stone-800"
+            className="rounded-lg p-1.5 text-stone-500 transition hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-200"
           >
             <X className="h-4 w-4" />
           </button>
@@ -200,7 +200,7 @@ export function AdminLayout() {
             type="button"
             onClick={() => setCollapsed((c) => !c)}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="hidden rounded-lg p-1.5 text-stone-500 hover:bg-stone-100 lg:inline-flex dark:text-stone-400 dark:hover:bg-stone-800"
+            className="hidden rounded-lg p-1.5 text-stone-500 transition hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] lg:inline-flex dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-200"
           >
             {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
           </button>
@@ -241,7 +241,7 @@ export function AdminLayout() {
                           `flex items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-sm transition ${
                             isActive
                               ? 'bg-[#CA8A04]/15 font-semibold text-[#92400E] dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
-                              : 'font-medium text-stone-700 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-900'
+                              : 'font-medium text-stone-700 hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-stone-300 dark:hover:bg-stone-900 dark:hover:text-white'
                           }`
                         }
                       >
@@ -334,7 +334,7 @@ export function AdminLayout() {
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation menu"
-              className="rounded-lg border border-stone-200 p-2 text-stone-700 hover:bg-stone-100 lg:hidden dark:border-stone-800 dark:text-stone-200 dark:hover:bg-stone-900"
+              className="rounded-lg border border-stone-200 p-2 text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] lg:hidden dark:border-stone-800 dark:text-stone-200 dark:hover:bg-stone-900"
             >
               <Menu className="h-4 w-4" />
             </button>
@@ -360,7 +360,7 @@ export function AdminLayout() {
               type="button"
               onClick={() => setAdminLang(adminLang === 'en' ? 'am' : 'en')}
               aria-label="Toggle admin language"
-              className="rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-stone-700 transition hover:border-[#CA8A04] hover:text-[#A16207] dark:border-stone-800 dark:text-stone-200 dark:hover:border-[#FACC15] dark:hover:text-[#FACC15]"
+              className="rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-800 dark:text-stone-200 dark:hover:border-[#FACC15] dark:hover:bg-stone-900 dark:hover:text-[#FACC15]"
             >
               {adminLang === 'en' ? 'EN / አማ' : 'አማ / EN'}
             </button>
@@ -402,14 +402,14 @@ export function AdminLayout() {
             <button
               type="button"
               onClick={() => void handleLogout()}
-              className="rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
+              className="rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
             >
               Sign out now
             </button>
             <button
               type="button"
               onClick={extendSession}
-              className="rounded-lg bg-[#CA8A04] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#A16207] dark:bg-[#FACC15] dark:text-stone-950"
+              className="rounded-lg bg-[#CA8A04] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
             >
               Stay signed in
             </button>

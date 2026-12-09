@@ -156,7 +156,7 @@ export default function AdminSocialPage() {
               href={r.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-xs text-stone-500 hover:text-[#CA8A04] dark:text-stone-400"
+              className="inline-flex items-center gap-1 text-xs text-stone-500 transition-colors hover:text-[#0284C7] dark:text-stone-400 dark:hover:text-[#FACC15]"
             >
               <span className="max-w-[220px] truncate">{r.url}</span>
               <ExternalLink className="h-3 w-3" />
@@ -205,7 +205,7 @@ export default function AdminSocialPage() {
               setDrawerOpen(true);
             }}
             aria-label={`Edit ${r.caption.en}`}
-            className="rounded-lg p-1.5 text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800"
+            className="rounded-lg p-1.5 text-stone-600 transition hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-stone-300 dark:hover:bg-stone-800"
           >
             <Pencil className="h-3.5 w-3.5" />
           </button>
@@ -252,7 +252,7 @@ export default function AdminSocialPage() {
               setForm({...EMPTY_FORM, sortOrder: posts.length + 1});
               setDrawerOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#CA8A04] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#A16207] dark:bg-[#FACC15] dark:text-stone-950"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#CA8A04] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
           >
             <Plus className="h-4 w-4" />
             <span>Add Post</span>
@@ -290,7 +290,7 @@ export default function AdminSocialPage() {
             <button
               type="button"
               onClick={() => setDrawerOpen(false)}
-              className="rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 dark:border-stone-700 dark:text-stone-200"
+              className="rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
             >
               Cancel
             </button>
@@ -298,7 +298,7 @@ export default function AdminSocialPage() {
               type="submit"
               form="social-form"
               disabled={saving || Boolean(urlError)}
-              className="rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50 dark:bg-[#FACC15] dark:text-stone-950"
+              className="rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] disabled:opacity-50 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
             >
               {saving ? 'Saving...' : 'Save Post'}
             </button>

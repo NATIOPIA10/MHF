@@ -253,7 +253,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                       className={`min-h-[44px] rounded-xl border px-3.5 py-2.5 text-left text-xs font-semibold transition-colors whitespace-nowrap shrink-0 sm:text-sm ${
                         active
                           ? 'border-[#141413] bg-[#141413] text-white dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
-                          : 'border-stone-900/12 bg-white text-stone-700 hover:border-stone-900/30 dark:border-white/12 dark:bg-white/[0.03] dark:text-stone-200 dark:hover:border-white/30'
+                          : 'border-stone-900/12 bg-white text-stone-700 hover:border-[#0284C7]/65 hover:bg-[#E0F2FE]/60 hover:text-[#0369A1] dark:border-white/12 dark:bg-white/[0.03] dark:text-stone-200 dark:hover:border-white/30 dark:hover:bg-white/[0.06] dark:hover:text-white'
                       }`}
                     >
                       {lang === 'en' ? opt.labelEn : opt.labelAm}
@@ -309,7 +309,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                     className={`min-h-[34px] rounded-lg border px-2.5 py-1 text-xs font-medium tabular-nums transition-colors whitespace-nowrap shrink-0 ${
                       areaSqm === preset
                         ? 'border-[#CA8A04] bg-amber-50 text-[#A16207] dark:border-[#FACC15] dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
-                        : 'border-stone-200 text-stone-600 hover:border-stone-400 dark:border-stone-700 dark:text-stone-300 dark:hover:border-stone-500'
+                        : 'border-stone-200 text-stone-600 hover:border-[#0284C7]/65 hover:bg-[#E0F2FE]/60 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-300 dark:hover:border-stone-500 dark:hover:bg-transparent dark:hover:text-stone-200'
                     }`}
                   >
                     {preset} m²
@@ -335,7 +335,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                         className={`min-h-[54px] rounded-xl border px-3 py-2 text-left transition-colors ${
                           active
                             ? 'border-[#141413] bg-[#141413] text-white dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
-                            : 'border-stone-900/12 bg-white text-stone-800 hover:border-stone-900/30 dark:border-white/12 dark:bg-white/[0.03] dark:text-stone-100 dark:hover:border-white/30'
+                            : 'border-stone-900/12 bg-white text-stone-800 hover:border-[#0284C7]/65 hover:bg-[#E0F2FE]/55 dark:border-white/12 dark:bg-white/[0.03] dark:text-stone-100 dark:hover:border-white/30 dark:hover:bg-white/[0.06]'
                         }`}
                       >
                         <p className="text-xs font-semibold whitespace-nowrap">
@@ -367,7 +367,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                     className={`min-h-[44px] rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-colors ${
                       supplyMode === 'turnkey'
                         ? 'border-[#141413] bg-[#141413] text-white dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
-                        : 'border-stone-900/12 bg-white text-stone-700 hover:border-stone-900/30 dark:border-white/12 dark:bg-white/[0.03] dark:text-stone-200 dark:hover:border-white/30'
+                        : 'border-stone-900/12 bg-white text-stone-700 hover:border-[#0284C7]/65 hover:bg-[#E0F2FE]/60 hover:text-[#0369A1] dark:border-white/12 dark:bg-white/[0.03] dark:text-stone-200 dark:hover:border-white/30 dark:hover:bg-white/[0.06] dark:hover:text-white'
                     }`}
                   >
                     {lang === 'en' ? 'Materials + Labor' : 'ቁሳቁስ እና የእጅ ዋጋ'}
@@ -378,7 +378,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                     className={`min-h-[44px] rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-colors ${
                       supplyMode === 'labor'
                         ? 'border-[#141413] bg-[#141413] text-white dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
-                        : 'border-stone-900/12 bg-white text-stone-700 hover:border-stone-900/30 dark:border-white/12 dark:bg-white/[0.03] dark:text-stone-200 dark:hover:border-white/30'
+                        : 'border-stone-900/12 bg-white text-stone-700 hover:border-[#0284C7]/65 hover:bg-[#E0F2FE]/60 hover:text-[#0369A1] dark:border-white/12 dark:bg-white/[0.03] dark:text-stone-200 dark:hover:border-white/30 dark:hover:bg-white/[0.06] dark:hover:text-white'
                     }`}
                   >
                     {lang === 'en' ? 'Labor Only (Client Supplies)' : 'የእጅ ዋጋ ብቻ'}
@@ -402,7 +402,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                         : activeTrades.map((t) => t.id),
                     )
                   }
-                  className="text-xs font-semibold text-[#0284C7] transition-colors hover:text-[#141413] dark:text-[#38BDF8] dark:hover:text-white"
+                  className="rounded px-1.5 py-0.5 text-xs font-semibold text-[#0284C7] transition-colors hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-[#38BDF8] dark:hover:bg-white/[0.08] dark:hover:text-white"
                 >
                   {selectedTrades.length === activeTrades.length
                     ? lang === 'en'
@@ -427,7 +427,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                       className={`flex min-h-[54px] items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
                         checked
                           ? 'border-[#CA8A04] bg-amber-50/75 text-[#141413] dark:border-[#FACC15] dark:bg-[#FACC15]/12 dark:text-white'
-                          : 'border-stone-900/12 bg-white text-stone-600 hover:border-stone-900/30 dark:border-white/12 dark:bg-white/[0.02] dark:text-stone-300 dark:hover:border-white/30'
+                          : 'border-stone-900/12 bg-white text-stone-600 hover:border-[#0284C7]/65 hover:bg-[#E0F2FE]/55 hover:text-[#0369A1] dark:border-white/12 dark:bg-white/[0.02] dark:text-stone-300 dark:hover:border-white/30 dark:hover:bg-white/[0.06] dark:hover:text-stone-100'
                       }`}
                     >
                       <div className="min-w-0">
@@ -490,7 +490,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                 onClick={handleReset}
                 title={lang === 'en' ? 'Reset estimator' : 'ዳግም አስጀምር'}
                 aria-label={lang === 'en' ? 'Reset estimator' : 'ዳግም አስጀምር'}
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 text-stone-300 transition-colors hover:border-white/40 hover:text-white"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 text-stone-300 transition-colors hover:border-[#38BDF8] hover:text-[#7DD3FC] dark:hover:border-white/40 dark:hover:text-white"
               >
                 <RotateCcw className="h-4 w-4" />
               </button>
@@ -668,7 +668,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                   <button
                     type="button"
                     onClick={handleSendToQuote}
-                    className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#FACC15] px-4 py-3 text-sm font-semibold text-[#141413] transition-colors hover:bg-yellow-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15] whitespace-nowrap shrink-0"
+                    className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#FACC15] px-4 py-3 text-sm font-semibold text-[#141413] transition-colors hover:bg-[#38BDF8] hover:text-[#0B0B0A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15] whitespace-nowrap shrink-0 dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
                   >
                     <span>
                       {lang === 'en'

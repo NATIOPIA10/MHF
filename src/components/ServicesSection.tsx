@@ -119,14 +119,14 @@ export function ServicesSection({lang, onSelectService}: ServicesSectionProps) {
                   delay: index * 0.05,
                   ease: [0.16, 1, 0.3, 1],
                 }}
-                className="group -mx-3 flex flex-col justify-between gap-4 rounded-xl px-3 py-6 transition-colors hover:bg-stone-900/[0.03] sm:flex-row sm:items-start sm:gap-8 dark:hover:bg-white/[0.03]"
+                className="group -mx-3 flex flex-col justify-between gap-4 rounded-xl px-3 py-6 transition-colors hover:bg-[#E0F2FE]/45 sm:flex-row sm:items-start sm:gap-8 dark:hover:bg-white/[0.03]"
               >
                 <div className="flex items-start gap-4 sm:gap-6">
-                  <span className="font-display text-lg font-semibold text-[#A16207] tabular-nums dark:text-[#FACC15]">
+                  <span className="font-display text-lg font-semibold text-[#A16207] tabular-nums transition-colors group-hover:text-[#0284C7] dark:text-[#FACC15] dark:group-hover:text-[#FACC15]">
                     {service.number}.
                   </span>
                   <div>
-                    <h3 className="font-display text-xl font-semibold tracking-tight text-[#141413] dark:text-white">
+                    <h3 className="font-display text-xl font-semibold tracking-tight text-[#141413] transition-colors group-hover:text-[#0369A1] dark:text-white dark:group-hover:text-white">
                       {lang === 'en' ? service.title : service.titleAm}
                     </h3>
                     {(service.description || service.descriptionAm) && (
@@ -155,7 +155,7 @@ export function ServicesSection({lang, onSelectService}: ServicesSectionProps) {
                 <button
                   type="button"
                   onClick={() => onSelectService(service.title)}
-                  className="inline-flex items-center gap-1.5 self-start rounded-lg border border-stone-900/20 bg-white/80 px-3.5 py-2 text-xs font-semibold text-[#141413] backdrop-blur-md transition-all duration-150 hover:border-[#141413] hover:bg-[#141413] hover:text-white whitespace-nowrap shrink-0 sm:mt-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/20 dark:bg-white/[0.05] dark:text-stone-100 dark:hover:border-[#FACC15] dark:hover:bg-[#FACC15] dark:hover:text-[#141413]"
+                  className="inline-flex items-center gap-1.5 self-start rounded-lg border border-stone-900/20 bg-white/80 px-3.5 py-2 text-xs font-semibold text-[#141413] backdrop-blur-md transition-all duration-150 hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white whitespace-nowrap shrink-0 sm:mt-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/20 dark:bg-white/[0.05] dark:text-stone-100 dark:hover:border-[#FACC15] dark:hover:bg-[#FACC15] dark:hover:text-[#141413]"
                 >
                   <span>{lang === 'en' ? 'Inquire' : 'ይጠይቁ'}</span>
                   <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />

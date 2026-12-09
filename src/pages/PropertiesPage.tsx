@@ -433,7 +433,7 @@ export function PropertiesPage() {
                   className={`min-h-[44px] flex-1 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] ${
                     isSelected
                       ? 'border-[#141413] bg-[#141413] text-white dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
-                      : 'border-stone-900/15 bg-white/75 text-[#141413] hover:border-stone-400 dark:border-white/15 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-white/35'
+                      : 'border-stone-900/15 bg-white/75 text-[#141413] hover:border-[#0284C7]/65 hover:bg-[#E0F2FE]/60 hover:text-[#0369A1] dark:border-white/15 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-white/35 dark:hover:bg-white/[0.08] dark:hover:text-white'
                   }`}
                 >
                   {label}
@@ -451,7 +451,7 @@ export function PropertiesPage() {
               className={`flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] ${
                 mhfOnly
                   ? 'border-[#CA8A04] bg-[#CA8A04] text-white dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
-                  : 'border-stone-900/15 bg-white/75 text-[#141413] hover:border-stone-400 dark:border-white/15 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-white/35'
+                  : 'border-stone-900/15 bg-white/75 text-[#141413] hover:border-[#0284C7]/65 hover:bg-[#E0F2FE]/60 hover:text-[#0369A1] dark:border-white/15 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-white/35 dark:hover:bg-white/[0.08] dark:hover:text-white'
               }`}
             >
               <Award className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -489,7 +489,7 @@ export function PropertiesPage() {
                 className={`inline-flex min-h-[40px] items-center rounded-full border px-4 py-2 text-xs font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] ${
                   isSelected
                     ? 'border-[#141413] bg-[#141413] text-white shadow-sm dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
-                    : 'border-stone-900/15 bg-white/70 text-[#141413] hover:border-stone-900/45 hover:bg-white dark:border-white/15 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-white/40 dark:hover:bg-white/10'
+                    : 'border-stone-900/15 bg-white/70 text-[#141413] hover:border-[#0284C7]/70 hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:border-white/15 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-white/40 dark:hover:bg-white/10 dark:hover:text-white'
                 }`}
               >
                 {label}
@@ -560,7 +560,7 @@ export function PropertiesPage() {
             {publicData.brand.phoneDisplay && (
               <a
                 href={publicData.brand.phoneRaw ? `tel:${publicData.brand.phoneRaw}` : '#contact'}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#141413] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-stone-800 dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#141413] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0284C7] hover:text-white dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
               >
                 <Phone className="h-4 w-4" aria-hidden="true" />
                 <span className="tabular-nums">
@@ -572,7 +572,7 @@ export function PropertiesPage() {
             )}
             <Link
               to="/#contact"
-              className="inline-flex min-h-[44px] items-center rounded-lg border border-stone-900/20 bg-white px-5 py-2.5 text-xs font-semibold text-[#141413] transition-colors hover:border-[#CA8A04] dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15]"
+              className="inline-flex min-h-[44px] items-center rounded-lg border border-stone-900/20 bg-white px-5 py-2.5 text-xs font-semibold text-[#141413] transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15] dark:hover:bg-white/10 dark:hover:text-white"
             >
               {lang === 'en' ? 'Request Consultation' : 'ምክክር ይጠይቁ'}
             </Link>
@@ -595,7 +595,7 @@ export function PropertiesPage() {
             <button
               type="button"
               onClick={handleClearFilters}
-              className="inline-flex min-h-[44px] items-center rounded-lg bg-[#141413] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-stone-800 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+              className="inline-flex min-h-[44px] items-center rounded-lg bg-[#141413] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0284C7] hover:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
             >
               {lang === 'en' ? 'Clear filters' : 'ማጣሪያዎችን አጽዳ'}
             </button>
@@ -603,7 +603,7 @@ export function PropertiesPage() {
               <button
                 type="button"
                 onClick={() => setStatusFilter('all')}
-                className="inline-flex min-h-[44px] items-center rounded-lg border border-stone-900/20 bg-white px-5 py-2.5 text-xs font-semibold text-[#141413] transition-colors hover:border-[#CA8A04] cursor-pointer dark:border-white/20 dark:bg-white/[0.06] dark:text-white"
+                className="inline-flex min-h-[44px] items-center rounded-lg border border-stone-900/20 bg-white px-5 py-2.5 text-xs font-semibold text-[#141413] transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] cursor-pointer dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15] dark:hover:bg-white/10 dark:hover:text-white"
               >
                 {lang === 'en' ? 'Show all statuses' : 'ሁሉንም ሁኔታዎች አሳይ'}
               </button>
@@ -639,7 +639,7 @@ export function PropertiesPage() {
                 <Link
                   to={`/properties/${property.id}`}
                   aria-label={`${title} — ${formatPrice(property.priceETB, lang)}`}
-                  className={`group flex h-full flex-col overflow-hidden rounded-2xl border border-stone-900/10 bg-white/80 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CA8A04]/70 hover:bg-white hover:shadow-[0_16px_38px_rgba(202,138,4,0.12)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-[#FACC15]/60 dark:hover:bg-white/[0.08] ${
+                  className={`group flex h-full flex-col overflow-hidden rounded-2xl border border-stone-900/10 bg-white/80 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0284C7]/75 hover:bg-white hover:shadow-[0_16px_38px_rgba(2,132,199,0.14)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-[#FACC15]/60 dark:hover:bg-white/[0.08] dark:hover:shadow-[0_16px_38px_rgba(250,204,21,0.12)] ${
                     isMutedStatus ? 'opacity-80' : ''
                   }`}
                 >
@@ -726,7 +726,7 @@ export function PropertiesPage() {
                         )}
                       </div>
 
-                      <h2 className="mt-2 font-display text-base font-semibold leading-snug text-[#141413] transition-colors group-hover:text-[#A16207] dark:text-white dark:group-hover:text-[#FACC15]">
+                      <h2 className="mt-2 font-display text-base font-semibold leading-snug text-[#141413] transition-colors group-hover:text-[#0284C7] dark:text-white dark:group-hover:text-[#FACC15]">
                         {title}
                       </h2>
 

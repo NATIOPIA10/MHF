@@ -84,7 +84,7 @@ export default function AdminLoginPage() {
       <div className="mx-auto flex w-full max-w-md items-center justify-between">
         <Link
           to="/"
-          className="text-sm font-medium text-stone-600 transition hover:text-[#CA8A04] dark:text-stone-400 dark:hover:text-[#FACC15]"
+          className="text-sm font-medium text-stone-600 transition hover:text-[#0284C7] dark:text-stone-400 dark:hover:text-[#FACC15]"
         >
           ← Back to public website
         </Link>
@@ -92,7 +92,7 @@ export default function AdminLoginPage() {
           type="button"
           onClick={toggleTheme}
           aria-label="Toggle theme"
-          className="rounded-lg border border-stone-200 bg-white p-2 text-stone-700 hover:bg-stone-100 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200"
+          className="rounded-lg border border-stone-200 bg-white p-2 text-stone-700 transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200 dark:hover:border-stone-700 dark:hover:bg-stone-800"
         >
           {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </button>
@@ -192,7 +192,7 @@ export default function AdminLoginPage() {
           <button
             type="submit"
             disabled={submitting || lockSecondsLeft > 0}
-            className="w-full rounded-lg bg-[#141413] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-stone-800 disabled:opacity-50 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
+            className="w-full rounded-lg bg-[#141413] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0284C7] disabled:opacity-50 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
           >
             {submitting ? 'Signing in...' : 'Sign in'}
           </button>
@@ -205,7 +205,7 @@ export default function AdminLoginPage() {
               type="button"
               onClick={() => setDemoOpen((o) => !o)}
               aria-expanded={demoOpen}
-              className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-900"
+              className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-xs font-semibold text-stone-700 transition-colors hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:text-stone-300 dark:hover:bg-stone-900 dark:hover:text-white"
             >
               <span>Demo accounts (prototype shortcut)</span>
               {demoOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -239,7 +239,7 @@ export default function AdminLoginPage() {
                       <button
                         type="button"
                         onClick={() => setEmail(acc.email)}
-                        className="rounded border border-stone-300 px-2.5 py-1 text-xs font-medium text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
+                        className="rounded border border-stone-300 px-2.5 py-1 text-xs font-medium text-stone-700 transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-300 dark:hover:border-stone-600 dark:hover:bg-stone-800 dark:hover:text-white"
                       >
                         Fill email
                       </button>
@@ -247,7 +247,7 @@ export default function AdminLoginPage() {
                         type="button"
                         disabled={submitting}
                         onClick={() => void handleDemoSignIn(acc.id)}
-                        className="rounded bg-[#CA8A04] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#A16207] dark:bg-[#FACC15] dark:text-stone-950"
+                        className="rounded bg-[#CA8A04] px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-[#0284C7] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
                       >
                         Demo sign-in
                       </button>

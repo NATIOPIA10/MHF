@@ -335,7 +335,7 @@ export function PropertyDetailPage() {
           </p>
           <Link
             to="/properties"
-            className="mt-6 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#141413] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-stone-800 dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+            className="mt-6 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#141413] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0284C7] hover:text-white dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>{lang === 'en' ? 'Back to Houses for Sale' : 'ወደ ቤቶች ዝርዝር ይመለሱ'}</span>
@@ -427,7 +427,7 @@ export function PropertyDetailPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/properties"
-          className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-stone-900/15 bg-white/75 px-3.5 py-2 text-xs font-semibold text-[#141413] transition-colors hover:border-[#141413] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-100 dark:hover:border-[#FACC15]"
+          className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-stone-900/15 bg-white/75 px-3.5 py-2 text-xs font-semibold text-[#141413] transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-100 dark:hover:border-[#FACC15] dark:hover:bg-white/10 dark:hover:text-white"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>{lang === 'en' ? 'Back to Houses for Sale' : 'ወደ ቤቶች ዝርዝር ተመለስ'}</span>
@@ -548,7 +548,7 @@ export function PropertyDetailPage() {
                     type="button"
                     onClick={() => setLightboxOpen(true)}
                     aria-label={lang === 'en' ? 'Open full-screen gallery' : 'ፎቶውን በሙሉ ስክሪን ክፈት'}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-white/20 bg-black/75 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-black cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-white/20 bg-black/75 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:border-[#38BDF8] hover:bg-[#0284C7]/90 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
                   >
                     <Maximize2 className="h-3.5 w-3.5 text-[#38BDF8]" aria-hidden="true" />
                     <span>{lang === 'en' ? 'Full screen' : 'ሙሉ ስክሪን'}</span>
@@ -764,10 +764,10 @@ export function PropertyDetailPage() {
                 type="button"
                 disabled={property.status === 'sold'}
                 onClick={handleAskAboutProperty}
-                className={`inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] ${
+                className={`group inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] ${
                   property.status === 'sold'
                     ? 'cursor-not-allowed bg-stone-300 text-stone-500 dark:bg-stone-800 dark:text-stone-500'
-                    : 'cursor-pointer bg-[#141413] text-white hover:bg-stone-800 active:scale-[0.99] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300'
+                    : 'cursor-pointer bg-[#141413] text-white hover:bg-[#0284C7] hover:text-white active:scale-[0.99] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]'
                 }`}
               >
                 <span>
@@ -780,15 +780,15 @@ export function PropertyDetailPage() {
                       : 'ስለዚህ ቤት ይጠይቁ'}
                 </span>
                 {property.status !== 'sold' && (
-                  <ArrowRight className="h-4 w-4 text-[#FACC15] dark:text-[#141413]" aria-hidden="true" />
+                  <ArrowRight className="h-4 w-4 text-[#FACC15] transition-colors group-hover:text-white dark:text-[#141413] dark:group-hover:text-[#141413]" aria-hidden="true" />
                 )}
               </button>
 
               <a
                 href={`tel:${brand.phoneRaw}`}
-                className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg border border-stone-900/15 bg-white px-5 py-3 text-sm font-semibold text-[#141413] transition-colors hover:border-[#CA8A04] hover:text-[#A16207] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15] dark:hover:text-[#FACC15]"
+                className="group inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg border border-stone-900/15 bg-white px-5 py-3 text-sm font-semibold text-[#141413] transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15] dark:hover:bg-white/10 dark:hover:text-[#FACC15]"
               >
-                <Phone className="h-4 w-4 text-[#CA8A04] dark:text-[#FACC15]" aria-hidden="true" />
+                <Phone className="h-4 w-4 text-[#CA8A04] transition-colors group-hover:text-[#0284C7] dark:text-[#FACC15] dark:group-hover:text-[#FACC15]" aria-hidden="true" />
                 <span className="tabular-nums">
                   {lang === 'en'
                     ? `Call us · ${brand.phoneDisplay}`
@@ -834,7 +834,7 @@ export function PropertyDetailPage() {
                 <Link
                   key={item.id}
                   to={`/properties/${item.id}`}
-                  className="group overflow-hidden rounded-2xl border border-stone-900/10 bg-white/80 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CA8A04]/60 hover:bg-white hover:shadow-[0_14px_34px_rgba(202,138,4,0.12)] dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-[#FACC15]/60 dark:hover:bg-white/[0.08]"
+                  className="group overflow-hidden rounded-2xl border border-stone-900/10 bg-white/80 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0284C7]/70 hover:bg-white hover:shadow-[0_14px_34px_rgba(2,132,199,0.14)] dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-[#FACC15]/60 dark:hover:bg-white/[0.08] dark:hover:shadow-[0_14px_34px_rgba(250,204,21,0.12)]"
                 >
                   <div className="relative aspect-[16/10] w-full overflow-hidden bg-stone-200 dark:bg-stone-900">
                     {item.images[0] ? (
@@ -859,7 +859,7 @@ export function PropertyDetailPage() {
                     <p className="font-display text-base font-bold text-[#141413] tabular-nums dark:text-white">
                       {formatPrice(item.priceETB, lang)}
                     </p>
-                    <h3 className="mt-1 line-clamp-1 font-display text-sm font-semibold text-[#141413] group-hover:text-[#A16207] dark:text-white dark:group-hover:text-[#FACC15]">
+                    <h3 className="mt-1 line-clamp-1 font-display text-sm font-semibold text-[#141413] transition-colors group-hover:text-[#0284C7] dark:text-white dark:group-hover:text-[#FACC15]">
                       {itemTitle}
                     </h3>
                     <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">

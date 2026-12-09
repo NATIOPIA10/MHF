@@ -194,7 +194,7 @@ function OfficeLocationLayout({
                   </p>
                   <a
                     href={phoneRaw ? `tel:${phoneRaw}` : '#contact'}
-                    className="mt-1 inline-block font-display text-base font-semibold text-[#141413] tabular-nums transition-colors hover:text-[#A16207] dark:text-white dark:hover:text-[#FACC15]"
+                    className="mt-1 inline-block font-display text-base font-semibold text-[#141413] tabular-nums transition-colors hover:text-[#0284C7] dark:text-white dark:hover:text-[#FACC15]"
                   >
                     {phoneDisplay}
                   </a>
@@ -230,9 +230,9 @@ function OfficeLocationLayout({
             href={directionsHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#141413] px-5 py-3 text-sm font-medium text-white transition-all duration-150 hover:bg-stone-800 sm:w-auto dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+            className="group inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#141413] px-5 py-3 text-sm font-medium text-white transition-all duration-150 hover:bg-[#0284C7] hover:text-white sm:w-auto dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
           >
-            <Navigation className="h-4 w-4 text-[#38BDF8] dark:text-[#0369A1]" />
+            <Navigation className="h-4 w-4 text-[#38BDF8] transition-colors group-hover:text-white dark:text-[#0369A1] dark:group-hover:text-[#0369A1]" />
             <span>{lang === 'en' ? 'Get Directions on Google Maps' : 'በጎግል ካርታ አቅጣጫ ይመልከቱ'}</span>
             <ExternalLink className="h-3.5 w-3.5 opacity-80" />
           </a>
@@ -241,7 +241,7 @@ function OfficeLocationLayout({
 
       {/* Right: Interactive Map */}
       <div className="lg:col-span-7">
-        <div className="relative h-[380px] w-full overflow-hidden rounded-2xl border border-stone-900/15 bg-white/50 shadow-sm backdrop-blur-md transition-colors hover:border-[#CA8A04]/70 sm:h-[460px] lg:h-full lg:min-h-[480px] dark:border-white/15 dark:bg-white/[0.04] dark:hover:border-[#FACC15]/70">
+        <div className="relative h-[380px] w-full overflow-hidden rounded-2xl border border-stone-900/15 bg-white/50 shadow-sm backdrop-blur-md transition-colors hover:border-[#0284C7]/80 sm:h-[460px] lg:h-full lg:min-h-[480px] dark:border-white/15 dark:bg-white/[0.04] dark:hover:border-[#FACC15]/70">
           {mapSlot}
         </div>
       </div>
@@ -478,7 +478,7 @@ function OfficeMapInner({
               <button
                 type="button"
                 onClick={() => void handleSelectSuggestion(suggestion)}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-[#141413] transition-colors hover:bg-stone-100 cursor-pointer dark:text-stone-200 dark:hover:bg-white/10"
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-[#141413] transition-colors hover:bg-[#E0F2FE]/75 hover:text-[#0369A1] cursor-pointer dark:text-stone-200 dark:hover:bg-white/10 dark:hover:text-white"
               >
                 <MapPin className="h-3.5 w-3.5 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
                 <span className="truncate">{suggestion.placePrediction?.text.text}</span>

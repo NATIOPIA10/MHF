@@ -295,7 +295,7 @@ export function ContactSection({
                   </p>
                   <a
                     href={`tel:${brand.phoneRaw}`}
-                    className="mt-1 inline-flex items-center gap-2 font-display text-2xl font-semibold tracking-tight text-[#141413] tabular-nums transition-colors hover:text-[#A16207] dark:text-white dark:hover:text-[#FACC15]"
+                    className="mt-1 inline-flex items-center gap-2 font-display text-2xl font-semibold tracking-tight text-[#141413] tabular-nums transition-colors hover:text-[#0284C7] dark:text-white dark:hover:text-[#FACC15]"
                   >
                     <Phone className="h-5 w-5 text-[#CA8A04] dark:text-[#FACC15]" />
                     <span>{brand.phoneDisplay}</span>
@@ -435,9 +435,9 @@ export function ContactSection({
                     {brand.phoneRaw && brand.phoneDisplay && (
                       <a
                         href={`tel:${brand.phoneRaw}`}
-                        className="inline-flex items-center gap-2 rounded-lg bg-[#141413] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-stone-800 dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+                        className="group inline-flex items-center gap-2 rounded-lg bg-[#141413] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#0284C7] hover:text-white dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
                       >
-                        <Phone className="h-4 w-4 text-[#FACC15] dark:text-[#141413]" />
+                        <Phone className="h-4 w-4 text-[#FACC15] transition-colors group-hover:text-white dark:text-[#141413] dark:group-hover:text-[#141413]" />
                         <span>
                           {lang === 'en' ? `Call ${brand.phoneDisplay}` : `ይደውሉ ${brand.phoneDisplay}`}
                         </span>
@@ -447,7 +447,7 @@ export function ContactSection({
                     <button
                       type="button"
                       onClick={handleReset}
-                      className="rounded-lg border border-stone-200 bg-white px-4 py-2.5 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-50 cursor-pointer dark:border-stone-700 dark:bg-[#171715] dark:text-stone-200 dark:hover:bg-stone-800"
+                      className="rounded-lg border border-stone-200 bg-white px-4 py-2.5 text-sm font-medium text-stone-700 transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] cursor-pointer dark:border-stone-700 dark:bg-[#171715] dark:text-stone-200 dark:hover:border-stone-600 dark:hover:bg-stone-800 dark:hover:text-white"
                     >
                       {lang === 'en' ? 'Send Another Inquiry' : 'ሌላ ጥያቄ ይላኩ'}
                     </button>
@@ -598,7 +598,7 @@ export function ContactSection({
                             className={`min-h-[40px] rounded-lg border px-3.5 py-2 text-xs font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] ${
                               checked
                                 ? 'border-[#141413] bg-[#141413] text-white dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
-                                : 'border-stone-900/15 bg-white/50 text-stone-700 hover:border-stone-400 dark:border-white/15 dark:bg-white/[0.04] dark:text-stone-300 dark:hover:border-stone-500'
+                                : 'border-stone-900/15 bg-white/50 text-stone-700 hover:border-[#0284C7]/75 hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-white/15 dark:bg-white/[0.04] dark:text-stone-300 dark:hover:border-stone-500 dark:hover:bg-white/[0.08] dark:hover:text-stone-100'
                             }`}
                           >
                             {lang === 'en' ? trade.labelEn : trade.labelAm}
@@ -651,7 +651,7 @@ export function ContactSection({
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#141413] px-6 py-3 text-sm font-medium text-white transition-all duration-150 hover:bg-stone-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap shrink-0 sm:w-auto cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+                      className="group inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#141413] px-6 py-3 text-sm font-medium text-white transition-all duration-150 hover:bg-[#0284C7] hover:text-white active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap shrink-0 sm:w-auto cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
                     >
                       <span>
                         {submitting
@@ -662,7 +662,7 @@ export function ContactSection({
                             ? 'Submit Project Inquiry'
                             : 'ጥያቄውን ይላኩ'}
                       </span>
-                      <Send className="h-4 w-4 text-[#FACC15] dark:text-[#141413]" />
+                      <Send className="h-4 w-4 text-[#FACC15] transition-colors group-hover:text-white dark:text-[#141413] dark:group-hover:text-[#141413]" />
                     </button>
                   </div>
                 </motion.form>

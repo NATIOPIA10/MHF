@@ -132,7 +132,7 @@ export function HomeBannerCarousel({lang}: HomeBannerCarouselProps) {
       onTouchEnd={handleTouchEnd}
       className="w-full px-4 py-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] sm:px-8 sm:py-8 lg:px-12 xl:px-16 2xl:px-20 dark:focus-visible:outline-[#FACC15]"
     >
-      <div className="relative overflow-hidden rounded-2xl border border-[#CA8A04]/40 bg-[#141413] shadow-[0_18px_45px_rgba(0,0,0,0.22)] transition-colors hover:border-[#FACC15]/70 dark:border-[#FACC15]/35">
+      <div className="relative overflow-hidden rounded-2xl border border-[#CA8A04]/40 bg-[#141413] shadow-[0_18px_45px_rgba(0,0,0,0.22)] transition-colors hover:border-[#0284C7] dark:border-[#FACC15]/35 dark:hover:border-[#FACC15]/70">
         <div className="sr-only" aria-live="polite" aria-atomic="true">
           {lang === 'en'
             ? `Promotion ${safeIndex + 1} of ${count}: ${currentAd.title.en}`
@@ -204,7 +204,7 @@ export function HomeBannerCarousel({lang}: HomeBannerCarouselProps) {
                     <AdCtaLink
                       ad={currentAd}
                       lang={lang}
-                      className="inline-flex min-h-[38px] items-center gap-2 rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-all duration-150 hover:bg-[#A16207] active:scale-[0.98] sm:min-h-[44px] sm:px-5 sm:py-2.5 sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+                      className="inline-flex min-h-[38px] items-center gap-2 rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-all duration-150 hover:bg-[#0284C7] hover:text-white active:scale-[0.98] sm:min-h-[44px] sm:px-5 sm:py-2.5 sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
                     >
                       <span>{currentAd.ctaLabel[lang]}</span>
                       <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -221,7 +221,7 @@ export function HomeBannerCarousel({lang}: HomeBannerCarouselProps) {
                 type="button"
                 onClick={goToPrev}
                 aria-label={lang === 'en' ? 'Previous promotion' : 'ቀዳሚ ማስታወቂያ'}
-                className="hidden sm:inline-flex absolute top-1/2 left-3 z-20 h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur-md transition-colors hover:border-[#FACC15] hover:text-[#FACC15] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
+                className="hidden sm:inline-flex absolute top-1/2 left-3 z-20 h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur-md transition-colors hover:border-[#38BDF8] hover:text-[#7DD3FC] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15] dark:hover:border-[#FACC15] dark:hover:text-[#FACC15]"
               >
                 <ChevronLeft className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -230,7 +230,7 @@ export function HomeBannerCarousel({lang}: HomeBannerCarouselProps) {
                 type="button"
                 onClick={goToNext}
                 aria-label={lang === 'en' ? 'Next promotion' : 'ቀጣይ ማስታወቂያ'}
-                className="hidden sm:inline-flex absolute top-1/2 right-3 z-20 h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur-md transition-colors hover:border-[#FACC15] hover:text-[#FACC15] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
+                className="hidden sm:inline-flex absolute top-1/2 right-3 z-20 h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur-md transition-colors hover:border-[#38BDF8] hover:text-[#7DD3FC] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15] dark:hover:border-[#FACC15] dark:hover:text-[#FACC15]"
               >
                 <ChevronRight className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -241,7 +241,7 @@ export function HomeBannerCarousel({lang}: HomeBannerCarouselProps) {
                   type="button"
                   onClick={goToPrev}
                   aria-label={lang === 'en' ? 'Previous promotion' : 'ቀዳሚ ማስታወቂያ'}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white backdrop-blur-md hover:border-[#FACC15] hover:text-[#FACC15] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white backdrop-blur-md hover:border-[#38BDF8] hover:text-[#7DD3FC] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15] dark:hover:border-[#FACC15] dark:hover:text-[#FACC15]"
                 >
                   <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -249,7 +249,7 @@ export function HomeBannerCarousel({lang}: HomeBannerCarouselProps) {
                   type="button"
                   onClick={goToNext}
                   aria-label={lang === 'en' ? 'Next promotion' : 'ቀጣይ ማስታወቂያ'}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white backdrop-blur-md hover:border-[#FACC15] hover:text-[#FACC15] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white backdrop-blur-md hover:border-[#38BDF8] hover:text-[#7DD3FC] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15] dark:hover:border-[#FACC15] dark:hover:text-[#FACC15]"
                 >
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 </button>

@@ -127,10 +127,10 @@ export function AnnouncementBar({lang}: AnnouncementBarProps) {
                   <AdCtaLink
                     ad={currentAd}
                     lang={lang}
-                    className="inline-flex items-center gap-1 font-semibold text-[#FACC15] underline-offset-4 hover:text-white hover:underline whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
+                    className="group inline-flex items-center gap-1 font-semibold text-[#FACC15] underline-offset-4 transition-colors hover:text-[#7DD3FC] hover:underline whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15] dark:hover:text-white"
                   >
                     <span>{currentAd.ctaLabel[lang]}</span>
-                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#FACC15]" aria-hidden="true" />
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#FACC15] transition-colors group-hover:text-[#7DD3FC] dark:group-hover:text-white" aria-hidden="true" />
                   </AdCtaLink>
                 </motion.div>
               </AnimatePresence>

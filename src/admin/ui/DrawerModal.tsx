@@ -138,7 +138,7 @@ export function Modal({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="rounded-lg p-1.5 text-stone-500 transition hover:bg-stone-100 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-white"
+            className="rounded-lg p-1.5 text-stone-500 transition hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
@@ -199,7 +199,7 @@ export function Drawer({
             type="button"
             onClick={onClose}
             aria-label="Close drawer"
-            className="rounded-lg p-1.5 text-stone-500 transition hover:bg-stone-100 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-white"
+            className="rounded-lg p-1.5 text-stone-500 transition hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>

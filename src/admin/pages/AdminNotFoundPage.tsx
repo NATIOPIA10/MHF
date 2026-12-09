@@ -15,7 +15,7 @@ export default function AdminNotFoundPage() {
       </p>
       <Link
         to="/admin"
-        className="mt-6 rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#A16207] dark:bg-[#FACC15] dark:text-stone-950"
+        className="mt-6 rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
       >
         Return to Dashboard
       </Link>

@@ -502,7 +502,7 @@ export function MaterialsPage() {
               className={`flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] ${
                 inStockOnly
                   ? 'border-[#141413] bg-[#141413] text-white shadow-sm dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
-                  : 'border-stone-900/15 bg-white/75 text-[#141413] hover:border-stone-400 dark:border-white/15 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-white/35'
+                  : 'border-stone-900/15 bg-white/75 text-[#141413] hover:border-[#0284C7]/65 hover:bg-[#E0F2FE]/60 hover:text-[#0369A1] dark:border-white/15 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-white/35 dark:hover:bg-white/[0.08] dark:hover:text-white'
               }`}
             >
               <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -527,7 +527,7 @@ export function MaterialsPage() {
             className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] ${
               activeCategory === 'all'
                 ? 'border-[#141413] bg-[#141413] text-white shadow-sm dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
-                : 'border-stone-900/15 bg-white/70 text-[#141413] hover:border-stone-900/45 hover:bg-white dark:border-white/15 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-white/40 dark:hover:bg-white/10'
+                : 'border-stone-900/15 bg-white/70 text-[#141413] hover:border-[#0284C7]/70 hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:border-white/15 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-white/40 dark:hover:bg-white/10 dark:hover:text-white'
             }`}
           >
             <span>{lang === 'en' ? 'All' : 'ሁሉም'}</span>
@@ -545,7 +545,7 @@ export function MaterialsPage() {
                 className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] ${
                   isActive
                     ? 'border-[#141413] bg-[#141413] text-white shadow-sm dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
-                    : 'border-stone-900/15 bg-white/70 text-[#141413] hover:border-stone-900/45 hover:bg-white dark:border-white/15 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-white/40 dark:hover:bg-white/10'
+                    : 'border-stone-900/15 bg-white/70 text-[#141413] hover:border-[#0284C7]/70 hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:border-white/15 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:border-white/40 dark:hover:bg-white/10 dark:hover:text-white'
                 }`}
               >
                 <CategoryIcon name={category.icon} className="h-3.5 w-3.5" />
@@ -633,7 +633,7 @@ export function MaterialsPage() {
           <button
             type="button"
             onClick={handleClearFilters}
-            className="mt-5 inline-flex min-h-[44px] items-center rounded-lg bg-[#141413] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-stone-800 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+            className="mt-5 inline-flex min-h-[44px] items-center rounded-lg bg-[#141413] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0284C7] hover:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
           >
             {lang === 'en' ? 'Clear filters' : 'ማጣሪያዎችን አጽዳ'}
           </button>
@@ -675,7 +675,7 @@ export function MaterialsPage() {
                   ease: EASE_SMOOTH,
                 }}
                 aria-label={`${name} — ${categoryName}`}
-                className="group flex h-full flex-col justify-between rounded-2xl border border-stone-900/10 bg-white/80 p-5 text-left backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CA8A04]/65 hover:bg-white hover:shadow-[0_14px_34px_rgba(202,138,4,0.12)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-[#FACC15]/55 dark:hover:bg-white/[0.08]"
+                className="group flex h-full flex-col justify-between rounded-2xl border border-stone-900/10 bg-white/80 p-5 text-left backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0284C7]/70 hover:bg-white hover:shadow-[0_14px_34px_rgba(2,132,199,0.14)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-[#FACC15]/55 dark:hover:bg-white/[0.08] dark:hover:shadow-[0_14px_34px_rgba(250,204,21,0.12)]"
               >
                 <div>
                   {/* Top Row: Initials Tile + Category Badge */}
@@ -698,7 +698,7 @@ export function MaterialsPage() {
                     <p className="text-[11px] font-medium tracking-wide text-stone-500 uppercase dark:text-stone-400">
                       {material.brand}
                     </p>
-                    <h2 className="mt-1 font-display text-base font-semibold leading-snug tracking-tight text-[#141413] transition-colors group-hover:text-[#A16207] dark:text-white dark:group-hover:text-[#FACC15]">
+                    <h2 className="mt-1 font-display text-base font-semibold leading-snug tracking-tight text-[#141413] transition-colors group-hover:text-[#0284C7] dark:text-white dark:group-hover:text-[#FACC15]">
                       {name}
                     </h2>
                     <p className="mt-1 text-xs text-stone-600 dark:text-stone-300">{spec}</p>
@@ -791,7 +791,7 @@ export function MaterialsPage() {
                     type="button"
                     onClick={() => setSelectedMaterialId(null)}
                     aria-label={lang === 'en' ? 'Close price comparison' : 'የዋጋ ንጽጽሩን ዝጋ'}
-                    className="absolute top-4 right-4 inline-flex h-10 w-10 items-center justify-center rounded-full border border-stone-900/15 bg-white text-[#141413] transition-colors hover:border-[#141413] hover:bg-stone-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-200 dark:hover:border-white/40 dark:hover:bg-white/15"
+                    className="absolute top-4 right-4 inline-flex h-10 w-10 items-center justify-center rounded-full border border-stone-900/15 bg-white text-[#141413] transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-200 dark:hover:border-white/40 dark:hover:bg-white/15 dark:hover:text-white"
                   >
                     <X className="h-5 w-5" />
                   </button>
@@ -948,7 +948,7 @@ export function MaterialsPage() {
                                   <button
                                     type="button"
                                     onClick={() => handleGetPrice(selectedEntry.material, row)}
-                                    className="mt-3 inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-lg bg-[#141413] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-stone-800 cursor-pointer dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+                                    className="mt-3 inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-lg bg-[#141413] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0284C7] hover:text-white cursor-pointer dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
                                   >
                                     <span>{lang === 'en' ? 'Get this price' : 'ይህን ዋጋ ይጠይቁ'}</span>
                                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1055,7 +1055,7 @@ export function MaterialsPage() {
                                         <button
                                           type="button"
                                           onClick={() => handleGetPrice(selectedEntry.material, row)}
-                                          className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-[#141413] px-3 py-1.5 text-[11px] font-semibold whitespace-nowrap text-white transition-colors hover:bg-stone-800 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+                                          className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-[#141413] px-3 py-1.5 text-[11px] font-semibold whitespace-nowrap text-white transition-colors hover:bg-[#0284C7] hover:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
                                         >
                                           <span>
                                             {lang === 'en' ? 'Get this price' : 'ይህን ዋጋ ይጠይቁ'}

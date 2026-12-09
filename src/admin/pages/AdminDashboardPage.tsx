@@ -95,7 +95,7 @@ export default function AdminDashboardPage() {
               type="button"
               onClick={() => void loadDashboard(true)}
               disabled={loading || refreshing}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 shadow-xs transition hover:border-[#CA8A04] hover:text-[#A16207] disabled:opacity-50 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200 dark:hover:border-[#FACC15] dark:hover:text-[#FACC15]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 shadow-xs transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] disabled:opacity-50 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200 dark:hover:border-[#FACC15] dark:hover:bg-stone-800 dark:hover:text-[#FACC15]"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
               <span>{isEn ? 'Refresh' : 'አድስ'}</span>
@@ -124,7 +124,7 @@ export default function AdminDashboardPage() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <Link
           to="/admin/inquiries"
-          className="rounded-xl border border-stone-200 bg-white p-4 shadow-xs transition hover:border-[#CA8A04] dark:border-stone-800 dark:bg-stone-950 dark:hover:border-[#FACC15]"
+          className="rounded-xl border border-stone-200 bg-white p-4 shadow-xs transition hover:border-[#0284C7] dark:border-stone-800 dark:bg-stone-950 dark:hover:border-[#FACC15]"
         >
           <div className="flex items-center justify-between text-xs font-semibold text-stone-500 dark:text-stone-400">
             <span>{isEn ? 'New Inquiries' : 'አዲስ ጥያቄዎች'}</span>
@@ -194,7 +194,7 @@ export default function AdminDashboardPage() {
 
         <Link
           to="/admin/ads"
-          className="rounded-xl border border-stone-200 bg-white p-4 shadow-xs transition hover:border-[#CA8A04] dark:border-stone-800 dark:bg-stone-950 dark:hover:border-[#FACC15]"
+          className="rounded-xl border border-stone-200 bg-white p-4 shadow-xs transition hover:border-[#0284C7] dark:border-stone-800 dark:bg-stone-950 dark:hover:border-[#FACC15]"
         >
           <div className="flex items-center justify-between text-xs font-semibold text-stone-500 dark:text-stone-400">
             <span>{isEn ? 'Live Promos / Ads' : 'ንቁ ማስታወቂያዎች'}</span>
@@ -214,7 +214,7 @@ export default function AdminDashboardPage() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           <Link
             to="/admin/projects"
-            className="rounded-xl border border-stone-200 bg-white p-3.5 shadow-xs transition hover:border-[#CA8A04] dark:border-stone-800 dark:bg-stone-950 dark:hover:border-[#FACC15]"
+            className="rounded-xl border border-stone-200 bg-white p-3.5 shadow-xs transition hover:border-[#0284C7] dark:border-stone-800 dark:bg-stone-950 dark:hover:border-[#FACC15]"
           >
             <div className="flex items-center justify-between text-xs font-semibold text-stone-500 dark:text-stone-400">
               <span>{isEn ? 'Finishing Projects' : 'የፊኒሺንግ ፕሮጀክቶች'}</span>
@@ -232,7 +232,7 @@ export default function AdminDashboardPage() {
 
           <Link
             to="/admin/properties"
-            className="rounded-xl border border-stone-200 bg-white p-3.5 shadow-xs transition hover:border-[#CA8A04] dark:border-stone-800 dark:bg-stone-950 dark:hover:border-[#FACC15]"
+            className="rounded-xl border border-stone-200 bg-white p-3.5 shadow-xs transition hover:border-[#0284C7] dark:border-stone-800 dark:bg-stone-950 dark:hover:border-[#FACC15]"
           >
             <div className="flex items-center justify-between text-xs font-semibold text-stone-500 dark:text-stone-400">
               <span>{isEn ? 'Active Portfolio' : 'ንቁ የቤቶች ዋጋ'}</span>
@@ -252,7 +252,7 @@ export default function AdminDashboardPage() {
 
           <Link
             to="/admin/materials"
-            className="rounded-xl border border-stone-200 bg-white p-3.5 shadow-xs transition hover:border-[#CA8A04] dark:border-stone-800 dark:bg-stone-950 dark:hover:border-[#FACC15]"
+            className="rounded-xl border border-stone-200 bg-white p-3.5 shadow-xs transition hover:border-[#0284C7] dark:border-stone-800 dark:bg-stone-950 dark:hover:border-[#FACC15]"
           >
             <div className="flex items-center justify-between text-xs font-semibold text-stone-500 dark:text-stone-400">
               <span>{isEn ? 'Materials Catalog' : 'የቁሳቁስ ዝርዝር'}</span>
@@ -293,7 +293,7 @@ export default function AdminDashboardPage() {
 
           <Link
             to="/admin/social"
-            className="rounded-xl border border-stone-200 bg-white p-3.5 shadow-xs transition hover:border-[#CA8A04] dark:border-stone-800 dark:bg-stone-950 dark:hover:border-[#FACC15]"
+            className="rounded-xl border border-stone-200 bg-white p-3.5 shadow-xs transition hover:border-[#0284C7] dark:border-stone-800 dark:bg-stone-950 dark:hover:border-[#FACC15]"
           >
             <div className="flex items-center justify-between text-xs font-semibold text-stone-500 dark:text-stone-400">
               <span>{isEn ? 'Social Reels' : 'ማህበራዊ ቪዲዮዎች'}</span>
@@ -310,7 +310,7 @@ export default function AdminDashboardPage() {
           {can('settings:manage') ? (
             <Link
               to="/admin/settings"
-              className="rounded-xl border border-stone-200 bg-white p-3.5 shadow-xs transition hover:border-[#CA8A04] dark:border-stone-800 dark:bg-stone-950 dark:hover:border-[#FACC15]"
+              className="rounded-xl border border-stone-200 bg-white p-3.5 shadow-xs transition hover:border-[#0284C7] dark:border-stone-800 dark:bg-stone-950 dark:hover:border-[#FACC15]"
             >
               <div className="flex items-center justify-between text-xs font-semibold text-stone-500 dark:text-stone-400">
                 <span>{isEn ? 'Track Record' : 'የድርጅቱ ልምድ'}</span>
@@ -377,7 +377,7 @@ export default function AdminDashboardPage() {
                 className={`rounded-md px-2.5 py-1 transition ${
                   chartRange === 'weekly'
                     ? 'bg-[#141413] text-white shadow-xs dark:bg-[#FACC15] dark:text-[#141413]'
-                    : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white'
+                    : 'text-stone-600 hover:text-[#0369A1] dark:text-stone-400 dark:hover:text-white'
                 }`}
               >
                 {isEn ? '6 Weeks' : '6 ሳምንት'}
@@ -388,7 +388,7 @@ export default function AdminDashboardPage() {
                 className={`rounded-md px-2.5 py-1 transition ${
                   chartRange === 'daily'
                     ? 'bg-[#141413] text-white shadow-xs dark:bg-[#FACC15] dark:text-[#141413]'
-                    : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white'
+                    : 'text-stone-600 hover:text-[#0369A1] dark:text-stone-400 dark:hover:text-white'
                 }`}
               >
                 {isEn ? '7 Days' : '7 ቀናት'}
@@ -538,7 +538,7 @@ export default function AdminDashboardPage() {
             </div>
             <Link
               to="/admin/inquiries"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#CA8A04] hover:underline dark:text-[#FACC15]"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#CA8A04] transition-colors hover:text-[#0284C7] hover:underline dark:text-[#FACC15] dark:hover:text-[#FACC15]"
             >
               <span>{isEn ? 'Open inbox' : 'ሁሉንም ይመልከቱ'}</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -563,7 +563,7 @@ export default function AdminDashboardPage() {
                 <Link
                   key={inq.id}
                   to="/admin/inquiries"
-                  className="flex items-center justify-between gap-3 py-3 transition hover:bg-stone-50 dark:hover:bg-stone-900/40"
+                  className="flex items-center justify-between gap-3 py-3 transition hover:bg-[#E0F2FE]/45 dark:hover:bg-stone-900/40"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">

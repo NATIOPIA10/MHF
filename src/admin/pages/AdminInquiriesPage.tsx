@@ -183,7 +183,7 @@ export default function AdminInquiriesPage() {
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#CA8A04] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#A16207] dark:bg-[#FACC15] dark:text-stone-950"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#CA8A04] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
           >
             <Plus className="h-4 w-4" />
             <span>Log Inquiry</span>
@@ -311,7 +311,7 @@ export default function AdminInquiriesPage() {
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
-              className="rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 dark:border-stone-700 dark:text-stone-200"
+              className="rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
             >
               Cancel
             </button>
@@ -319,7 +319,7 @@ export default function AdminInquiriesPage() {
               type="submit"
               form="create-inquiry-form"
               disabled={creating}
-              className="rounded-lg bg-[#CA8A04] px-3.5 py-2 text-xs font-semibold text-white dark:bg-[#FACC15] dark:text-stone-950"
+              className="rounded-lg bg-[#CA8A04] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
             >
               {creating ? 'Saving...' : 'Save Inquiry'}
             </button>

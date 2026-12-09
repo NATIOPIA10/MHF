@@ -133,7 +133,7 @@ export default function AdminPropertiesPage() {
               setDrawerOpen(true);
             }}
             aria-label={`Edit ${r.title.en}`}
-            className="rounded-lg p-1.5 text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800"
+            className="rounded-lg p-1.5 text-stone-600 transition hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-stone-300 dark:hover:bg-stone-800"
           >
             <Pencil className="h-3.5 w-3.5" />
           </button>
@@ -185,7 +185,7 @@ export default function AdminPropertiesPage() {
               setEditing(null);
               setDrawerOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#CA8A04] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#A16207] dark:bg-[#FACC15] dark:text-stone-950"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#CA8A04] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
           >
             <Plus className="h-4 w-4" />
             <span>Add Property</span>

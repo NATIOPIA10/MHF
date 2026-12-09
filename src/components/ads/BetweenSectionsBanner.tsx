@@ -29,7 +29,7 @@ export function BetweenSectionsBanner({
       className={`w-full px-4 py-6 sm:px-8 sm:py-8 lg:px-12 xl:px-16 2xl:px-20 ${className ?? ''}`}
     >
       <div
-        className={`flex flex-col overflow-hidden rounded-2xl border border-stone-900/12 bg-white/85 shadow-sm backdrop-blur-md transition-colors hover:border-[#CA8A04]/55 dark:border-white/12 dark:bg-white/[0.04] dark:hover:border-[#FACC15]/50 ${
+        className={`flex flex-col overflow-hidden rounded-2xl border border-stone-900/12 bg-white/85 shadow-sm backdrop-blur-md transition-all duration-200 hover:border-[#0284C7]/70 hover:shadow-[0_14px_34px_rgba(2,132,199,0.12)] dark:border-white/12 dark:bg-white/[0.04] dark:hover:border-[#FACC15]/50 dark:hover:shadow-none ${
           reverseDesktop ? 'md:flex-row-reverse' : 'md:flex-row'
         }`}
       >
@@ -76,7 +76,7 @@ export function BetweenSectionsBanner({
             <AdCtaLink
               ad={ad}
               lang={lang}
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#141413] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-stone-800 active:scale-[0.98] sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#141413] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#0284C7] hover:text-white active:scale-[0.98] sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
             >
               <span>{ad.ctaLabel[lang]}</span>
               <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
