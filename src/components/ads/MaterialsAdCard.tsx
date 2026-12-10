@@ -1,6 +1,7 @@
 import {ArrowRight} from 'lucide-react';
 import type {Lang} from '../../context/AppContext';
 import {useLiveAds} from '../../utils/ads';
+import {AdaptivePhoto, useImageRatio} from '../AdaptivePhoto';
 import {AdCtaLink, getAdLabel, type AdContent} from './AdCtaLink';
 
 interface MaterialsAdCardProps {
@@ -11,10 +12,13 @@ interface MaterialsAdCardProps {
 export function MaterialsAdCard({lang, ad: explicitAd}: MaterialsAdCardProps) {
   const liveAds = useLiveAds('materials_page');
   const ad = explicitAd ?? liveAds[0];
+  const {orientation} = useImageRatio(ad?.image);
 
   if (!ad) {
     return null;
   }
+
+  const isPortrait = orientation === 'portrait';
 
   return (
     <aside
@@ -34,13 +38,26 @@ export function MaterialsAdCard({lang, ad: explicitAd}: MaterialsAdCardProps) {
         </div>
 
         {ad.image && (
-          <div className="mt-3 aspect-[16/9] w-full overflow-hidden rounded-xl border border-stone-900/10 bg-stone-200 dark:border-white/10 dark:bg-stone-900">
-            <img
-              src={ad.image}
-              alt={ad.title[lang]}
-              loading="lazy"
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-            />
+          <div className="mt-3 flex w-full justify-center overflow-hidden rounded-xl border border-stone-900/10 bg-[#141413] dark:border-white/10">
+            {isPortrait ? (
+              <div className="aspect-[9/16] h-[300px] max-w-full overflow-hidden">
+                <AdaptivePhoto
+                  src={ad.image}
+                  alt={ad.title[lang]}
+                  loading="lazy"
+                  className="h-full w-full"
+                />
+              </div>
+            ) : (
+              <div className="aspect-[16/9] w-full overflow-hidden">
+                <AdaptivePhoto
+                  src={ad.image}
+                  alt={ad.title[lang]}
+                  loading="lazy"
+                  className="h-full w-full"
+                />
+              </div>
+            )}
           </div>
         )}
 

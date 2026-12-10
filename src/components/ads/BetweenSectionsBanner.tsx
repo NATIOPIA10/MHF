@@ -1,6 +1,7 @@
 import {ArrowRight} from 'lucide-react';
 import type {Lang} from '../../context/AppContext';
 import {useLiveAds} from '../../utils/ads';
+import {AdaptivePhoto, useImageRatio} from '../AdaptivePhoto';
 import {AdCtaLink, getAdLabel} from './AdCtaLink';
 
 interface BetweenSectionsBannerProps {
@@ -16,12 +17,14 @@ export function BetweenSectionsBanner({
 }: BetweenSectionsBannerProps) {
   const ads = useLiveAds('between_sections');
   const ad = ads[slotIndex];
+  const {orientation} = useImageRatio(ad?.image);
 
   if (!ad) {
     return null;
   }
 
   const reverseDesktop = slotIndex % 2 === 1;
+  const isPortrait = orientation === 'portrait';
 
   return (
     <aside
@@ -33,21 +36,33 @@ export function BetweenSectionsBanner({
           reverseDesktop ? 'md:flex-row-reverse' : 'md:flex-row'
         }`}
       >
-        <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-stone-200 md:aspect-auto md:w-2/5 lg:w-[36%] dark:bg-stone-900">
+        <div
+          className={`relative shrink-0 overflow-hidden bg-[#141413] ${
+            isPortrait
+              ? 'flex items-center justify-center p-3 md:w-[240px] lg:w-[270px]'
+              : 'aspect-[16/9] w-full md:w-[44%] md:self-center lg:w-[40%]'
+          }`}
+        >
           {ad.image ? (
-            <img
-              src={ad.image}
-              alt={ad.title[lang]}
-              loading="lazy"
-              className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
-            />
+            isPortrait ? (
+              <div className="aspect-[9/16] h-[320px] max-w-full overflow-hidden rounded-xl border border-white/15 shadow-lg sm:h-[360px]">
+                <AdaptivePhoto src={ad.image} alt={ad.title[lang]} loading="lazy" className="h-full w-full" />
+              </div>
+            ) : (
+              <AdaptivePhoto
+                src={ad.image}
+                alt={ad.title[lang]}
+                loading="lazy"
+                className="h-full w-full"
+              />
+            )
           ) : (
             <div
               aria-hidden="true"
-              className="h-full w-full bg-[radial-gradient(circle_at_60%_35%,rgba(234,179,8,0.28),transparent_55%),radial-gradient(circle_at_24%_75%,rgba(56,189,248,0.3),rgba(20,20,19,0.96)_72%)]"
+              className="aspect-[16/9] h-full w-full bg-[radial-gradient(circle_at_60%_35%,rgba(234,179,8,0.28),transparent_55%),radial-gradient(circle_at_24%_75%,rgba(56,189,248,0.3),rgba(20,20,19,0.96)_72%)]"
             />
           )}
-          <span className="absolute top-3 left-3 rounded border border-white/25 bg-black/70 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-stone-200 uppercase backdrop-blur-sm">
+          <span className="absolute top-3 left-3 z-20 rounded border border-white/25 bg-black/70 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-stone-200 uppercase backdrop-blur-sm">
             {getAdLabel(lang)}
           </span>
         </div>

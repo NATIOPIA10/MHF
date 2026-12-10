@@ -18,6 +18,7 @@ import {AnimatePresence, motion, useReducedMotion} from 'motion/react';
 import {isLocalVideoRef, useResolvedVideoSrc} from '../admin/api/localVideoStore';
 import {useAppContext} from '../context/AppContext';
 import type {TikTokReel} from '../data/finishingData';
+import {AdaptivePhoto} from './AdaptivePhoto';
 import {TelegramIcon, TikTokIcon} from './SocialIcons';
 import {SocialLinks} from './SocialLinks';
 
@@ -359,13 +360,11 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                         ) : (
                           <>
                             {reel.posterImage ? (
-                              <img
+                              <AdaptivePhoto
                                 src={reel.posterImage}
                                 alt={reel.title}
-                                referrerPolicy="no-referrer"
-                                loading="eager"
-                                decoding="async"
-                                className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                                className="h-full w-full"
+                                imgClassName="transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                               />
                             ) : (
                               <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_50%_35%,rgba(234,179,8,0.22),rgba(20,20,19,0.96)_70%)]">
@@ -516,13 +515,11 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                     /* Wing Cards: Crisp Full-Height Portrait Photo + Subtle Bottom Title/Subtitle */
                     <div className="relative h-full w-full overflow-hidden">
                       {reel.posterImage ? (
-                        <img
+                        <AdaptivePhoto
                           src={reel.posterImage}
                           alt={reel.title}
-                          referrerPolicy="no-referrer"
-                          loading="eager"
-                          decoding="async"
-                          className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05]"
+                          className="h-full w-full"
+                          imgClassName="transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                         />
                       ) : (
                         <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_50%_35%,rgba(234,179,8,0.18),rgba(20,20,19,0.96)_72%)]">
@@ -675,11 +672,10 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                   />
                 ) : expandedReel.isChannelCard ? (
                   expandedReel.posterImage ? (
-                    <img
+                    <AdaptivePhoto
                       src={expandedReel.posterImage}
                       alt={expandedReel.title}
-                      referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover"
+                      className="h-full w-full"
                     />
                   ) : (
                     <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[radial-gradient(circle_at_50%_40%,rgba(234,179,8,0.22),rgba(15,15,14,0.98)_75%)] p-6 text-center">

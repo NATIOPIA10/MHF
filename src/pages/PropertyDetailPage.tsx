@@ -33,6 +33,7 @@ import {
   PROPERTY_TYPE_LABELS,
   type Property,
 } from '../data/propertiesData';
+import {AdaptivePhoto, useImageRatio} from '../components/AdaptivePhoto';
 import {fetchPublicPropertyById} from '../data/publicSiteApi';
 import {daysAgo, formatPrice, updatePageMeta} from '../utils/formatters';
 
@@ -128,6 +129,10 @@ export function PropertyDetailPage() {
       desc,
     );
   }, [lang, property]);
+
+  const activePhotoForRatio =
+    property?.images[activeImageIndex] ?? property?.images[0] ?? '';
+  const {orientation: activePhotoOrientation} = useImageRatio(activePhotoForRatio);
 
   const totalImages = property?.images.length ?? 0;
 
@@ -475,24 +480,50 @@ export function PropertyDetailPage() {
             <div
               onTouchStart={(e) => handleTouchStart(e.changedTouches[0].clientX)}
               onTouchEnd={(e) => handleTouchEnd(e.changedTouches[0].clientX)}
-              className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-stone-900/12 bg-stone-200 shadow-sm dark:border-white/15 dark:bg-stone-900"
+              className="relative flex w-full items-center justify-center overflow-hidden rounded-2xl border border-stone-900/12 bg-[#141413] shadow-sm dark:border-white/15"
             >
               <AnimatePresence mode="wait">
                 {activePhoto ? (
-                  <motion.img
+                  <motion.div
                     key={activePhoto}
-                    src={activePhoto}
-                    alt={`${title} — ${lang === 'en' ? 'Photo' : 'ፎቶ'} ${activeImageIndex + 1}`}
                     initial={prefersReducedMotion ? false : {opacity: 0.4}}
                     animate={{opacity: 1}}
                     exit={prefersReducedMotion ? undefined : {opacity: 0.4}}
                     transition={{duration: prefersReducedMotion ? 0 : 0.22}}
-                    className={`h-full w-full object-cover ${
-                      property.status === 'sold' ? 'grayscale-[45%] brightness-90' : ''
-                    }`}
-                  />
+                    className={
+                      activePhotoOrientation === 'portrait'
+                        ? 'relative flex w-full items-center justify-center overflow-hidden bg-[#141413] py-3 sm:py-5'
+                        : 'aspect-[16/9] w-full'
+                    }
+                  >
+                    {activePhotoOrientation === 'portrait' && (
+                      <img
+                        src={activePhoto}
+                        alt=""
+                        aria-hidden="true"
+                        referrerPolicy="no-referrer"
+                        className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-35 blur-2xl"
+                      />
+                    )}
+                    <div
+                      className={
+                        activePhotoOrientation === 'portrait'
+                          ? 'relative z-10 aspect-[9/16] h-[380px] max-w-full overflow-hidden rounded-xl border border-white/15 shadow-2xl sm:h-[480px] lg:h-[540px]'
+                          : 'h-full w-full'
+                      }
+                    >
+                      <AdaptivePhoto
+                        src={activePhoto}
+                        alt={`${title} — ${lang === 'en' ? 'Photo' : 'ፎቶ'} ${activeImageIndex + 1}`}
+                        className="h-full w-full"
+                        imgClassName={
+                          property.status === 'sold' ? 'grayscale-[45%] brightness-90' : ''
+                        }
+                      />
+                    </div>
+                  </motion.div>
                 ) : (
-                  <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-stone-200 to-stone-300 text-stone-500 dark:from-stone-800 dark:to-stone-900 dark:text-stone-400">
+                  <div className="flex aspect-[16/9] w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-stone-200 to-stone-300 text-stone-500 dark:from-stone-800 dark:to-stone-900 dark:text-stone-400">
                     <Building2 className="h-10 w-10 text-[#CA8A04]/70 dark:text-[#FACC15]/70" />
                     <span className="text-xs font-medium">
                       {lang === 'en' ? 'No photos uploaded yet' : 'ፎቶዎች ገና አልተጫኑም'}
@@ -868,12 +899,14 @@ export function PropertyDetailPage() {
                   to={`/properties/${item.id}`}
                   className="group overflow-hidden rounded-2xl border border-stone-900/10 bg-white/80 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0284C7]/70 hover:bg-white hover:shadow-[0_14px_34px_rgba(2,132,199,0.14)] dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-[#FACC15]/60 dark:hover:bg-white/[0.08] dark:hover:shadow-[0_14px_34px_rgba(250,204,21,0.12)]"
                 >
-                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-stone-200 dark:bg-stone-900">
+                  <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#141413]">
                     {item.images[0] ? (
-                      <img
+                      <AdaptivePhoto
                         src={item.images[0]}
                         alt={itemTitle}
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        loading="lazy"
+                        className="h-full w-full"
+                        imgClassName="transition-transform duration-500 group-hover:scale-[1.03]"
                       />
                     ) : (
                       <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-stone-200 to-stone-300 text-stone-500 dark:from-stone-800 dark:to-stone-900 dark:text-stone-400">

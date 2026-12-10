@@ -14,6 +14,13 @@ import {
 import {AnimatePresence, motion, useReducedMotion} from 'motion/react';
 import {useAppContext} from '../context/AppContext';
 import type {ProjectItem, ServiceCategory} from '../data/finishingData';
+import {
+  AdaptivePhoto,
+  classifyAspectRatio,
+  getCachedImageOrientation,
+  useImageRatio,
+  type ImageOrientation,
+} from './AdaptivePhoto';
 
 type GalleryFilter = ServiceCategory | 'ongoing';
 
@@ -38,38 +45,30 @@ function ProjectImage({
   alt,
   title,
   className,
+  onOrientationDetected,
 }: {
   src: string;
   alt: string;
   title: string;
   className?: string;
+  onOrientationDetected?: (orientation: ImageOrientation) => void;
 }) {
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    setFailed(false);
-  }, [src]);
-
-  if (!src || failed) {
-    return (
-      <div
-        className={`flex flex-col items-center justify-center bg-gradient-to-br from-stone-200 to-stone-300 p-6 text-center text-stone-700 dark:from-stone-800 dark:to-stone-900 dark:text-stone-300 ${className ?? ''}`}
-      >
-        <Layers className="mb-2 h-7 w-7 text-stone-500 dark:text-stone-400" />
-        <span className="text-sm font-medium">{title}</span>
-      </div>
-    );
-  }
-
   return (
-    <img
+    <AdaptivePhoto
       src={src}
       alt={alt}
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
       className={className}
-      loading="eager"
-      decoding="async"
+      onOrientationDetected={
+        onOrientationDetected ? (orientation) => onOrientationDetected(orientation) : undefined
+      }
+      fallback={
+        <div
+          className={`flex flex-col items-center justify-center bg-gradient-to-br from-stone-200 to-stone-300 p-6 text-center text-stone-700 dark:from-stone-800 dark:to-stone-900 dark:text-stone-300 ${className ?? ''}`}
+        >
+          <Layers className="mb-2 h-7 w-7 text-stone-500 dark:text-stone-400" />
+          <span className="text-sm font-medium">{title}</span>
+        </div>
+      }
     />
   );
 }
@@ -99,8 +98,19 @@ export function ProjectGallery({lang, inspectRequest, onInquireProject}: Project
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState(0);
   const [photoDirection, setPhotoDirection] = useState<1 | -1>(1);
   const [cardPhotoMap, setCardPhotoMap] = useState<Record<string, number>>({});
+  const [photoOrientations, setPhotoOrientations] = useState<Record<string, ImageOrientation>>({});
   const [lightboxDirection, setLightboxDirection] = useState<1 | -1>(1);
   const dragStartXRef = useRef<number | null>(null);
+
+  const registerOrientation = (src: string, orientation: ImageOrientation) => {
+    if (!src) return;
+    setPhotoOrientations((prev) =>
+      prev[src] === orientation ? prev : {...prev, [src]: orientation},
+    );
+  };
+
+  const resolveOrientation = (src: string): ImageOrientation =>
+    photoOrientations[src] ?? getCachedImageOrientation(src) ?? 'landscape';
 
   const projects = publicData.projects;
   const hasOngoingProjects = projects.some((p) => p.workStatus === 'ongoing');
@@ -181,6 +191,25 @@ export function ProjectGallery({lang, inspectRequest, onInquireProject}: Project
       ? ((selectedPhotoIndex % totalSelectedPhotos) + totalSelectedPhotos) % totalSelectedPhotos
       : 0;
   const activeLightboxPhoto = selectedPhotos[safePhotoIndex] ?? selectedProject?.image ?? '';
+  const {orientation: lightboxOrientation} = useImageRatio(activeLightboxPhoto);
+
+  // Preload orientations for all visible carousel images so cards size accurately right away
+  useEffect(() => {
+    projects.forEach((p) => {
+      const imgs = getProjectImages(p);
+      imgs.forEach((src) => {
+        if (!src || getCachedImageOrientation(src)) return;
+        const img = new Image();
+        img.referrerPolicy = 'no-referrer';
+        img.onload = () => {
+          if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+            registerOrientation(src, classifyAspectRatio(img.naturalWidth / img.naturalHeight));
+          }
+        };
+        img.src = src;
+      });
+    });
+  }, [projects]);
 
   const stepLightboxPhoto = (delta: number) => {
     if (totalSelectedPhotos < 2) return;
@@ -358,7 +387,7 @@ export function ProjectGallery({lang, inspectRequest, onInquireProject}: Project
               stepSlide(diff < 0 ? 1 : -1);
             }
           }}
-          className="relative mx-auto mt-10 flex h-[385px] w-full max-w-[1440px] items-center justify-center select-none sm:h-[445px] lg:h-[490px]"
+          className="relative mx-auto mt-10 flex h-[415px] w-full max-w-[1440px] items-center justify-center select-none sm:h-[470px] lg:h-[515px]"
         >
         {/* Warm gold & balanced light-blue radial spotlight halo centered behind active card */}
         <div
@@ -375,9 +404,41 @@ export function ProjectGallery({lang, inspectRequest, onInquireProject}: Project
             const absOffset = Math.abs(offset);
             const isCenter = offset === 0;
 
-            // Non-overlapping proportional spacing & scale matching reference video
+            const centerPhotos = activeProject ? getProjectImages(activeProject) : [];
+            const centerRawIdx = activeProject ? (cardPhotoMap[activeProject.id] ?? 0) : 0;
+            const centerPhoto =
+              centerPhotos[
+                centerPhotos.length > 0
+                  ? ((centerRawIdx % centerPhotos.length) + centerPhotos.length) % centerPhotos.length
+                  : 0
+              ] ??
+              activeProject?.image ??
+              '';
+            const isCenterLandscape = resolveOrientation(centerPhoto) !== 'portrait';
+
+            const cardPhotos = getProjectImages(project);
+            const rawCardPhotoIdx = cardPhotoMap[project.id] ?? 0;
+            const safeCardPhotoIdx =
+              cardPhotos.length > 0 ? ((rawCardPhotoIdx % cardPhotos.length) + cardPhotos.length) % cardPhotos.length : 0;
+            const activeCardPhoto = cardPhotos[safeCardPhotoIdx] ?? project.image;
+            const cardOrientation = resolveOrientation(activeCardPhoto);
+            const isPortraitCard = cardOrientation === 'portrait';
+
             const xPercent =
-              offset === 0 ? 0 : Math.sign(offset) * (absOffset === 1 ? 97 : 174);
+              offset === 0
+                ? 0
+                : Math.sign(offset) *
+                  (!isPortraitCard
+                    ? absOffset === 1
+                      ? 98
+                      : 172
+                    : isCenterLandscape
+                      ? absOffset === 1
+                        ? 136
+                        : 218
+                      : absOffset === 1
+                        ? 106
+                        : 184);
             const scale = isCenter ? 1 : absOffset === 1 ? 0.78 : 0.6;
             const zIndex = isCenter ? 30 : absOffset === 1 ? 20 : 10;
             const opacity = isCenter ? 1 : absOffset === 1 ? 0.8 : 0.42;
@@ -387,11 +448,76 @@ export function ProjectGallery({lang, inspectRequest, onInquireProject}: Project
             const enterX = maxPositiveOffset >= 2 ? 242 : maxPositiveOffset === 1 ? 168 : 95;
             const exitX = minNegativeOffset <= -2 ? -242 : minNegativeOffset === -1 ? -168 : -95;
 
-            const cardPhotos = getProjectImages(project);
-            const rawCardPhotoIdx = cardPhotoMap[project.id] ?? 0;
-            const safeCardPhotoIdx =
-              cardPhotos.length > 0 ? ((rawCardPhotoIdx % cardPhotos.length) + cardPhotos.length) % cardPhotos.length : 0;
-            const activeCardPhoto = cardPhotos[safeCardPhotoIdx] ?? project.image;
+            const cardStageBadges = (
+              <div className="pointer-events-none absolute top-3 right-3 left-3 z-10 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  {project.workStatus === 'ongoing' ? (
+                    <span className="inline-flex h-7 items-center gap-1 rounded-md bg-[#38BDF8] px-2 text-[11px] font-bold text-[#0B0B0A] tabular-nums shadow-sm">
+                      <span>{lang === 'en' ? 'In Progress' : 'በመካሄድ ላይ'}</span>
+                      {typeof project.progressPct === 'number' && (
+                        <span>· {project.progressPct}%</span>
+                      )}
+                    </span>
+                  ) : (
+                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-black/55 text-[#FACC15] backdrop-blur-sm">
+                      <Layers className="h-3.5 w-3.5" />
+                    </span>
+                  )}
+                  {cardPhotos.length > 1 && (
+                    <span className="inline-flex h-7 items-center gap-1 rounded-md bg-black/60 px-2 text-[11px] font-semibold text-white tabular-nums backdrop-blur-sm">
+                      <Images className="h-3 w-3 text-[#7DD3FC]" aria-hidden="true" />
+                      <span>
+                        {safeCardPhotoIdx + 1}/{cardPhotos.length}
+                      </span>
+                    </span>
+                  )}
+                </div>
+
+                {isPortraitCard && (
+                  <span
+                    className={`text-base font-bold tracking-tight tabular-nums drop-shadow-sm sm:text-lg ${
+                      isCenter ? 'text-[#7DD3FC]' : 'text-white'
+                    }`}
+                  >
+                    {project.area}
+                  </span>
+                )}
+              </div>
+            );
+
+            const photoArrowsOverlay = isCenter && cardPhotos.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setCardPhotoMap((prev) => ({
+                      ...prev,
+                      [project.id]:
+                        (safeCardPhotoIdx - 1 + cardPhotos.length) % cardPhotos.length,
+                    }));
+                  }}
+                  aria-label={`Previous photo of ${project.title}`}
+                  className="absolute top-1/2 left-2.5 z-10 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white opacity-90 backdrop-blur-sm transition-all hover:border-[#FACC15] hover:bg-black/85 hover:text-[#FACC15] sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setCardPhotoMap((prev) => ({
+                      ...prev,
+                      [project.id]: (safeCardPhotoIdx + 1) % cardPhotos.length,
+                    }));
+                  }}
+                  aria-label={`Next photo of ${project.title}`}
+                  className="absolute top-1/2 right-2.5 z-10 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white opacity-90 backdrop-blur-sm transition-all hover:border-[#FACC15] hover:bg-black/85 hover:text-[#FACC15] sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </>
+            );
 
             return (
               <motion.article
@@ -451,135 +577,142 @@ export function ProjectGallery({lang, inspectRequest, onInquireProject}: Project
                     }
                   }
                 }}
-                className={`group absolute h-[355px] w-[240px] cursor-pointer overflow-hidden rounded-[22px] bg-[#141413] will-change-transform focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04] sm:h-[410px] sm:w-[275px] lg:h-[450px] lg:w-[305px] ${
+                className={`group absolute cursor-pointer overflow-hidden rounded-[22px] bg-[#141413] will-change-transform focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04] ${
+                  isPortraitCard
+                    ? 'h-[384px] w-[216px] sm:h-[440px] sm:w-[248px] lg:h-[480px] lg:w-[270px]'
+                    : 'flex w-[300px] flex-col sm:w-[400px] lg:w-[470px]'
+                } ${
                   isCenter
                     ? 'border-2 border-[#CA8A04]/85 shadow-[0_28px_80px_rgba(234,179,8,0.22)] hover:border-[#0284C7] dark:border-[#FACC15]/85 dark:hover:border-[#FACC15]'
                     : 'border border-white/15 shadow-[0_18px_45px_rgba(0,0,0,0.32)] hover:border-[#38BDF8]/80 dark:hover:border-white/40'
                 }`}
               >
-                <ProjectImage
-                  src={activeCardPhoto}
-                  alt={project.title}
-                  title={project.title}
-                  className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05]"
-                />
-
-                {/* Top + bottom measured editorial gradient scrim */}
-                <div
-                  className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ${
-                    isCenter
-                      ? 'bg-[linear-gradient(to_bottom,rgba(0,0,0,0.45)_0%,transparent_28%,transparent_52%,rgba(0,0,0,0.88)_100%)]'
-                      : 'bg-[linear-gradient(to_bottom,rgba(0,0,0,0.5)_0%,rgba(0,0,0,0.18)_40%,rgba(0,0,0,0.88)_100%)]'
-                  }`}
-                />
-
-                {/* Top row inside every card: architectural emblem + stage/photo info on left, area highlight on right */}
-                <div className="pointer-events-none absolute top-3.5 right-3.5 left-3.5 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
-                    {project.workStatus === 'ongoing' ? (
-                      <span className="inline-flex h-7 items-center gap-1 rounded-md bg-[#38BDF8] px-2 text-[11px] font-bold text-[#0B0B0A] tabular-nums shadow-sm">
-                        <span>{lang === 'en' ? 'In Progress' : 'በመካሄድ ላይ'}</span>
-                        {typeof project.progressPct === 'number' && (
-                          <span>· {project.progressPct}%</span>
-                        )}
-                      </span>
-                    ) : (
-                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-black/55 text-[#FACC15] backdrop-blur-sm">
-                        <Layers className="h-3.5 w-3.5" />
-                      </span>
-                    )}
-                    {cardPhotos.length > 1 && (
-                      <span className="inline-flex h-7 items-center gap-1 rounded-md bg-black/60 px-2 text-[11px] font-semibold text-white tabular-nums backdrop-blur-sm">
-                        <Images className="h-3 w-3 text-[#7DD3FC]" aria-hidden="true" />
-                        <span>
-                          {safeCardPhotoIdx + 1}/{cardPhotos.length}
-                        </span>
-                      </span>
-                    )}
-                  </div>
-
-                  <span
-                    className={`text-base font-bold tracking-tight tabular-nums drop-shadow-sm sm:text-lg ${
-                      isCenter ? 'text-[#7DD3FC]' : 'text-white'
-                    }`}
-                  >
-                    {project.area}
-                  </span>
-                </div>
-
-                {/* Inline card prev/next photo arrows on center card when project has multiple pictures */}
-                {isCenter && cardPhotos.length > 1 && (
+                {isPortraitCard ? (
                   <>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setCardPhotoMap((prev) => ({
-                          ...prev,
-                          [project.id]:
-                            (safeCardPhotoIdx - 1 + cardPhotos.length) % cardPhotos.length,
-                        }));
-                      }}
-                      aria-label={`Previous photo of ${project.title}`}
-                      className="absolute top-1/2 left-2.5 z-10 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white opacity-90 backdrop-blur-sm transition-all hover:border-[#FACC15] hover:bg-black/85 hover:text-[#FACC15] sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer"
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setCardPhotoMap((prev) => ({
-                          ...prev,
-                          [project.id]: (safeCardPhotoIdx + 1) % cardPhotos.length,
-                        }));
-                      }}
-                      aria-label={`Next photo of ${project.title}`}
-                      className="absolute top-1/2 right-2.5 z-10 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white opacity-90 backdrop-blur-sm transition-all hover:border-[#FACC15] hover:bg-black/85 hover:text-[#FACC15] sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer"
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
+                    <ProjectImage
+                      src={activeCardPhoto}
+                      alt={project.title}
+                      title={project.title}
+                      onOrientationDetected={(ori) => registerOrientation(activeCardPhoto, ori)}
+                      className="h-full w-full"
+                    />
+
+                    {/* Bottom measured readability scrim leaving the portrait subject bright and clear */}
+                    <div
+                      className={`pointer-events-none absolute inset-0 z-10 transition-opacity duration-300 ${
+                        isCenter
+                          ? 'bg-[linear-gradient(to_bottom,rgba(0,0,0,0.35)_0%,transparent_24%,transparent_58%,rgba(0,0,0,0.88)_100%)]'
+                          : 'bg-[linear-gradient(to_bottom,rgba(0,0,0,0.42)_0%,rgba(0,0,0,0.12)_45%,rgba(0,0,0,0.88)_100%)]'
+                      }`}
+                    />
+
+                    {cardStageBadges}
+                    {photoArrowsOverlay}
+
+                    {isCenter && (
+                      <span className="pointer-events-none absolute top-1/2 left-1/2 z-10 inline-flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-[#38BDF8]/80 bg-[#0284C7]/90 text-white opacity-0 shadow-lg backdrop-blur-md transition-all duration-200 group-hover:scale-105 group-hover:opacity-100 dark:border-[#FACC15]/60 dark:bg-black/70 dark:text-[#FACC15]">
+                        <Maximize2 className="h-4 w-4" />
+                      </span>
+                    )}
+
+                    <div className="pointer-events-none absolute right-0 bottom-0 left-0 z-10 p-4 text-white sm:p-5">
+                      {isCenter && cardPhotos.length > 1 && (
+                        <div className="pointer-events-auto mb-2 flex items-center gap-1.5">
+                          {cardPhotos.map((imgUrl, dotIdx) => (
+                            <button
+                              key={`${project.id}-dot-${imgUrl}-${dotIdx}`}
+                              type="button"
+                              aria-label={`Show photo ${dotIdx + 1} of ${cardPhotos.length}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setCardPhotoMap((prev) => ({...prev, [project.id]: dotIdx}));
+                              }}
+                              className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                                dotIdx === safeCardPhotoIdx
+                                  ? 'w-5 bg-[#FACC15]'
+                                  : 'w-1.5 bg-white/45 hover:bg-white/80'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      )}
+                      <h3 className="font-display text-base font-semibold leading-snug tracking-tight text-white sm:text-lg [text-wrap:balance]">
+                        {lang === 'en' ? project.title : project.titleAm}
+                      </h3>
+                      {(project.year || project.location) && (
+                        <p className="mt-1 text-xs font-medium text-stone-300 tabular-nums">
+                          {[project.year, project.location].filter(Boolean).join(' · ')}
+                        </p>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    {/* Landscape 16:9 media frame: full width edge-to-edge with zero crop or text obstruction */}
+                    <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-black">
+                      <ProjectImage
+                        src={activeCardPhoto}
+                        alt={project.title}
+                        title={project.title}
+                        onOrientationDetected={(ori) => registerOrientation(activeCardPhoto, ori)}
+                        className="h-full w-full"
+                      />
+                      {cardStageBadges}
+                      {photoArrowsOverlay}
+                      {isCenter && (
+                        <span className="pointer-events-none absolute top-1/2 left-1/2 z-10 inline-flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-[#38BDF8]/80 bg-[#0284C7]/90 text-white opacity-0 shadow-lg backdrop-blur-md transition-all duration-200 group-hover:scale-105 group-hover:opacity-100 dark:border-[#FACC15]/60 dark:bg-black/70 dark:text-[#FACC15]">
+                          <Maximize2 className="h-4 w-4" />
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Clean footer strip below 16:9 photo */}
+                    <div className="border-t border-white/10 bg-[#141413] p-4 text-white sm:p-5">
+                      <div className="flex items-center justify-between gap-2">
+                        {isCenter && cardPhotos.length > 1 ? (
+                          <div className="flex items-center gap-1.5">
+                            {cardPhotos.map((imgUrl, dotIdx) => (
+                              <button
+                                key={`${project.id}-dot-${imgUrl}-${dotIdx}`}
+                                type="button"
+                                aria-label={`Show photo ${dotIdx + 1} of ${cardPhotos.length}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setCardPhotoMap((prev) => ({...prev, [project.id]: dotIdx}));
+                                }}
+                                className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                                  dotIdx === safeCardPhotoIdx
+                                    ? 'w-5 bg-[#FACC15]'
+                                    : 'w-1.5 bg-white/45 hover:bg-white/80'
+                                }`}
+                              />
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-[11px] font-medium text-stone-400">
+                            {lang === 'en' ? project.categoryLabel : project.categoryLabelAm}
+                          </span>
+                        )}
+                        <span
+                          className={`text-sm font-bold tracking-tight tabular-nums sm:text-base ${
+                            isCenter ? 'text-[#7DD3FC]' : 'text-stone-200'
+                          }`}
+                        >
+                          {project.area}
+                        </span>
+                      </div>
+
+                      <h3 className="mt-1.5 line-clamp-2 font-display text-base font-semibold leading-snug tracking-tight text-white sm:text-xl [text-wrap:balance]">
+                        {lang === 'en' ? project.title : project.titleAm}
+                      </h3>
+                      {(project.year || project.location) && (
+                        <p className="mt-1 text-xs font-medium text-stone-300 tabular-nums">
+                          {[project.year, project.location].filter(Boolean).join(' · ')}
+                        </p>
+                      )}
+                    </div>
                   </>
                 )}
-
-                {/* Expand affordance hint on hover for center card */}
-                {isCenter && (
-                  <span className="pointer-events-none absolute top-1/2 left-1/2 inline-flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-[#38BDF8]/80 bg-[#0284C7]/90 text-white opacity-0 shadow-lg backdrop-blur-md transition-all duration-200 group-hover:scale-105 group-hover:opacity-100 dark:border-[#FACC15]/60 dark:bg-black/70 dark:text-[#FACC15]">
-                    <Maximize2 className="h-4 w-4" />
-                  </span>
-                )}
-
-                {/* Bottom Title + Year · Location + Photo dots */}
-                <div className="pointer-events-none absolute right-0 bottom-0 left-0 p-4 text-white sm:p-5">
-                  {isCenter && cardPhotos.length > 1 && (
-                    <div className="pointer-events-auto mb-2.5 flex items-center gap-1.5">
-                      {cardPhotos.map((imgUrl, dotIdx) => (
-                        <button
-                          key={`${project.id}-dot-${imgUrl}-${dotIdx}`}
-                          type="button"
-                          aria-label={`Show photo ${dotIdx + 1} of ${cardPhotos.length}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setCardPhotoMap((prev) => ({...prev, [project.id]: dotIdx}));
-                          }}
-                          className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                            dotIdx === safeCardPhotoIdx
-                              ? 'w-5 bg-[#FACC15]'
-                              : 'w-1.5 bg-white/45 hover:bg-white/80'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                  )}
-                  <h3 className="font-display text-lg font-semibold leading-snug tracking-tight text-white sm:text-xl [text-wrap:balance]">
-                    {lang === 'en' ? project.title : project.titleAm}
-                  </h3>
-                  {(project.year || project.location) && (
-                    <p className="mt-1 text-xs font-medium text-stone-300 tabular-nums">
-                      {[project.year, project.location].filter(Boolean).join(' · ')}
-                    </p>
-                  )}
-                </div>
               </motion.article>
             );
           })}
@@ -667,7 +800,7 @@ export function ProjectGallery({lang, inspectRequest, onInquireProject}: Project
 
                   <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-12">
                     <div className="flex flex-col bg-black lg:col-span-7">
-                      <div className="relative flex min-h-[240px] flex-1 items-center justify-center overflow-hidden bg-black lg:min-h-[420px]">
+                      <div className="relative flex min-h-[260px] flex-1 items-center justify-center overflow-hidden bg-black lg:min-h-[460px]">
                         <AnimatePresence mode="wait" custom={photoDirection}>
                           <motion.div
                             key={`${selectedProject.id}-${activeLightboxPhoto}`}
@@ -682,14 +815,27 @@ export function ProjectGallery({lang, inspectRequest, onInquireProject}: Project
                               x: photoDirection * -24,
                             }}
                             transition={{duration: 0.25, ease: EASE_SMOOTH}}
-                            className="h-full w-full"
+                            className="flex h-full w-full items-center justify-center p-2 sm:p-4"
                           >
-                            <ProjectImage
-                              src={activeLightboxPhoto}
-                              alt={`${selectedProject.title} (${safePhotoIndex + 1})`}
-                              title={selectedProject.title}
-                              className="h-full max-h-[40dvh] w-full object-cover sm:max-h-[48dvh] lg:max-h-[62dvh]"
-                            />
+                            {lightboxOrientation === 'portrait' ? (
+                              <div className="aspect-[9/16] h-[44dvh] max-w-full overflow-hidden rounded-xl border border-white/15 shadow-2xl sm:h-[54dvh] lg:h-[66dvh]">
+                                <ProjectImage
+                                  src={activeLightboxPhoto}
+                                  alt={`${selectedProject.title} (${safePhotoIndex + 1})`}
+                                  title={selectedProject.title}
+                                  className="h-full w-full"
+                                />
+                              </div>
+                            ) : (
+                              <div className="aspect-[16/9] w-full max-h-[58dvh] overflow-hidden rounded-xl border border-white/10 shadow-2xl lg:max-h-[66dvh]">
+                                <ProjectImage
+                                  src={activeLightboxPhoto}
+                                  alt={`${selectedProject.title} (${safePhotoIndex + 1})`}
+                                  title={selectedProject.title}
+                                  className="h-full w-full"
+                                />
+                              </div>
+                            )}
                           </motion.div>
                         </AnimatePresence>
 

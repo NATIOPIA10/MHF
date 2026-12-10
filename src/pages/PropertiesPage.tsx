@@ -21,6 +21,7 @@ import {
   type PropertyStatus,
   type PropertyType,
 } from '../data/propertiesData';
+import {AdaptivePhoto} from '../components/AdaptivePhoto';
 import {daysAgo, formatPrice, updatePageMeta} from '../utils/formatters';
 
 type TypeFilter = 'all' | PropertyType;
@@ -646,14 +647,14 @@ export function PropertiesPage() {
                   }`}
                 >
                   {/* Image Header */}
-                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-stone-200 dark:bg-stone-900">
+                  <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#141413]">
                     {property.images[0] ? (
-                      <img
+                      <AdaptivePhoto
                         src={property.images[0]}
                         alt={title}
                         loading="lazy"
-                        decoding="async"
-                        className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${
+                        className="h-full w-full"
+                        imgClassName={`transition-transform duration-500 group-hover:scale-[1.03] ${
                           property.status === 'sold'
                             ? 'grayscale-[55%] brightness-75'
                             : property.status === 'reserved'
