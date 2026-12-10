@@ -126,7 +126,7 @@ export function MaterialCategoryModal({
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#CA8A04] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#0284C7] disabled:opacity-50 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
+            className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#0284C7] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#0369A1] disabled:opacity-50 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Add</span>
@@ -180,7 +180,7 @@ export function MaterialCategoryModal({
                       setEditEn(cat.name.en);
                       setEditAm(cat.name.am);
                     }}
-                    className="rounded border border-stone-300 px-2.5 py-1 text-xs font-medium transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:hover:border-stone-600 dark:hover:bg-stone-800 dark:hover:text-white"
+                    className="rounded border border-[#CA8A04]/45 bg-[#FEF3C7]/75 px-2.5 py-1 text-xs font-semibold text-[#A16207] transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE] hover:text-[#0369A1] dark:border-[#38BDF8]/40 dark:bg-[#38BDF8]/12 dark:text-[#7DD3FC] dark:hover:border-[#FACC15] dark:hover:bg-[#FACC15]/15 dark:hover:text-[#FACC15]"
                   >
                     Rename
                   </button>
@@ -190,7 +190,7 @@ export function MaterialCategoryModal({
                   disabled={idx === 0}
                   onClick={() => void handleMove(idx, -1)}
                   aria-label={`Move ${cat.name.en} up`}
-                  className="rounded p-1 text-stone-600 transition-colors hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] disabled:opacity-30 dark:text-stone-300 dark:hover:bg-stone-800 dark:hover:text-white"
+                  className="rounded p-1 text-stone-600 transition-colors hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] disabled:opacity-30 dark:text-stone-300 dark:hover:bg-stone-800 dark:hover:text-[#FACC15]"
                 >
                   <ArrowUp className="h-3.5 w-3.5" />
                 </button>
@@ -199,7 +199,7 @@ export function MaterialCategoryModal({
                   disabled={idx === categories.length - 1}
                   onClick={() => void handleMove(idx, 1)}
                   aria-label={`Move ${cat.name.en} down`}
-                  className="rounded p-1 text-stone-600 transition-colors hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] disabled:opacity-30 dark:text-stone-300 dark:hover:bg-stone-800 dark:hover:text-white"
+                  className="rounded p-1 text-stone-600 transition-colors hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] disabled:opacity-30 dark:text-stone-300 dark:hover:bg-stone-800 dark:hover:text-[#FACC15]"
                 >
                   <ArrowDown className="h-3.5 w-3.5" />
                 </button>

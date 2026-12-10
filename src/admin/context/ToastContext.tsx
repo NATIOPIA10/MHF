@@ -53,7 +53,7 @@ export function ToastProvider({children}: {children: ReactNode}) {
               ? 'border-emerald-500/30 bg-emerald-50 text-emerald-950 dark:bg-emerald-950/90 dark:text-emerald-100'
               : toast.tone === 'error'
                 ? 'border-red-500/35 bg-red-50 text-red-950 dark:bg-red-950/90 dark:text-red-100'
-                : 'border-amber-500/35 bg-amber-50 text-amber-950 dark:bg-stone-900 dark:text-stone-100';
+                : 'border-[#0284C7]/35 bg-[#E0F2FE] text-[#0369A1] dark:border-[#FACC15]/35 dark:bg-stone-900 dark:text-[#FACC15]';
 
           return (
             <div

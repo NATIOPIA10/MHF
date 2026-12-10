@@ -206,7 +206,7 @@ export function PropertyFormDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 dark:border-stone-700 dark:text-stone-200"
+            className="rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-200 dark:hover:border-[#FACC15] dark:hover:bg-stone-800 dark:hover:text-[#FACC15]"
           >
             Cancel
           </button>
@@ -214,7 +214,7 @@ export function PropertyFormDrawer({
             type="submit"
             form="property-form"
             disabled={saving}
-            className="rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white disabled:opacity-60 dark:bg-[#FACC15] dark:text-stone-950"
+            className="rounded-lg bg-[#0284C7] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0369A1] disabled:opacity-60 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
           >
             {saving ? 'Saving...' : 'Save Property'}
           </button>
@@ -455,7 +455,7 @@ export function PropertyFormDrawer({
               type="checkbox"
               checked={form.priceNegotiable}
               onChange={(e) => setForm({...form, priceNegotiable: e.target.checked})}
-              className="h-4 w-4 accent-[#CA8A04]"
+              className="h-4 w-4 accent-[#0284C7] dark:accent-[#FACC15]"
             />
             <span>Price Negotiable</span>
           </label>
@@ -464,7 +464,7 @@ export function PropertyFormDrawer({
               type="checkbox"
               checked={form.finishedByMHF}
               onChange={(e) => setForm({...form, finishedByMHF: e.target.checked})}
-              className="h-4 w-4 accent-[#CA8A04]"
+              className="h-4 w-4 accent-[#0284C7] dark:accent-[#FACC15]"
             />
             <span>Finished by MHF</span>
           </label>
@@ -473,7 +473,7 @@ export function PropertyFormDrawer({
               type="checkbox"
               checked={form.featured}
               onChange={(e) => setForm({...form, featured: e.target.checked})}
-              className="h-4 w-4 accent-[#CA8A04]"
+              className="h-4 w-4 accent-[#0284C7] dark:accent-[#FACC15]"
             />
             <span>Featured Listing</span>
           </label>

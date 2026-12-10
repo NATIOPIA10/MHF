@@ -196,7 +196,12 @@ export default function AdminFaqsPage() {
       key: 'category',
       header: 'Topic',
       sortValue: (r) => r.category,
-      render: (r) => <StatusBadge label={CATEGORY_LABELS[r.category]} variant="gold" />,
+      render: (r) => (
+        <StatusBadge
+          label={CATEGORY_LABELS[r.category]}
+          variant={r.category === 'materials' ? 'gold' : 'blue'}
+        />
+      ),
     },
     {
       key: 'question',
@@ -239,7 +244,7 @@ export default function AdminFaqsPage() {
                 type="button"
                 onClick={() => handleOpenEdit(r)}
                 aria-label={`Edit ${r.question.en}`}
-                className="rounded-lg p-1.5 text-stone-500 transition-colors hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:hover:bg-stone-800 dark:hover:text-white"
+                className="rounded-lg p-1.5 text-stone-500 transition-colors hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:hover:bg-stone-800 dark:hover:text-[#FACC15]"
               >
                 <Pencil className="h-4 w-4" />
               </button>
@@ -256,7 +261,7 @@ export default function AdminFaqsPage() {
             <button
               type="button"
               onClick={() => void handleRestore(r)}
-              className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-2.5 py-1 text-xs font-medium text-stone-700 transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
+              className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-2.5 py-1 text-xs font-medium text-stone-700 transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-200 dark:hover:border-[#FACC15] dark:hover:bg-stone-800 dark:hover:text-[#FACC15]"
             >
               <ArchiveRestore className="h-3.5 w-3.5" />
               <span>Restore</span>
@@ -276,7 +281,7 @@ export default function AdminFaqsPage() {
           <button
             type="button"
             onClick={handleOpenCreate}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#141413] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0284C7] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0284C7] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0369A1] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
           >
             <Plus className="h-4 w-4" />
             <span>Add FAQ</span>
@@ -286,15 +291,19 @@ export default function AdminFaqsPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          {(['all', 'timelines', 'materials', 'payment'] as const).map((cat) => (
+          {(['all', 'timelines', 'materials', 'payment'] as const).map((cat, idx) => (
             <button
               key={cat}
               type="button"
               onClick={() => setCategoryFilter(cat)}
               className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
                 categoryFilter === cat
-                  ? 'border-[#141413] bg-[#141413] text-white dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
-                  : 'border-stone-200 bg-white text-stone-700 hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:border-stone-700 dark:hover:bg-stone-800 dark:hover:text-white'
+                  ? idx % 2 === 1
+                    ? 'border-[#CA8A04] bg-[#FEF3C7] text-[#A16207] dark:border-[#38BDF8] dark:bg-[#38BDF8] dark:text-[#0B0B0A]'
+                    : 'border-[#0284C7] bg-[#0284C7] text-white dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
+                  : idx % 2 === 1
+                    ? 'border-[#CA8A04]/35 bg-white text-stone-700 hover:border-[#CA8A04] hover:bg-[#FEF3C7]/75 hover:text-[#A16207] dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:border-[#38BDF8] dark:hover:text-[#7DD3FC]'
+                    : 'border-stone-200 bg-white text-stone-700 hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:border-[#FACC15] dark:hover:bg-stone-800 dark:hover:text-[#FACC15]'
               }`}
             >
               {cat === 'all' ? 'All Topics' : CATEGORY_LABELS[cat]}
@@ -307,7 +316,7 @@ export default function AdminFaqsPage() {
             type="checkbox"
             checked={showDeleted}
             onChange={(e) => setShowDeleted(e.target.checked)}
-            className="h-4 w-4 rounded border-stone-300 accent-[#CA8A04]"
+            className="h-4 w-4 rounded border-stone-300 accent-[#0284C7] dark:accent-[#FACC15]"
           />
           <span>Show archived FAQs</span>
         </label>
@@ -433,14 +442,14 @@ export default function AdminFaqsPage() {
             <button
               type="button"
               onClick={() => setDrawerOpen(false)}
-              className="rounded-lg border border-stone-300 px-4 py-2 text-xs font-semibold text-stone-700 transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800 dark:hover:text-white"
+              className="rounded-lg border border-stone-300 px-4 py-2 text-xs font-semibold text-stone-700 transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-300 dark:hover:border-[#FACC15] dark:hover:bg-stone-800 dark:hover:text-[#FACC15]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-[#141413] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0284C7] disabled:opacity-50 dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
+              className="rounded-lg bg-[#0284C7] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0369A1] disabled:opacity-50 dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300"
             >
               {saving ? 'Saving...' : editingId ? 'Save Changes' : 'Create FAQ'}
             </button>

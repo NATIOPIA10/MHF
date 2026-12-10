@@ -190,7 +190,7 @@ export default function AdminPricesPage() {
             type="checkbox"
             checked={r.inStock}
             onChange={(e) => updateDraft(r.material.id, {inStock: e.target.checked}, r)}
-            className="h-4 w-4 accent-[#CA8A04]"
+            className="h-4 w-4 accent-[#0284C7] dark:accent-[#FACC15]"
           />
           <StatusBadge
             label={r.inStock ? 'In stock' : 'Out of stock'}
@@ -218,7 +218,7 @@ export default function AdminPricesPage() {
             type="button"
             disabled={savingMatId === r.material.id || !r.priceInput}
             onClick={() => void handleSaveRow(r)}
-            className="inline-flex items-center gap-1 rounded-lg bg-[#CA8A04] px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#0284C7] disabled:opacity-40 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#0284C7] px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#0369A1] disabled:opacity-40 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
           >
             <Save className="h-3 w-3" />
             <span>{savingMatId === r.material.id ? '...' : 'Save'}</span>
@@ -232,7 +232,7 @@ export default function AdminPricesPage() {
               })
             }
             aria-label={`Price history for ${r.material.name.en}`}
-            className="rounded-lg border border-stone-300 p-1.5 text-stone-600 transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-300 dark:hover:border-stone-600 dark:hover:bg-stone-800 dark:hover:text-white"
+            className="rounded-lg border border-[#CA8A04]/45 bg-[#FEF3C7]/75 p-1.5 text-[#A16207] transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE] hover:text-[#0369A1] dark:border-[#38BDF8]/40 dark:bg-[#38BDF8]/12 dark:text-[#7DD3FC] dark:hover:border-[#FACC15] dark:hover:bg-[#FACC15]/15 dark:hover:text-[#FACC15]"
           >
             <History className="h-3.5 w-3.5" />
           </button>
@@ -285,7 +285,7 @@ export default function AdminPricesPage() {
                 type="checkbox"
                 checked={!onlyPriced}
                 onChange={(e) => setOnlyPriced(!e.target.checked)}
-                className="h-3.5 w-3.5 accent-[#CA8A04]"
+                className="h-3.5 w-3.5 accent-[#0284C7] dark:accent-[#FACC15]"
               />
               <span>Show unquoted materials too</span>
             </label>

@@ -15,8 +15,11 @@ import {AnimatePresence, motion, useReducedMotion} from 'motion/react';
 import {useAppContext} from '../context/AppContext';
 import type {ProjectItem, ServiceCategory} from '../data/finishingData';
 
+type GalleryFilter = ServiceCategory | 'ongoing';
+
 interface ProjectGalleryProps {
   lang: 'en' | 'am';
+  inspectRequest?: {projectId: string; nonce: number} | null;
   onInquireProject: (tradeLabel: string) => void;
 }
 
@@ -85,10 +88,10 @@ function getProjectImages(project: ProjectItem): string[] {
   return Array.from(new Set(combined));
 }
 
-export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
+export function ProjectGallery({lang, inspectRequest, onInquireProject}: ProjectGalleryProps) {
   const {publicData, isLoadingPublicData} = useAppContext();
   const prefersReducedMotion = useReducedMotion();
-  const [activeFilter, setActiveFilter] = useState<ServiceCategory>('all');
+  const [activeFilter, setActiveFilter] = useState<GalleryFilter>('all');
   const [activeIndex, setActiveIndex] = useState(0);
   const [slideDirection, setSlideDirection] = useState<1 | -1>(1);
   const [isPaused, setIsPaused] = useState(false);
@@ -100,25 +103,50 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
   const dragStartXRef = useRef<number | null>(null);
 
   const projects = publicData.projects;
+  const hasOngoingProjects = projects.some((p) => p.workStatus === 'ongoing');
+  const visibleFilters: {key: GalleryFilter; labelEn: string; labelAm: string}[] = hasOngoingProjects
+    ? [
+        FILTERS[0],
+        {key: 'ongoing', labelEn: 'In Progress', labelAm: 'በመካሄድ ላይ'},
+        ...FILTERS.slice(1),
+      ]
+    : FILTERS;
+
   const filteredProjects =
     activeFilter === 'all'
       ? projects
-      : projects.filter(
-          (item) =>
-            item.category === 'all' ||
-            item.category === activeFilter ||
-            Boolean(item.filterCategories?.includes(activeFilter)),
-        );
+      : activeFilter === 'ongoing'
+        ? projects.filter((item) => item.workStatus === 'ongoing')
+        : projects.filter(
+            (item) =>
+              item.category === 'all' ||
+              item.category === activeFilter ||
+              Boolean(item.filterCategories?.includes(activeFilter)),
+          );
 
   const total = filteredProjects.length;
   const safeActiveIndex = total > 0 ? ((activeIndex % total) + total) % total : 0;
   const activeProject = total > 0 ? filteredProjects[safeActiveIndex] : null;
 
-  const handleSelectFilter = (category: ServiceCategory) => {
+  const handleSelectFilter = (category: GalleryFilter) => {
     setSlideDirection(1);
     setActiveFilter(category);
     setActiveIndex(0);
   };
+
+  useEffect(() => {
+    if (!inspectRequest) return;
+    const matchIdx = projects.findIndex((p) => p.id === inspectRequest.projectId);
+    if (matchIdx === -1) return;
+    const target = projects[matchIdx];
+    setActiveFilter('all');
+    setSlideDirection(1);
+    setActiveIndex(matchIdx);
+    setLightboxDirection(1);
+    setPhotoDirection(1);
+    setSelectedProject(target);
+    setSelectedPhotoIndex(0);
+  }, [inspectRequest, projects]);
 
   const stepSlide = (delta: number) => {
     if (total < 2) return;
@@ -254,7 +282,7 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
         aria-label="Filter projects by trade"
         className="mx-auto mt-7 flex w-full max-w-5xl flex-nowrap items-center justify-start gap-2 overflow-x-auto no-scrollbar px-4 pb-1 sm:mt-8 sm:flex-wrap sm:justify-center sm:gap-2.5 sm:px-8 sm:pb-0"
       >
-        {FILTERS.map((filter) => {
+        {visibleFilters.map((filter) => {
           const isActive = activeFilter === filter.key;
           return (
             <button
@@ -445,12 +473,21 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
                   }`}
                 />
 
-                {/* Top row inside every card: architectural emblem + multi-photo badge on left, area highlight on right */}
+                {/* Top row inside every card: architectural emblem + stage/photo info on left, area highlight on right */}
                 <div className="pointer-events-none absolute top-3.5 right-3.5 left-3.5 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
-                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-black/55 text-[#FACC15] backdrop-blur-sm">
-                      <Layers className="h-3.5 w-3.5" />
-                    </span>
+                    {project.workStatus === 'ongoing' ? (
+                      <span className="inline-flex h-7 items-center gap-1 rounded-md bg-[#38BDF8] px-2 text-[11px] font-bold text-[#0B0B0A] tabular-nums shadow-sm">
+                        <span>{lang === 'en' ? 'In Progress' : 'በመካሄድ ላይ'}</span>
+                        {typeof project.progressPct === 'number' && (
+                          <span>· {project.progressPct}%</span>
+                        )}
+                      </span>
+                    ) : (
+                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-black/55 text-[#FACC15] backdrop-blur-sm">
+                        <Layers className="h-3.5 w-3.5" />
+                      </span>
+                    )}
                     {cardPhotos.length > 1 && (
                       <span className="inline-flex h-7 items-center gap-1 rounded-md bg-black/60 px-2 text-[11px] font-semibold text-white tabular-nums backdrop-blur-sm">
                         <Images className="h-3 w-3 text-[#7DD3FC]" aria-hidden="true" />
@@ -767,6 +804,41 @@ export function ProjectGallery({lang, onInquireProject}: ProjectGalleryProps) {
                           <p className="mt-4 text-sm leading-relaxed text-stone-300">
                             {lang === 'en' ? selectedProject.summary : selectedProject.summaryAm}
                           </p>
+
+                          {selectedProject.workStatus === 'ongoing' && (
+                            <div className="mt-5 border-t border-white/10 pt-4">
+                              <div className="flex items-center justify-between gap-2 text-xs">
+                                <span className="font-semibold text-[#7DD3FC]">
+                                  {lang === 'en' ? 'Current Site Stage' : 'አሁን ያለበት ደረጃ'}
+                                </span>
+                                {typeof selectedProject.progressPct === 'number' && (
+                                  <span className="font-bold text-[#FACC15] tabular-nums">
+                                    {selectedProject.progressPct}%{' '}
+                                    {lang === 'en' ? 'Complete' : 'ተጠናቋል'}
+                                  </span>
+                                )}
+                              </div>
+                              {(lang === 'am'
+                                ? selectedProject.currentPhaseAm || selectedProject.currentPhase
+                                : selectedProject.currentPhase) && (
+                                <p className="mt-1.5 text-sm text-stone-200">
+                                  {lang === 'am'
+                                    ? selectedProject.currentPhaseAm || selectedProject.currentPhase
+                                    : selectedProject.currentPhase}
+                                </p>
+                              )}
+                              {typeof selectedProject.progressPct === 'number' && (
+                                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+                                  <div
+                                    className="h-full rounded-full bg-gradient-to-r from-[#38BDF8] to-[#FACC15]"
+                                    style={{
+                                      width: `${Math.max(4, Math.min(100, selectedProject.progressPct))}%`,
+                                    }}
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          )}
 
                           <div className="mt-6 border-t border-white/10 pt-5">
                             <p className="text-xs font-medium text-stone-400">

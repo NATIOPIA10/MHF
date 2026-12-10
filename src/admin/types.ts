@@ -147,7 +147,11 @@ export interface AdminProject extends BaseRecord {
   areaSqm: number;
   year: string;
   status: PublishStatus;
+  workStatus?: 'completed' | 'ongoing';
+  progressPct?: number | null;
+  currentPhase?: BilingualText;
   featured: boolean;
+  showOnBanner?: boolean;
   images: string[];
   coverIndex: number;
   galleryOrder: number;

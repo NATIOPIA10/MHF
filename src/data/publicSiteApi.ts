@@ -876,12 +876,26 @@ export async function fetchPublicSiteBootstrap({
           const primaryImage =
             dedupedImages[0] ??
             (strictLive ? '' : '/src/assets/images/project_gypsum_ceiling_1796114247927.jpg');
+          const progressPct =
+            typeof p.progressPct === 'number' && Number.isFinite(p.progressPct)
+              ? Math.max(0, Math.min(100, Math.round(p.progressPct)))
+              : null;
           return {
             ...p,
             id: String(p.id),
             category,
             filterCategories,
             year: p.year ?? '',
+            workStatus: p.workStatus === 'ongoing' ? 'ongoing' : 'completed',
+            progressPct,
+            currentPhase: typeof p.currentPhase === 'string' ? p.currentPhase.trim() : '',
+            currentPhaseAm:
+              typeof p.currentPhaseAm === 'string' && p.currentPhaseAm.trim()
+                ? p.currentPhaseAm.trim()
+                : typeof p.currentPhase === 'string'
+                  ? p.currentPhase.trim()
+                  : '',
+            showOnBanner: p.showOnBanner !== false,
             image: primaryImage,
             images:
               dedupedImages.length > 0 ? dedupedImages : primaryImage ? [primaryImage] : [],

@@ -262,7 +262,7 @@ export default function AdminEstimatorPage() {
               type="button"
               onClick={handleResetDefaults}
               disabled={loading || saving}
-              className="inline-flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] disabled:opacity-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:border-stone-600 dark:hover:bg-stone-800 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 rounded-lg border border-[#CA8A04]/45 bg-[#FEF3C7]/75 px-3.5 py-2 text-xs font-semibold text-[#A16207] transition hover:border-[#CA8A04] hover:bg-[#CA8A04] hover:text-white disabled:opacity-50 dark:border-[#38BDF8]/40 dark:bg-[#38BDF8]/12 dark:text-[#7DD3FC] dark:hover:border-[#38BDF8] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A] whitespace-nowrap shrink-0"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>{adminLang === 'en' ? 'Restore Default Rates' : 'ነባሪ ተመኖችን መልስ'}</span>
@@ -271,7 +271,7 @@ export default function AdminEstimatorPage() {
               type="button"
               onClick={() => void handleSave()}
               disabled={loading || saving}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] disabled:opacity-50 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#0284C7] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0369A1] disabled:opacity-50 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300 whitespace-nowrap shrink-0"
             >
               <Save className="h-3.5 w-3.5" />
               <span>
@@ -292,9 +292,9 @@ export default function AdminEstimatorPage() {
       <div className="mb-6 space-y-4">
         <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm dark:border-stone-800 dark:bg-stone-950">
           {/* Card Top Bar */}
-          <div className="flex flex-col gap-3 border-b border-stone-200/80 bg-stone-50/75 px-5 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-stone-800 dark:bg-stone-900/60">
+          <div className="flex flex-col gap-3 border-b border-stone-200/80 bg-gradient-to-r from-[#E0F2FE]/45 via-stone-50/75 to-[#FEF3C7]/45 px-5 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-stone-800 dark:from-[#FACC15]/[0.06] dark:via-stone-900/60 dark:to-[#38BDF8]/[0.06]">
             <div className="flex items-center gap-3.5">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#141413] text-[#FACC15] shadow-sm dark:bg-[#FACC15] dark:text-[#141413]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0284C7] to-[#0369A1] text-white shadow-sm dark:from-[#FACC15] dark:to-[#EAB308] dark:text-[#141413]">
                 <Calculator className="h-5 w-5" />
               </div>
               <div>
@@ -311,7 +311,7 @@ export default function AdminEstimatorPage() {
               </div>
             </div>
             {dirty && (
-              <span className="inline-flex shrink-0 items-center rounded-lg bg-[#CA8A04] px-3 py-1.5 text-xs font-bold text-white shadow-sm dark:bg-[#FACC15] dark:text-stone-950">
+              <span className="inline-flex shrink-0 items-center rounded-lg bg-[#CA8A04] px-3 py-1.5 text-xs font-bold text-white shadow-sm dark:bg-[#38BDF8] dark:text-[#0B0B0A]">
                 {adminLang === 'en' ? 'Unsaved changes' : 'ያልተቀመጠ ለውጥ አለ'}
               </span>
             )}
@@ -329,7 +329,7 @@ export default function AdminEstimatorPage() {
                   {adminLang === 'en' ? '1. Live DB Materials' : '1. ቀጥታ የዳታቤዝ ቁሳቁስ'}
                 </span>
               </div>
-              <div className="mt-2.5 rounded-lg border border-[#0284C7]/25 bg-[#E0F2FE]/45 px-3 py-2 font-mono text-xs font-semibold text-[#0369A1] tabular-nums dark:border-[#38BDF8]/25 dark:bg-[#38BDF8]/10 dark:text-[#7DD3FC]">
+              <div className="mt-2.5 rounded-lg border border-[#0284C7]/25 bg-[#E0F2FE]/55 px-3 py-2 font-mono text-xs font-semibold text-[#0369A1] tabular-nums dark:border-[#38BDF8]/30 dark:bg-[#38BDF8]/12 dark:text-[#7DD3FC]">
                 Σ(Units/m² × DB Price) × Multipliers × Area
               </div>
               <p className="mt-2 text-xs leading-relaxed text-stone-600 dark:text-stone-400">
@@ -341,15 +341,15 @@ export default function AdminEstimatorPage() {
 
             {/* 2. Per-Day Labor */}
             <div className="p-4 sm:p-5">
-              <div className="flex items-center gap-2 text-xs font-bold text-stone-900 dark:text-white">
-                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-amber-100 text-[#A16207] dark:bg-[#FACC15]/15 dark:text-[#FACC15]">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#A16207] dark:text-[#FACC15]">
+                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#FEF3C7] text-[#A16207] ring-1 ring-[#CA8A04]/40 dark:bg-[#FACC15] dark:text-[#0B0B0A] dark:ring-0">
                   <Clock className="h-3.5 w-3.5" />
                 </span>
                 <span>
                   {adminLang === 'en' ? '2. Labor — Per Day' : '2. የእጅ ዋጋ — በቀን'}
                 </span>
               </div>
-              <div className="mt-2.5 rounded-lg border border-stone-200/80 bg-stone-50 px-3 py-2 font-mono text-xs font-semibold text-stone-800 tabular-nums dark:border-stone-800 dark:bg-stone-900/80 dark:text-stone-200">
+              <div className="mt-2.5 rounded-lg border border-[#CA8A04]/30 bg-[#FEF3C7]/65 px-3 py-2 font-mono text-xs font-semibold text-[#A16207] tabular-nums dark:border-[#FACC15]/30 dark:bg-[#FACC15]/10 dark:text-[#FACC15]">
                 Workdays × Crew Size × ETB/day
               </div>
               <p className="mt-2 text-xs leading-relaxed text-stone-500 dark:text-stone-400">
@@ -362,14 +362,14 @@ export default function AdminEstimatorPage() {
             {/* 3. Per-m² Labor */}
             <div className="p-4 sm:p-5">
               <div className="flex items-center gap-2 text-xs font-bold text-stone-900 dark:text-white">
-                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#141413] text-white dark:bg-white/15 dark:text-stone-100">
+                <span className="flex h-6 w-6 items-center justify-center rounded-md border border-[#CA8A04]/50 bg-[#141413] text-[#38BDF8] dark:border-[#38BDF8]/50 dark:text-[#FACC15]">
                   <Ruler className="h-3.5 w-3.5" />
                 </span>
                 <span>
                   {adminLang === 'en' ? '3. Labor — Per Area (m²)' : '3. የእጅ ዋጋ — በካሬ (m²)'}
                 </span>
               </div>
-              <div className="mt-2.5 rounded-lg border border-stone-200/80 bg-stone-50 px-3 py-2 font-mono text-xs font-semibold text-stone-800 tabular-nums dark:border-stone-800 dark:bg-stone-900/80 dark:text-stone-200">
+              <div className="mt-2.5 rounded-lg border border-stone-200/80 bg-gradient-to-r from-[#E0F2FE]/35 to-[#FEF3C7]/35 px-3 py-2 font-mono text-xs font-semibold text-stone-800 tabular-nums dark:border-stone-800 dark:from-[#FACC15]/[0.08] dark:to-[#38BDF8]/[0.08] dark:text-stone-200">
                 ETB/m² × Multipliers × Area
               </div>
               <p className="mt-2 text-xs leading-relaxed text-stone-500 dark:text-stone-400">
@@ -430,7 +430,7 @@ export default function AdminEstimatorPage() {
               type="button"
               onClick={applyDailyRateToAll}
               disabled={loading || saving}
-              className="rounded-lg border border-stone-900 bg-stone-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:border-[#0284C7] hover:bg-[#0284C7] disabled:opacity-50 dark:border-white/20 dark:bg-white dark:text-stone-950 dark:hover:border-stone-200 dark:hover:bg-stone-200"
+              className="rounded-lg border border-[#0284C7] bg-[#0284C7] px-3.5 py-2 text-xs font-semibold text-white transition hover:border-[#0369A1] hover:bg-[#0369A1] disabled:opacity-50 dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:border-yellow-300 dark:hover:bg-yellow-300"
             >
               {adminLang === 'en' ? 'Apply to All Trades' : 'ለሁሉም ስራዎች ተግብር'}
             </button>
@@ -462,7 +462,7 @@ export default function AdminEstimatorPage() {
                 </div>
 
                 {/* Live Combined Total Readout across all visible trades */}
-                <div className="rounded-xl border border-[#FACC15]/50 bg-[#141413] px-4 py-2.5 text-white shadow-sm">
+                <div className="rounded-xl border border-[#CA8A04]/55 bg-[#141413] px-4 py-2.5 text-white shadow-sm dark:border-[#38BDF8]/50">
                   <p className="text-xs font-semibold tracking-wider text-stone-300 uppercase">
                     {adminLang === 'en'
                       ? `Live Combined Total (${livePreviewTotals.safeArea} m² · ×${(
@@ -479,8 +479,11 @@ export default function AdminEstimatorPage() {
                       Mat: {formatEtb(livePreviewTotals.materialsSubtotalMin)}–
                       {formatEtb(livePreviewTotals.materialsSubtotalMax)}
                     </span>{' '}
-                    · Labor: {formatEtb(livePreviewTotals.laborSubtotalMin)}–
-                    {formatEtb(livePreviewTotals.laborSubtotalMax)}
+                    ·{' '}
+                    <span className="text-[#FDE047]">
+                      Labor: {formatEtb(livePreviewTotals.laborSubtotalMin)}–
+                      {formatEtb(livePreviewTotals.laborSubtotalMax)}
+                    </span>
                   </p>
                 </div>
               </div>
@@ -618,7 +621,7 @@ export default function AdminEstimatorPage() {
                               active: e.target.checked,
                             }))
                           }
-                          className="h-3.5 w-3.5 accent-[#CA8A04] dark:accent-[#FACC15]"
+                          className="h-3.5 w-3.5 accent-[#0284C7] dark:accent-[#FACC15]"
                         />
                         <span>{trade.active ? 'Visible' : 'Hidden'}</span>
                       </label>
@@ -651,8 +654,8 @@ export default function AdminEstimatorPage() {
                               }
                               className={`rounded-md px-2.5 py-1 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
                                 isSelected
-                                  ? 'bg-[#CA8A04] text-white dark:bg-[#FACC15] dark:text-stone-950'
-                                  : 'text-stone-600 hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:text-stone-400 dark:hover:bg-transparent dark:hover:text-white'
+                                  ? 'bg-[#0284C7] text-white dark:bg-[#FACC15] dark:text-stone-950'
+                                  : 'text-stone-600 hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:text-stone-400 dark:hover:bg-transparent dark:hover:text-[#FACC15]'
                               }`}
                             >
                               {modeOpt.label}
@@ -666,7 +669,7 @@ export default function AdminEstimatorPage() {
                     <div
                       className={`mt-3 rounded-lg border p-3 transition ${
                         trade.laborBillingMode === 'per_day'
-                          ? 'border-[#CA8A04]/60 bg-amber-50/40 dark:border-[#FACC15]/40 dark:bg-[#FACC15]/[0.04]'
+                          ? 'border-[#CA8A04]/55 bg-[#FEF3C7]/45 dark:border-[#38BDF8]/45 dark:bg-[#38BDF8]/[0.06]'
                           : 'border-stone-200 dark:border-stone-800'
                       }`}
                     >
@@ -761,7 +764,7 @@ export default function AdminEstimatorPage() {
                     <div
                       className={`mt-3 rounded-lg border p-3 transition ${
                         trade.laborBillingMode === 'per_sqm'
-                          ? 'border-[#CA8A04]/60 bg-amber-50/40 dark:border-[#FACC15]/40 dark:bg-[#FACC15]/[0.04]'
+                          ? 'border-[#0284C7]/60 bg-[#E0F2FE]/45 dark:border-[#FACC15]/40 dark:bg-[#FACC15]/[0.04]'
                           : 'border-stone-200 dark:border-stone-800'
                       }`}
                     >
@@ -835,7 +838,7 @@ export default function AdminEstimatorPage() {
                               ],
                             }))
                           }
-                          className="inline-flex items-center gap-1 rounded-md border border-[#0284C7]/35 bg-white px-2.5 py-1 text-xs font-semibold text-[#0369A1] transition hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white dark:border-[#38BDF8]/30 dark:bg-stone-950 dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
+                          className="inline-flex items-center gap-1 rounded-md border border-[#CA8A04]/45 bg-[#FEF3C7]/75 px-2.5 py-1 text-xs font-semibold text-[#A16207] transition hover:border-[#CA8A04] hover:bg-[#CA8A04] hover:text-white dark:border-[#38BDF8]/40 dark:bg-[#38BDF8]/12 dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
                         >
                           <Plus className="h-3 w-3" />
                           <span>Add Material</span>
@@ -969,7 +972,7 @@ export default function AdminEstimatorPage() {
                                       {formatEtb(linePreview.maxUnitPrice)}
                                     </span>{' '}
                                     /{linePreview.unitEn} × {rec.unitsPerSqm} ={' '}
-                                    <span className="font-semibold text-[#0284C7] dark:text-[#7DD3FC]">
+                                    <span className="font-semibold text-[#0284C7] dark:text-[#FACC15]">
                                       ETB {formatEtb(linePreview.minCostPerSqm)}–
                                       {formatEtb(linePreview.maxCostPerSqm)} / m²
                                     </span>
@@ -983,18 +986,20 @@ export default function AdminEstimatorPage() {
                     </div>
 
                     {/* Live Calculated Trade Total Bar */}
-                    <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#141413] px-3.5 py-2.5 text-xs text-white dark:bg-stone-900">
+                    <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#38BDF8]/25 bg-[#141413] px-3.5 py-2.5 text-xs text-white dark:border-[#FACC15]/25 dark:bg-stone-900">
                       <span className="text-stone-300 tabular-nums">
                         {safeArea} m² Live →{' '}
                         <span className="text-[#7DD3FC]">
                           Mat: ETB {formatEtb(refMatMin)}–{formatEtb(refMatMax)}
                         </span>{' '}
                         ·{' '}
-                        {liveLabor.effectiveLaborMode === 'per_sqm'
-                          ? `Labor (Per m²: ${formatEtb(trade.laborMinPerSqm)}–${formatEtb(trade.laborMaxPerSqm)}/m² × ${combinedMultiplier.toFixed(2)}): ETB ${formatEtb(refLaborMin)}–${formatEtb(refLaborMax)}`
-                          : `Labor (${liveLabor.durationDays}d × ${liveLabor.crewSize} crew × ${formatEtb(trade.laborMinPerDay)}–${formatEtb(trade.laborMaxPerDay)}/day): ETB ${formatEtb(refLaborMin)}–${formatEtb(refLaborMax)}`}
+                        <span className="text-[#FDE047]">
+                          {liveLabor.effectiveLaborMode === 'per_sqm'
+                            ? `Labor (Per m²: ${formatEtb(trade.laborMinPerSqm)}–${formatEtb(trade.laborMaxPerSqm)}/m² × ${combinedMultiplier.toFixed(2)}): ETB ${formatEtb(refLaborMin)}–${formatEtb(refLaborMax)}`
+                            : `Labor (${liveLabor.durationDays}d × ${liveLabor.crewSize} crew × ${formatEtb(trade.laborMinPerDay)}–${formatEtb(trade.laborMaxPerDay)}/day): ETB ${formatEtb(refLaborMin)}–${formatEtb(refLaborMax)}`}
+                        </span>
                       </span>
-                      <span className="font-bold text-[#FACC15] tabular-nums">
+                      <span className="font-bold text-[#FACC15] tabular-nums dark:text-[#38BDF8]">
                         Total: ETB {formatEtb(refMatMin + refLaborMin)}–
                         {formatEtb(refMatMax + refLaborMax)}
                       </span>
@@ -1008,8 +1013,8 @@ export default function AdminEstimatorPage() {
           {/* Section 2: Property & Finish Tier Multipliers */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* Property Multipliers */}
-            <div className="rounded-xl border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-950">
-              <h2 className="font-display text-base font-semibold tracking-tight text-stone-900 dark:text-white">
+            <div className="rounded-xl border border-[#0284C7]/30 bg-white p-5 dark:border-[#38BDF8]/30 dark:bg-stone-950">
+              <h2 className="font-display text-base font-semibold tracking-tight text-[#0369A1] dark:text-[#7DD3FC]">
                 {adminLang === 'en'
                   ? '2. Property Type Multipliers'
                   : '2. የንብረት አይነት ማባዣ'}
@@ -1059,8 +1064,8 @@ export default function AdminEstimatorPage() {
             </div>
 
             {/* Finish Tier Multipliers */}
-            <div className="rounded-xl border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-950">
-              <h2 className="font-display text-base font-semibold tracking-tight text-stone-900 dark:text-white">
+            <div className="rounded-xl border border-[#CA8A04]/35 bg-white p-5 dark:border-[#FACC15]/30 dark:bg-stone-950">
+              <h2 className="font-display text-base font-semibold tracking-tight text-[#A16207] dark:text-[#FACC15]">
                 {adminLang === 'en'
                   ? '3. Finish Specification Tier Multipliers'
                   : '3. የፊኒሺንግ ጥራት ደረጃ ማባዣ'}

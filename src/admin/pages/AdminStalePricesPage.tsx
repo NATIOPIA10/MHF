@@ -106,7 +106,7 @@ export default function AdminStalePricesPage() {
       header: 'Current Quote',
       sortValue: (r) => r.price.priceETB,
       render: (r) => (
-        <span className="font-semibold tabular-nums">
+        <span className="font-semibold text-[#0369A1] tabular-nums dark:text-[#FACC15]">
           {formatPrice(r.price.priceETB, 'en')}
         </span>
       ),
@@ -129,7 +129,7 @@ export default function AdminStalePricesPage() {
         <button
           type="button"
           onClick={() => openQuickUpdate(r)}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#CA8A04] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#0284C7] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#0284C7] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#0369A1] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
         >
           <Pencil className="h-3 w-3" />
           <span>Update price</span>
@@ -189,7 +189,7 @@ export default function AdminStalePricesPage() {
             <button
               type="button"
               onClick={() => setEditing(null)}
-              className="rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-200 dark:hover:border-stone-600 dark:hover:bg-stone-800"
+              className="rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-200 dark:hover:border-[#FACC15] dark:hover:bg-stone-800 dark:hover:text-[#FACC15]"
             >
               Cancel
             </button>
@@ -197,7 +197,7 @@ export default function AdminStalePricesPage() {
               type="submit"
               form="stale-update-form"
               disabled={saving}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0284C7] disabled:opacity-50 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0284C7] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0369A1] disabled:opacity-50 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
               <span>{saving ? 'Saving...' : 'Confirm Price'}</span>
@@ -239,7 +239,7 @@ export default function AdminStalePricesPage() {
               type="checkbox"
               checked={inStock}
               onChange={(e) => setInStock(e.target.checked)}
-              className="h-4 w-4 accent-[#CA8A04]"
+              className="h-4 w-4 accent-[#0284C7] dark:accent-[#FACC15]"
             />
             <span>Currently in stock</span>
           </label>

@@ -563,6 +563,15 @@ function loadPublicProjects(PDO $pdo): array
             ? rtrim(rtrim(number_format($areaFloat, 2, '.', ''), '0'), '.') . ' m²'
             : '—';
 
+        $workStatus = (($r['work_status'] ?? 'completed') === 'ongoing') ? 'ongoing' : 'completed';
+        $progressPct = array_key_exists('progress_pct', $r) && $r['progress_pct'] !== null
+            ? max(0, min(100, (int) $r['progress_pct']))
+            : null;
+        $phaseEn = trim((string) ($r['current_phase_en'] ?? ''));
+        $phaseAmRaw = trim((string) ($r['current_phase_am'] ?? ''));
+        $phaseAm = $phaseAmRaw !== '' ? $phaseAmRaw : $phaseEn;
+        $showOnBanner = !array_key_exists('show_on_banner', $r) || ((int) $r['show_on_banner']) === 1;
+
         $projects[] = [
             'id'               => (string) $r['id'],
             'title'            => (string) $r['title_en'],
@@ -577,6 +586,11 @@ function loadPublicProjects(PDO $pdo): array
             'image'            => $imagePath ?? '',
             'images'           => $galleryImages,
             'featured'         => ((int) $r['is_featured']) === 1,
+            'workStatus'       => $workStatus,
+            'progressPct'      => $progressPct,
+            'currentPhase'     => $phaseEn,
+            'currentPhaseAm'   => $phaseAm,
+            'showOnBanner'     => $showOnBanner,
             'summary'          => (string) $r['description_en'],
             'summaryAm'        => (string) (($r['description_am'] ?? '') !== '' ? $r['description_am'] : $r['description_en']),
             'trades'           => $parsedTrade['tradesEn'],

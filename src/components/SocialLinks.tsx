@@ -28,11 +28,11 @@ export function SocialLinks({
     variant === 'floating'
       ? 'hidden lg:flex fixed right-4 top-1/2 z-30 -translate-y-1/2 flex-col items-center gap-2 rounded-full border border-stone-900/10 bg-[#FAF9F6]/85 p-1.5 shadow-lg shadow-stone-900/10 backdrop-blur-xl dark:border-white/15 dark:bg-[#141413]/85 dark:shadow-black/40'
       : variant === 'compact'
-        ? 'flex items-center gap-1.5'
-        : 'flex flex-wrap items-center gap-2.5';
+        ? 'flex flex-wrap items-center gap-1.5'
+        : 'flex flex-wrap items-center gap-2';
 
-  const buttonSizeClasses = variant === 'compact' ? 'h-9 w-9' : 'h-10 w-10';
-  const iconSizeClasses = variant === 'compact' ? 'h-4 w-4' : 'h-[18px] w-[18px]';
+  const buttonSizeClasses = variant === 'compact' ? 'h-8 w-8 sm:h-9 sm:w-9' : 'h-9 w-9';
+  const iconSizeClasses = variant === 'compact' ? 'h-3.5 w-3.5 sm:h-4 sm:w-4' : 'h-4 w-4';
 
   return (
     <div
@@ -40,9 +40,10 @@ export function SocialLinks({
       aria-label={lang === 'en' ? 'Social media links' : 'የማህበራዊ ሚዲያ ገጾች'}
       className={`${containerClasses} ${className}`.trim()}
     >
-      {enabledLinks.map((item) => {
+      {enabledLinks.map((item, idx) => {
         const Icon = SOCIAL_ICON_MAP[item.id];
         const accessibleLabel = item.label[lang];
+        const isAlt = idx % 2 === 1;
 
         return (
           <a
@@ -52,7 +53,11 @@ export function SocialLinks({
             rel="noopener noreferrer"
             aria-label={accessibleLabel}
             title={accessibleLabel}
-            className={`inline-flex ${buttonSizeClasses} shrink-0 items-center justify-center rounded-full border border-stone-900/15 bg-white/75 text-[#141413] backdrop-blur-md transition-all duration-150 motion-reduce:transition-none motion-safe:hover:scale-105 hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-200 dark:hover:border-[#38BDF8] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A] dark:focus-visible:outline-[#38BDF8]`}
+            className={`inline-flex ${buttonSizeClasses} shrink-0 items-center justify-center rounded-full border bg-white/75 text-[#141413] backdrop-blur-md transition-all duration-150 motion-reduce:transition-none motion-safe:hover:scale-105 dark:bg-white/[0.06] dark:text-stone-200 ${
+              isAlt
+                ? 'border-[#CA8A04]/40 hover:border-[#CA8A04] hover:bg-[#CA8A04] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-[#38BDF8]/40 dark:hover:border-[#38BDF8] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A] dark:focus-visible:outline-[#38BDF8]'
+                : 'border-[#0284C7]/35 hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7] dark:border-[#FACC15]/40 dark:hover:border-[#FACC15] dark:hover:bg-[#FACC15] dark:hover:text-[#141413] dark:focus-visible:outline-[#FACC15]'
+            }`}
           >
             <Icon className={iconSizeClasses} />
           </a>

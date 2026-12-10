@@ -61,7 +61,7 @@ export function PriceHistoryModal({
         <div className="overflow-x-auto rounded-xl border border-stone-200 dark:border-stone-800">
           <table className="min-w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-stone-200 bg-stone-50 text-stone-600 uppercase dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400">
+              <tr className="border-b border-stone-200 bg-gradient-to-r from-[#E0F2FE]/55 via-stone-50 to-[#FEF3C7]/55 text-stone-600 uppercase dark:border-stone-800 dark:from-[#FACC15]/[0.07] dark:via-stone-900 dark:to-[#38BDF8]/[0.07] dark:text-stone-400">
                 <th className="px-3 py-2.5">Date</th>
                 <th className="px-3 py-2.5">Old Price</th>
                 <th className="px-3 py-2.5">New Price</th>
@@ -78,14 +78,14 @@ export function PriceHistoryModal({
                   <td className="px-3 py-2.5 tabular-nums">
                     {item.oldPriceETB !== null ? formatPrice(item.oldPriceETB, 'en') : 'Initial'}
                   </td>
-                  <td className="px-3 py-2.5 font-semibold tabular-nums">
+                  <td className="px-3 py-2.5 font-semibold text-[#0369A1] tabular-nums dark:text-[#FACC15]">
                     {formatPrice(item.newPriceETB, 'en')}
                   </td>
                   <td className="px-3 py-2.5">{item.changedByName}</td>
                   <td className="px-3 py-2.5">
                     <StatusBadge
                       label={item.source === 'csv_import' ? 'CSV Import' : 'Manual'}
-                      variant={item.source === 'csv_import' ? 'blue' : 'neutral'}
+                      variant={item.source === 'csv_import' ? 'blue' : 'gold'}
                     />
                   </td>
                 </tr>

@@ -181,6 +181,11 @@ export interface ProjectItem {
   image: string;
   images?: string[];
   featured?: boolean;
+  workStatus?: 'completed' | 'ongoing';
+  progressPct?: number | null;
+  currentPhase?: string;
+  currentPhaseAm?: string;
+  showOnBanner?: boolean;
   summary: string;
   summaryAm: string;
   trades: string[];
@@ -422,6 +427,11 @@ export const PROJECTS: ProjectItem[] = [
     area: '185 m²',
     image: '/src/assets/images/hero_modern_living_1796114248612.jpg',
     featured: true,
+    workStatus: 'ongoing',
+    progressPct: 75,
+    currentPhase: 'Concealed LED lighting & walnut cabinetry fitting',
+    currentPhaseAm: 'የተደበቀ የኤልኢዲ መብራት እና የሳሎን ካቢኔት ስራ',
+    showOnBanner: true,
     summary:
       'Multi-tier curved gypsum board ceiling with concealed warm LED cove illumination, travertine porcelain flooring, and floor-to-ceiling custom walnut media cabinetry.',
     summaryAm:

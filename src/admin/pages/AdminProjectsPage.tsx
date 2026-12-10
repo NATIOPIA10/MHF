@@ -33,7 +33,11 @@ type ProjectFormState = {
   areaSqm: number;
   year: string;
   status: PublishStatus;
+  workStatus: 'completed' | 'ongoing';
+  progressPct: string;
+  currentPhase: {en: string; am: string};
   featured: boolean;
+  showOnBanner: boolean;
   images: string[];
   coverIndex: number;
   galleryOrder: number;
@@ -47,7 +51,11 @@ const EMPTY_FORM: ProjectFormState = {
   areaSqm: 150,
   year: String(new Date().getFullYear()),
   status: 'draft',
+  workStatus: 'completed',
+  progressPct: '',
+  currentPhase: {en: '', am: ''},
   featured: false,
+  showOnBanner: true,
   images: [],
   coverIndex: 0,
   galleryOrder: 1,
@@ -88,6 +96,7 @@ export default function AdminProjectsPage() {
     setTradeError(null);
     setForm({
       ...EMPTY_FORM,
+      currentPhase: {en: '', am: ''},
       selectedTrades: [...ALL_PROJECT_TRADES],
       galleryOrder: projects.length + 1,
     });
@@ -106,7 +115,17 @@ export default function AdminProjectsPage() {
       areaSqm: row.areaSqm,
       year: row.year,
       status: row.status,
+      workStatus: row.workStatus === 'ongoing' ? 'ongoing' : 'completed',
+      progressPct:
+        typeof row.progressPct === 'number' && Number.isFinite(row.progressPct)
+          ? String(row.progressPct)
+          : '',
+      currentPhase: {
+        en: row.currentPhase?.en ?? '',
+        am: row.currentPhase?.am ?? '',
+      },
       featured: row.featured,
+      showOnBanner: row.showOnBanner !== false,
       images: [...row.images],
       coverIndex: row.coverIndex,
       galleryOrder: row.galleryOrder,
@@ -139,6 +158,12 @@ export default function AdminProjectsPage() {
       return;
     }
 
+    const rawPct = form.progressPct.trim();
+    const parsedPct =
+      form.workStatus === 'ongoing' && rawPct !== '' && Number.isFinite(Number(rawPct))
+        ? Math.max(0, Math.min(100, Math.round(Number(rawPct))))
+        : null;
+
     const payload = {
       title: form.title,
       description: form.description,
@@ -147,7 +172,17 @@ export default function AdminProjectsPage() {
       areaSqm: form.areaSqm,
       year: form.year,
       status: form.status,
+      workStatus: form.workStatus,
+      progressPct: parsedPct,
+      currentPhase:
+        form.workStatus === 'ongoing'
+          ? {
+              en: form.currentPhase.en.trim(),
+              am: form.currentPhase.am.trim(),
+            }
+          : {en: '', am: ''},
       featured: form.featured,
+      showOnBanner: form.showOnBanner,
       images: form.images,
       coverIndex: form.coverIndex,
       galleryOrder: form.galleryOrder,
@@ -265,10 +300,20 @@ export default function AdminProjectsPage() {
     {
       key: 'status',
       header: 'Status',
-      sortValue: (r) => r.status,
+      sortValue: (r) => `${r.status}-${r.workStatus ?? 'completed'}`,
       render: (r) => (
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <StatusBadge label={r.status} variant={mapStatusVariant(r.status)} />
+          {r.workStatus === 'ongoing' && (
+            <StatusBadge
+              label={
+                typeof r.progressPct === 'number'
+                  ? `In Progress · ${r.progressPct}%`
+                  : 'In Progress'
+              }
+              variant="blue"
+            />
+          )}
           {r.deletedAt && <StatusBadge label="Archived" variant="red" />}
         </div>
       ),
@@ -563,6 +608,82 @@ export default function AdminProjectsPage() {
                 />
               </div>
             </div>
+          </div>
+
+          <div className="rounded-xl border border-sky-200/80 bg-sky-50/55 p-3.5 dark:border-sky-500/25 dark:bg-sky-950/20">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span className="text-xs font-semibold text-stone-900 dark:text-stone-100">
+                  Project Stage &amp; Home Banner
+                </span>
+                <p className="mt-0.5 text-[11px] text-stone-600 dark:text-stone-400">
+                  Mark active site work as Current / In Progress to feature it inside the top Home Banner.
+                </p>
+              </div>
+              <div className="inline-flex rounded-lg border border-stone-200 bg-white p-0.5 dark:border-stone-700 dark:bg-stone-900">
+                <button
+                  type="button"
+                  onClick={() => setForm({...form, workStatus: 'completed'})}
+                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
+                    form.workStatus === 'completed'
+                      ? 'bg-stone-900 text-white dark:bg-[#FACC15] dark:text-stone-950'
+                      : 'text-stone-600 hover:text-stone-900 dark:text-stone-300'
+                  }`}
+                >
+                  Completed
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setForm({...form, workStatus: 'ongoing'})}
+                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
+                    form.workStatus === 'ongoing'
+                      ? 'bg-[#0284C7] text-white dark:bg-[#38BDF8] dark:text-stone-950'
+                      : 'text-stone-600 hover:text-stone-900 dark:text-stone-300'
+                  }`}
+                >
+                  Current / In Progress
+                </button>
+              </div>
+            </div>
+
+            {form.workStatus === 'ongoing' && (
+              <div className="mt-3.5 space-y-3 border-t border-sky-200/70 pt-3 dark:border-sky-500/20">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="prj-progress" className="mb-1 block text-xs font-semibold">
+                      Completion Progress % (optional)
+                    </label>
+                    <input
+                      id="prj-progress"
+                      type="number"
+                      min={0}
+                      max={100}
+                      placeholder="e.g. 65"
+                      value={form.progressPct}
+                      onChange={(e) => setForm({...form, progressPct: e.target.value})}
+                      className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm tabular-nums dark:border-stone-700 dark:bg-stone-900"
+                    />
+                  </div>
+                  <div className="flex items-end pb-1">
+                    <label className="inline-flex items-center gap-2 text-xs font-semibold text-stone-800 dark:text-stone-100">
+                      <input
+                        type="checkbox"
+                        checked={form.showOnBanner}
+                        onChange={(e) => setForm({...form, showOnBanner: e.target.checked})}
+                        className="h-4 w-4 accent-[#0284C7]"
+                      />
+                      <span>Feature in Home Page Banner</span>
+                    </label>
+                  </div>
+                </div>
+
+                <BilingualField
+                  label="Current Work Phase / Milestone (optional)"
+                  value={form.currentPhase}
+                  onChange={(currentPhase) => setForm({...form, currentPhase})}
+                />
+              </div>
+            )}
           </div>
 
           <label className="inline-flex items-center gap-2 text-xs font-semibold">

@@ -73,7 +73,7 @@ export default function AdminActivityPage() {
       key: 'module',
       header: 'Module',
       sortValue: (r) => r.module,
-      render: (r) => <StatusBadge label={r.module} variant="neutral" />,
+      render: (r) => <StatusBadge label={r.module} variant="blue" />,
     },
     {
       key: 'action',

@@ -10,7 +10,7 @@ import {
 import {detectPhpBackend, isPhpBackendActive} from '../admin/api/mockApi';
 import {loadDb} from '../admin/api/mockDb';
 import type {Ad} from '../data/adsData';
-import {parseProjectTrades} from '../data/finishingData';
+import {parseProjectTrades, type ProjectItem} from '../data/finishingData';
 import {
   DEFAULT_PUBLIC_SITE_DATA,
   EMPTY_LIVE_PUBLIC_DATA,
@@ -171,10 +171,10 @@ function getPreviewPublicDataWithLiveMockAds(): PublicSiteData {
         }
       : DEFAULT_PUBLIC_SITE_DATA.estimatorConfig;
 
-    const mappedProjects = (db.projects ?? [])
+    const mappedProjects: ProjectItem[] = (db.projects ?? [])
       .filter((p) => !p.deletedAt && p.status === 'published')
       .sort((a, b) => (a.galleryOrder ?? 0) - (b.galleryOrder ?? 0))
-      .map((p) => {
+      .map((p): ProjectItem => {
         const parsedTrade = parseProjectTrades(p.trade);
         const validImages = (p.images ?? []).filter((src) => Boolean(src && src.trim()));
         const coverCandidate = validImages[p.coverIndex] ?? validImages[0] ?? '';
@@ -195,6 +195,14 @@ function getPreviewPublicDataWithLiveMockAds(): PublicSiteData {
           image: orderedImages[0] ?? '',
           images: orderedImages,
           featured: p.featured,
+          workStatus: p.workStatus === 'ongoing' ? 'ongoing' : 'completed',
+          progressPct:
+            typeof p.progressPct === 'number' && Number.isFinite(p.progressPct)
+              ? Math.max(0, Math.min(100, Math.round(p.progressPct)))
+              : null,
+          currentPhase: p.currentPhase?.en?.trim() || '',
+          currentPhaseAm: p.currentPhase?.am?.trim() || p.currentPhase?.en?.trim() || '',
+          showOnBanner: p.showOnBanner !== false,
           summary: p.description.en,
           summaryAm: p.description.am || p.description.en,
           trades: parsedTrade.tradesEn,

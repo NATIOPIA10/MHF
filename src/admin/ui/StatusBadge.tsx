@@ -1,5 +1,6 @@
 export type BadgeVariant =
   | 'neutral'
+  | 'brand'
   | 'gold'
   | 'green'
   | 'blue'
@@ -10,10 +11,12 @@ export type BadgeVariant =
 const VARIANT_CLASSES: Record<BadgeVariant, string> = {
   neutral:
     'border-stone-300 bg-stone-100 text-stone-700 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300',
-  gold: 'border-yellow-500/35 bg-yellow-500/15 text-[#92400E] dark:border-yellow-400/35 dark:bg-yellow-400/15 dark:text-[#FACC15]',
+  brand:
+    'border-[#0284C7]/40 bg-[#E0F2FE] text-[#0369A1] dark:border-[#FACC15]/40 dark:bg-[#FACC15]/15 dark:text-[#FACC15]',
+  gold: 'border-[#CA8A04]/40 bg-[#FEF3C7] text-[#A16207] dark:border-[#FACC15]/40 dark:bg-[#FACC15]/15 dark:text-[#FACC15]',
   green:
     'border-emerald-500/30 bg-emerald-500/12 text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300',
-  blue: 'border-sky-500/30 bg-sky-500/12 text-sky-800 dark:border-sky-400/30 dark:bg-sky-500/15 dark:text-sky-300',
+  blue: 'border-[#0284C7]/35 bg-[#E0F2FE]/85 text-[#0369A1] dark:border-[#38BDF8]/35 dark:bg-[#38BDF8]/15 dark:text-[#7DD3FC]',
   amber:
     'border-amber-500/35 bg-amber-500/15 text-amber-800 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-300',
   red: 'border-red-500/30 bg-red-500/12 text-red-800 dark:border-red-400/30 dark:bg-red-500/15 dark:text-red-300',

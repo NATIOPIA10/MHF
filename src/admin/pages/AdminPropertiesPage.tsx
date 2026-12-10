@@ -91,14 +91,16 @@ export default function AdminPropertiesPage() {
       key: 'type',
       header: 'Type',
       sortValue: (r) => r.type,
-      render: (r) => <StatusBadge label={r.type} variant="neutral" />,
+      render: (r) => <StatusBadge label={r.type} variant="gold" />,
     },
     {
       key: 'priceETB',
       header: 'Price (ETB)',
       sortValue: (r) => r.priceETB,
       render: (r) => (
-        <span className="font-semibold tabular-nums">{formatPrice(r.priceETB, 'en')}</span>
+        <span className="font-semibold text-[#0369A1] tabular-nums dark:text-[#FACC15]">
+          {formatPrice(r.priceETB, 'en')}
+        </span>
       ),
     },
     {
@@ -133,7 +135,7 @@ export default function AdminPropertiesPage() {
               setDrawerOpen(true);
             }}
             aria-label={`Edit ${r.title.en}`}
-            className="rounded-lg p-1.5 text-stone-600 transition hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-stone-300 dark:hover:bg-stone-800"
+            className="rounded-lg p-1.5 text-stone-600 transition hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-stone-300 dark:hover:bg-stone-800 dark:hover:text-[#FACC15]"
           >
             <Pencil className="h-3.5 w-3.5" />
           </button>
@@ -185,7 +187,7 @@ export default function AdminPropertiesPage() {
               setEditing(null);
               setDrawerOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#CA8A04] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0284C7] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0369A1] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
           >
             <Plus className="h-4 w-4" />
             <span>Add Property</span>
@@ -207,7 +209,7 @@ export default function AdminPropertiesPage() {
               type="checkbox"
               checked={showDeleted}
               onChange={(e) => setShowDeleted(e.target.checked)}
-              className="h-3.5 w-3.5 accent-[#CA8A04]"
+              className="h-3.5 w-3.5 accent-[#0284C7] dark:accent-[#FACC15]"
             />
             <span>Show archived</span>
           </label>

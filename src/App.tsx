@@ -52,6 +52,13 @@ function HomePage() {
   } = useAppContext();
   const brand = publicData.brand;
   const homeBannerAds = useLiveAds('home_banner');
+  const hasCurrentBannerProjects = publicData.projects.some(
+    (p) => p.workStatus === 'ongoing' && p.showOnBanner !== false,
+  );
+  const [inspectProjectRequest, setInspectProjectRequest] = useState<{
+    projectId: string;
+    nonce: number;
+  } | null>(null);
 
   useEffect(() => {
     const headline =
@@ -287,7 +294,22 @@ function HomePage() {
           )}
         </section>
 
-        {homeBannerAds.length > 0 && <HomeBannerCarousel lang={lang} />}
+        {(homeBannerAds.length > 0 || hasCurrentBannerProjects) && (
+          <HomeBannerCarousel
+            lang={lang}
+            onInspectProject={(project) => {
+              setInspectProjectRequest({projectId: project.id, nonce: Date.now()});
+              document.getElementById('projects')?.scrollIntoView({behavior: 'smooth'});
+            }}
+            onRequestProjectQuote={(project) => {
+              const serviceLabel =
+                project.trades.length > 1 && project.trades.length < 6
+                  ? project.trades.join(', ')
+                  : project.categoryLabel;
+              scrollToContact(serviceLabel || project.title);
+            }}
+          />
+        )}
 
         {/* Subtle Marquee Section Divider */}
         {marqueeItems.length > 0 && (
@@ -329,6 +351,7 @@ function HomePage() {
         <div className="bg-[#FAF9F6]/16 transition-colors duration-300 dark:bg-[#0B0B0A]/58">
           <ProjectGallery
             lang={lang}
+            inspectRequest={inspectProjectRequest}
             onInquireProject={(tradeLabel) => scrollToContact(tradeLabel)}
           />
 

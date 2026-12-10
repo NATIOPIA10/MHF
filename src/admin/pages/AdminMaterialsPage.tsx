@@ -150,7 +150,7 @@ export default function AdminMaterialsPage() {
           {r.image ? (
             <img src={r.image} alt={r.name.en} className="h-9 w-9 rounded-lg object-cover" />
           ) : (
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-stone-100 text-xs font-bold text-stone-700 dark:bg-stone-800 dark:text-stone-200">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#0284C7]/25 bg-gradient-to-br from-[#E0F2FE] to-[#FEF3C7]/75 text-xs font-bold text-[#0369A1] dark:border-[#FACC15]/30 dark:from-[#FACC15]/15 dark:to-[#38BDF8]/15 dark:text-[#FACC15]">
               {r.imageInitials}
             </div>
           )}
@@ -168,7 +168,7 @@ export default function AdminMaterialsPage() {
       header: 'Category',
       sortValue: (r) => catNameById.get(r.categoryId) ?? r.categoryId,
       render: (r) => (
-        <StatusBadge label={catNameById.get(r.categoryId) ?? r.categoryId} variant="neutral" />
+        <StatusBadge label={catNameById.get(r.categoryId) ?? r.categoryId} variant="gold" />
       ),
     },
     {
@@ -196,7 +196,7 @@ export default function AdminMaterialsPage() {
             type="button"
             onClick={() => openEdit(r)}
             aria-label={`Edit ${r.name.en}`}
-            className="rounded-lg p-1.5 text-stone-600 transition-colors hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-stone-300 dark:hover:bg-stone-800 dark:hover:text-white"
+            className="rounded-lg p-1.5 text-stone-600 transition-colors hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-stone-300 dark:hover:bg-stone-800 dark:hover:text-[#FACC15]"
           >
             <Pencil className="h-3.5 w-3.5" />
           </button>
@@ -239,7 +239,7 @@ export default function AdminMaterialsPage() {
             <button
               type="button"
               onClick={() => setCatModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3.5 py-2 text-xs font-semibold text-stone-800 transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:hover:border-stone-600 dark:hover:bg-stone-800"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#CA8A04]/45 bg-[#FEF3C7]/75 px-3.5 py-2 text-xs font-semibold text-[#A16207] transition-colors hover:border-[#CA8A04] hover:bg-[#CA8A04] hover:text-white dark:border-[#38BDF8]/40 dark:bg-[#38BDF8]/12 dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
             >
               <FolderCog className="h-4 w-4" />
               <span>Manage Categories</span>
@@ -247,7 +247,7 @@ export default function AdminMaterialsPage() {
             <button
               type="button"
               onClick={openCreate}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#CA8A04] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0284C7] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0284C7] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0369A1] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
             >
               <Plus className="h-4 w-4" />
               <span>Add Material</span>
@@ -284,7 +284,7 @@ export default function AdminMaterialsPage() {
                 type="checkbox"
                 checked={showDeleted}
                 onChange={(e) => setShowDeleted(e.target.checked)}
-                className="h-3.5 w-3.5 accent-[#CA8A04]"
+                className="h-3.5 w-3.5 accent-[#0284C7] dark:accent-[#FACC15]"
               />
               <span>Show archived</span>
             </label>
@@ -301,7 +301,7 @@ export default function AdminMaterialsPage() {
             <button
               type="button"
               onClick={() => setDrawerOpen(false)}
-              className="rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-200 dark:hover:border-stone-600 dark:hover:bg-stone-800"
+              className="rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-200 dark:hover:border-[#FACC15] dark:hover:bg-stone-800 dark:hover:text-[#FACC15]"
             >
               Cancel
             </button>
@@ -309,7 +309,7 @@ export default function AdminMaterialsPage() {
               type="submit"
               form="material-form"
               disabled={saving}
-              className="rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0284C7] disabled:opacity-50 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
+              className="rounded-lg bg-[#0284C7] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0369A1] disabled:opacity-50 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
             >
               {saving ? 'Saving...' : 'Save Material'}
             </button>

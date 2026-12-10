@@ -216,7 +216,7 @@ export default function AdminAdsPage() {
       key: 'placement',
       header: 'Placement',
       sortValue: (r) => r.placement,
-      render: (r) => <StatusBadge label={r.placement.replace(/_/g, ' ')} variant="neutral" />,
+      render: (r) => <StatusBadge label={r.placement.replace(/_/g, ' ')} variant="gold" />,
     },
     {
       key: 'dates',
@@ -249,7 +249,7 @@ export default function AdminAdsPage() {
             type="button"
             onClick={() => openEdit(r)}
             aria-label={`Edit ${r.title.en}`}
-            className="rounded-lg p-1.5 text-stone-600 transition hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-stone-300 dark:hover:bg-stone-800"
+            className="rounded-lg p-1.5 text-stone-600 transition hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-stone-300 dark:hover:bg-stone-800 dark:hover:text-[#FACC15]"
           >
             <Pencil className="h-3.5 w-3.5" />
           </button>
@@ -295,7 +295,7 @@ export default function AdminAdsPage() {
           <button
             type="button"
             onClick={openCreate}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#CA8A04] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0284C7] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0369A1] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
           >
             <Plus className="h-4 w-4" />
             <span>Create Promo</span>
@@ -320,7 +320,7 @@ export default function AdminAdsPage() {
               type="checkbox"
               checked={showDeleted}
               onChange={(e) => setShowDeleted(e.target.checked)}
-              className="h-3.5 w-3.5 accent-[#CA8A04]"
+              className="h-3.5 w-3.5 accent-[#0284C7] dark:accent-[#FACC15]"
             />
             <span>Show archived</span>
           </label>
@@ -336,7 +336,7 @@ export default function AdminAdsPage() {
             <button
               type="button"
               onClick={() => setDrawerOpen(false)}
-              className="rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
+              className="rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-200 dark:hover:border-[#FACC15] dark:hover:bg-stone-800 dark:hover:text-[#FACC15]"
             >
               Cancel
             </button>
@@ -344,7 +344,7 @@ export default function AdminAdsPage() {
               type="submit"
               form="ad-form"
               disabled={saving}
-              className="rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] disabled:opacity-60 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
+              className="rounded-lg bg-[#0284C7] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0369A1] disabled:opacity-60 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
             >
               {saving ? 'Saving...' : 'Save Promo'}
             </button>
@@ -408,15 +408,17 @@ export default function AdminAdsPage() {
                 className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
               />
               <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {QUICK_LINK_PRESETS.map((preset) => (
+                {QUICK_LINK_PRESETS.map((preset, idx) => (
                   <button
                     key={preset.url}
                     type="button"
                     onClick={() => setForm({...form, linkUrl: preset.url})}
                     className={`rounded border px-2 py-0.5 text-xs font-medium transition ${
                       form.linkUrl.trim() === preset.url
-                        ? 'border-[#CA8A04] bg-amber-50 text-[#92400E] dark:border-[#FACC15] dark:bg-yellow-500/15 dark:text-[#FACC15]'
-                        : 'border-stone-300 text-stone-600 hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-400 dark:hover:border-stone-500'
+                        ? idx % 2 === 1
+                          ? 'border-[#CA8A04] bg-[#FEF3C7] text-[#A16207] dark:border-[#38BDF8] dark:bg-[#38BDF8]/15 dark:text-[#7DD3FC]'
+                          : 'border-[#0284C7] bg-[#E0F2FE] text-[#0369A1] dark:border-[#FACC15] dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
+                        : 'border-stone-300 text-stone-600 hover:border-[#CA8A04] hover:bg-[#FEF3C7]/65 hover:text-[#A16207] dark:border-stone-700 dark:text-stone-400 dark:hover:border-[#38BDF8] dark:hover:text-[#7DD3FC]'
                     }`}
                   >
                     {preset.label}
@@ -455,7 +457,7 @@ export default function AdminAdsPage() {
               type="checkbox"
               checked={form.active}
               onChange={(e) => setForm({...form, active: e.target.checked})}
-              className="h-4 w-4 accent-[#CA8A04]"
+              className="h-4 w-4 accent-[#0284C7] dark:accent-[#FACC15]"
             />
             <span>Active (uncheck to pause regardless of dates)</span>
           </label>
@@ -468,9 +470,9 @@ export default function AdminAdsPage() {
           />
 
           {/* Live Preview Card */}
-          <div className="overflow-hidden rounded-xl border border-amber-400/40 bg-gradient-to-r from-amber-50 to-white dark:border-yellow-500/30 dark:from-yellow-500/10 dark:to-stone-900">
+          <div className="overflow-hidden rounded-xl border border-[#CA8A04]/40 bg-gradient-to-r from-[#E0F2FE]/70 via-white to-[#FEF3C7]/60 dark:border-[#38BDF8]/35 dark:from-[#FACC15]/10 dark:via-stone-900 dark:to-[#38BDF8]/10">
             {form.image && (
-              <div className="h-32 w-full overflow-hidden border-b border-amber-400/30 bg-stone-900">
+              <div className="h-32 w-full overflow-hidden border-b border-[#0284C7]/25 bg-stone-900 dark:border-yellow-500/30">
                 <img
                   src={form.image}
                   alt={form.title.en || 'Banner preview'}
@@ -480,7 +482,7 @@ export default function AdminAdsPage() {
             )}
             <div className="p-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold tracking-wider text-[#92400E] uppercase dark:text-[#FACC15]">
+                <span className="text-xs font-semibold tracking-wider text-[#0369A1] uppercase dark:text-[#FACC15]">
                   Banner Preview · {form.placement.replace(/_/g, ' ')}
                 </span>
                 <StatusBadge label={previewState} variant={mapStatusVariant(previewState)} />
@@ -491,7 +493,7 @@ export default function AdminAdsPage() {
               <p className="mt-1 text-xs text-stone-600 dark:text-stone-300">
                 {form.body.en || 'Promotional copy will appear here.'}
               </p>
-              <div className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#CA8A04] dark:text-[#FACC15]">
+              <div className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#A16207] dark:text-[#38BDF8]">
                 <span>{form.linkUrl || '/'}</span>
                 <ExternalLink className="h-3 w-3" />
               </div>

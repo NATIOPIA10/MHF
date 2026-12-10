@@ -81,6 +81,68 @@ function getMediaPathById(PDO $pdo, ?int $mediaId): ?string
     return $row ? formatPublicMediaUrl((string) $row['stored_name']) : null;
 }
 
+function ensureProjectStageColumns(PDO $pdo): bool
+{
+    static $ready = null;
+    if ($ready !== null) {
+        return $ready;
+    }
+
+    $readCols = static function () use ($pdo): array {
+        $cols = $pdo->query('SHOW COLUMNS FROM projects')->fetchAll(PDO::FETCH_COLUMN);
+        return is_array($cols) ? $cols : [];
+    };
+
+    try {
+        $cols = $readCols();
+        if (!in_array('work_status', $cols, true)) {
+            try {
+                $pdo->exec("ALTER TABLE `projects` ADD COLUMN `work_status` ENUM('completed', 'ongoing') NOT NULL DEFAULT 'completed' AFTER `status`");
+            } catch (Throwable) {
+                // Ignore if DB user lacks ALTER privilege
+            }
+        }
+        if (!in_array('progress_pct', $cols, true)) {
+            try {
+                $pdo->exec('ALTER TABLE `projects` ADD COLUMN `progress_pct` TINYINT UNSIGNED NULL DEFAULT NULL AFTER `work_status`');
+            } catch (Throwable) {
+                // Ignore if DB user lacks ALTER privilege
+            }
+        }
+        if (!in_array('current_phase_en', $cols, true)) {
+            try {
+                $pdo->exec('ALTER TABLE `projects` ADD COLUMN `current_phase_en` VARCHAR(160) NULL DEFAULT NULL AFTER `progress_pct`');
+            } catch (Throwable) {
+                // Ignore if DB user lacks ALTER privilege
+            }
+        }
+        if (!in_array('current_phase_am', $cols, true)) {
+            try {
+                $pdo->exec('ALTER TABLE `projects` ADD COLUMN `current_phase_am` VARCHAR(160) NULL DEFAULT NULL AFTER `current_phase_en`');
+            } catch (Throwable) {
+                // Ignore if DB user lacks ALTER privilege
+            }
+        }
+        if (!in_array('show_on_banner', $cols, true)) {
+            try {
+                $pdo->exec('ALTER TABLE `projects` ADD COLUMN `show_on_banner` TINYINT(1) NOT NULL DEFAULT 1 AFTER `is_featured`');
+            } catch (Throwable) {
+                // Ignore if DB user lacks ALTER privilege
+            }
+        }
+        $after = $readCols();
+        $ready = in_array('work_status', $after, true)
+            && in_array('progress_pct', $after, true)
+            && in_array('current_phase_en', $after, true)
+            && in_array('current_phase_am', $after, true)
+            && in_array('show_on_banner', $after, true);
+    } catch (Throwable) {
+        $ready = false;
+    }
+
+    return $ready;
+}
+
 function mapProjectRow(PDO $pdo, array $r): array
 {
     $pid = (int) $r['id'];
@@ -116,6 +178,14 @@ function mapProjectRow(PDO $pdo, array $r): array
         }
     }
 
+    $workStatus = (($r['work_status'] ?? 'completed') === 'ongoing') ? 'ongoing' : 'completed';
+    $progressPct = array_key_exists('progress_pct', $r) && $r['progress_pct'] !== null
+        ? max(0, min(100, (int) $r['progress_pct']))
+        : null;
+    $phaseEn = trim((string) ($r['current_phase_en'] ?? ''));
+    $phaseAm = trim((string) ($r['current_phase_am'] ?? ''));
+    $showOnBanner = !array_key_exists('show_on_banner', $r) || ((int) $r['show_on_banner']) === 1;
+
     return [
         'id'           => (string) $r['id'],
         'title'        => ['en' => (string) $r['title_en'], 'am' => (string) ($r['title_am'] ?? $r['title_en'])],
@@ -125,7 +195,11 @@ function mapProjectRow(PDO $pdo, array $r): array
         'areaSqm'      => (float) ($r['area_sqm'] ?? 0),
         'year'         => $r['year'] !== null ? (string) $r['year'] : '2026',
         'status'       => (string) $r['status'],
+        'workStatus'   => $workStatus,
+        'progressPct'  => $progressPct,
+        'currentPhase' => ['en' => $phaseEn, 'am' => $phaseAm],
         'featured'     => ((int) $r['is_featured']) === 1,
+        'showOnBanner' => $showOnBanner,
         'images'       => $images,
         'coverIndex'   => $coverIndex,
         'galleryOrder' => (int) $r['sort_order'],
@@ -273,6 +347,8 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
     // Projects
     // -------------------------------------------------------------------------
     if ($root === 'projects') {
+        $hasStageCols = ensureProjectStageColumns($pdo);
+
         if ($method === 'GET' && $idStr === null) {
             $where = $includeDeleted ? '' : 'WHERE deleted_at IS NULL';
             $rows = $pdo->query("SELECT * FROM projects {$where} ORDER BY sort_order ASC, id DESC")->fetchAll();
@@ -312,37 +388,90 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
             return implode(',', $valid);
         };
 
+        $normalizeProgressPct = static function (mixed $raw): ?int {
+            if ($raw === null || $raw === '') {
+                return null;
+            }
+            if (!is_numeric($raw)) {
+                return null;
+            }
+            return max(0, min(100, (int) round((float) $raw)));
+        };
+
+        $normalizePhaseText = static function (mixed $raw): ?string {
+            $val = trim((string) ($raw ?? ''));
+            if ($val === '') {
+                return null;
+            }
+            return mb_substr($val, 0, 160);
+        };
+
         if ($method === 'POST' && $idStr === null) {
             $b = readJsonBody();
             $images = is_array($b['images'] ?? null) ? $b['images'] : [];
             $coverIdx = max(0, (int) ($b['coverIndex'] ?? 0));
             $coverUrl = $images[$coverIdx] ?? ($images[0] ?? null);
             $tradeStr = $normalizeProjectTradeInput((string) ($b['trade'] ?? 'gypsum'));
+            $workStatus = (($b['workStatus'] ?? 'completed') === 'ongoing') ? 'ongoing' : 'completed';
+            $progressPct = $workStatus === 'ongoing' ? $normalizeProgressPct($b['progressPct'] ?? null) : null;
+            $phaseEn = $workStatus === 'ongoing' ? $normalizePhaseText($b['currentPhase']['en'] ?? null) : null;
+            $phaseAm = $workStatus === 'ongoing' ? $normalizePhaseText($b['currentPhase']['am'] ?? null) : null;
+            $showOnBanner = !array_key_exists('showOnBanner', $b) || !empty($b['showOnBanner']) ? 1 : 0;
 
             $pdo->beginTransaction();
             try {
                 $coverMediaId = resolveMediaId($pdo, $coverUrl ? (string) $coverUrl : null, $uid);
-                $ins = $pdo->prepare(
-                    'INSERT INTO projects (title_en, title_am, description_en, description_am, trade, location, '
-                    . 'area_sqm, year, status, is_featured, sort_order, cover_media_id, created_by, updated_by) '
-                    . 'VALUES (:ten, :tam, :den, :dam, :trade, :loc, :area, :yr, :st, :feat, :ord, :cov, :cby, :uby)'
-                );
-                $ins->execute([
-                    ':ten'   => trim((string) ($b['title']['en'] ?? '')),
-                    ':tam'   => trim((string) ($b['title']['am'] ?? '')),
-                    ':den'   => trim((string) ($b['description']['en'] ?? '')),
-                    ':dam'   => trim((string) ($b['description']['am'] ?? '')),
-                    ':trade' => $tradeStr,
-                    ':loc'   => trim((string) ($b['location'] ?? 'Addis Ababa')),
-                    ':area'  => (float) ($b['areaSqm'] ?? 0),
-                    ':yr'    => is_numeric($b['year'] ?? null) ? (int) $b['year'] : 2026,
-                    ':st'    => ($b['status'] ?? 'draft') === 'published' ? 'published' : 'draft',
-                    ':feat'  => !empty($b['featured']) ? 1 : 0,
-                    ':ord'   => (int) ($b['galleryOrder'] ?? 0),
-                    ':cov'   => $coverMediaId,
-                    ':cby'   => $uid,
-                    ':uby'   => $uid,
-                ]);
+                if ($hasStageCols) {
+                    $ins = $pdo->prepare(
+                        'INSERT INTO projects (title_en, title_am, description_en, description_am, trade, location, '
+                        . 'area_sqm, year, status, work_status, progress_pct, current_phase_en, current_phase_am, '
+                        . 'is_featured, show_on_banner, sort_order, cover_media_id, created_by, updated_by) '
+                        . 'VALUES (:ten, :tam, :den, :dam, :trade, :loc, :area, :yr, :st, :ws, :pct, :pen, :pam, :feat, :sob, :ord, :cov, :cby, :uby)'
+                    );
+                    $ins->execute([
+                        ':ten'   => trim((string) ($b['title']['en'] ?? '')),
+                        ':tam'   => trim((string) ($b['title']['am'] ?? '')),
+                        ':den'   => trim((string) ($b['description']['en'] ?? '')),
+                        ':dam'   => trim((string) ($b['description']['am'] ?? '')),
+                        ':trade' => $tradeStr,
+                        ':loc'   => trim((string) ($b['location'] ?? 'Addis Ababa')),
+                        ':area'  => (float) ($b['areaSqm'] ?? 0),
+                        ':yr'    => is_numeric($b['year'] ?? null) ? (int) $b['year'] : 2026,
+                        ':st'    => ($b['status'] ?? 'draft') === 'published' ? 'published' : 'draft',
+                        ':ws'    => $workStatus,
+                        ':pct'   => $progressPct,
+                        ':pen'   => $phaseEn,
+                        ':pam'   => $phaseAm,
+                        ':feat'  => !empty($b['featured']) ? 1 : 0,
+                        ':sob'   => $showOnBanner,
+                        ':ord'   => (int) ($b['galleryOrder'] ?? 0),
+                        ':cov'   => $coverMediaId,
+                        ':cby'   => $uid,
+                        ':uby'   => $uid,
+                    ]);
+                } else {
+                    $ins = $pdo->prepare(
+                        'INSERT INTO projects (title_en, title_am, description_en, description_am, trade, location, '
+                        . 'area_sqm, year, status, is_featured, sort_order, cover_media_id, created_by, updated_by) '
+                        . 'VALUES (:ten, :tam, :den, :dam, :trade, :loc, :area, :yr, :st, :feat, :ord, :cov, :cby, :uby)'
+                    );
+                    $ins->execute([
+                        ':ten'   => trim((string) ($b['title']['en'] ?? '')),
+                        ':tam'   => trim((string) ($b['title']['am'] ?? '')),
+                        ':den'   => trim((string) ($b['description']['en'] ?? '')),
+                        ':dam'   => trim((string) ($b['description']['am'] ?? '')),
+                        ':trade' => $tradeStr,
+                        ':loc'   => trim((string) ($b['location'] ?? 'Addis Ababa')),
+                        ':area'  => (float) ($b['areaSqm'] ?? 0),
+                        ':yr'    => is_numeric($b['year'] ?? null) ? (int) $b['year'] : 2026,
+                        ':st'    => ($b['status'] ?? 'draft') === 'published' ? 'published' : 'draft',
+                        ':feat'  => !empty($b['featured']) ? 1 : 0,
+                        ':ord'   => (int) ($b['galleryOrder'] ?? 0),
+                        ':cov'   => $coverMediaId,
+                        ':cby'   => $uid,
+                        ':uby'   => $uid,
+                    ]);
+                }
                 $pid = (int) $pdo->lastInsertId();
                 $piIns = $pdo->prepare('INSERT IGNORE INTO project_images (project_id, media_id, sort_order) VALUES (:pid, :mid, :ord)');
                 foreach (array_values($images) as $idx => $imgUrl) {
@@ -385,6 +514,40 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
                 if (isset($b['status'])) { $sets[] = 'status = :st'; $params[':st'] = $b['status'] === 'published' ? 'published' : 'draft'; }
                 if (array_key_exists('featured', $b)) { $sets[] = 'is_featured = :feat'; $params[':feat'] = !empty($b['featured']) ? 1 : 0; }
                 if (isset($b['galleryOrder'])) { $sets[] = 'sort_order = :ord'; $params[':ord'] = (int) $b['galleryOrder']; }
+
+                if ($hasStageCols) {
+                    if (array_key_exists('workStatus', $b)) {
+                        $ws = ($b['workStatus'] === 'ongoing') ? 'ongoing' : 'completed';
+                        $sets[] = 'work_status = :ws';
+                        $params[':ws'] = $ws;
+                        if ($ws === 'completed') {
+                            $sets[] = 'progress_pct = :pct';
+                            $params[':pct'] = null;
+                            $sets[] = 'current_phase_en = :pen';
+                            $params[':pen'] = null;
+                            $sets[] = 'current_phase_am = :pam';
+                            $params[':pam'] = null;
+                        }
+                    }
+                    if (array_key_exists('progressPct', $b) && (!isset($b['workStatus']) || $b['workStatus'] === 'ongoing')) {
+                        $sets[] = 'progress_pct = :pct';
+                        $params[':pct'] = $normalizeProgressPct($b['progressPct']);
+                    }
+                    if (isset($b['currentPhase']) && is_array($b['currentPhase']) && (!isset($b['workStatus']) || $b['workStatus'] === 'ongoing')) {
+                        if (array_key_exists('en', $b['currentPhase'])) {
+                            $sets[] = 'current_phase_en = :pen';
+                            $params[':pen'] = $normalizePhaseText($b['currentPhase']['en']);
+                        }
+                        if (array_key_exists('am', $b['currentPhase'])) {
+                            $sets[] = 'current_phase_am = :pam';
+                            $params[':pam'] = $normalizePhaseText($b['currentPhase']['am']);
+                        }
+                    }
+                    if (array_key_exists('showOnBanner', $b)) {
+                        $sets[] = 'show_on_banner = :sob';
+                        $params[':sob'] = !empty($b['showOnBanner']) ? 1 : 0;
+                    }
+                }
 
                 if (isset($b['images']) && is_array($b['images'])) {
                     $delImgs = $pdo->prepare('DELETE FROM project_images WHERE project_id = :pid');

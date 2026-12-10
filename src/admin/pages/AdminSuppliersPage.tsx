@@ -204,7 +204,7 @@ export default function AdminSuppliersPage() {
           {r.logo ? (
             <img src={r.logo} alt={r.name.en} className="h-9 w-9 rounded-full object-cover" />
           ) : (
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-100 text-xs font-bold text-[#92400E] dark:bg-yellow-500/20 dark:text-[#FACC15]">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#CA8A04]/35 bg-gradient-to-br from-[#E0F2FE] to-[#FEF3C7]/80 text-xs font-bold text-[#0369A1] dark:border-[#38BDF8]/35 dark:from-[#FACC15]/20 dark:to-[#38BDF8]/15 dark:text-[#FACC15]">
               {getInitials(r.name.en)}
             </div>
           )}
@@ -222,7 +222,7 @@ export default function AdminSuppliersPage() {
       key: 'category',
       header: 'Category',
       sortValue: (r) => r.category,
-      render: (r) => <StatusBadge label={r.category} variant="neutral" />,
+      render: (r) => <StatusBadge label={r.category} variant="gold" />,
     },
     {
       key: 'status',
@@ -244,7 +244,7 @@ export default function AdminSuppliersPage() {
             type="button"
             onClick={() => openEdit(r)}
             aria-label={`Edit ${r.name.en}`}
-            className="rounded-lg p-1.5 text-stone-600 transition-colors hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-stone-300 dark:hover:bg-stone-800 dark:hover:text-white"
+            className="rounded-lg p-1.5 text-stone-600 transition-colors hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-stone-300 dark:hover:bg-stone-800 dark:hover:text-[#FACC15]"
           >
             <Pencil className="h-3.5 w-3.5" />
           </button>
@@ -292,7 +292,7 @@ export default function AdminSuppliersPage() {
           <button
             type="button"
             onClick={openCreate}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#CA8A04] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0284C7] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0284C7] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0369A1] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
           >
             <Plus className="h-4 w-4" />
             <span>Add Supplier</span>
@@ -315,7 +315,7 @@ export default function AdminSuppliersPage() {
                 type="checkbox"
                 checked={showDeleted}
                 onChange={(e) => setShowDeleted(e.target.checked)}
-                className="h-3.5 w-3.5 accent-[#CA8A04]"
+                className="h-3.5 w-3.5 accent-[#0284C7] dark:accent-[#FACC15]"
               />
               <span>Show archived</span>
             </label>
@@ -332,7 +332,7 @@ export default function AdminSuppliersPage() {
             <button
               type="button"
               onClick={() => setDrawerOpen(false)}
-              className="rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-200 dark:hover:border-stone-600 dark:hover:bg-stone-800"
+              className="rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-200 dark:hover:border-[#FACC15] dark:hover:bg-stone-800 dark:hover:text-[#FACC15]"
             >
               Cancel
             </button>
@@ -340,7 +340,7 @@ export default function AdminSuppliersPage() {
               type="submit"
               form="supplier-form"
               disabled={saving}
-              className="rounded-lg bg-[#CA8A04] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0284C7] disabled:opacity-50 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
+              className="rounded-lg bg-[#0284C7] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0369A1] disabled:opacity-50 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
             >
               {saving ? 'Saving...' : 'Save Supplier'}
             </button>
@@ -465,7 +465,7 @@ export default function AdminSuppliersPage() {
                 type="checkbox"
                 checked={form.featured}
                 onChange={(e) => setForm({...form, featured: e.target.checked})}
-                className="h-4 w-4 accent-[#CA8A04]"
+                className="h-4 w-4 accent-[#0284C7] dark:accent-[#FACC15]"
               />
               <span>Featured in Linked Companies</span>
             </label>
