@@ -9,6 +9,7 @@ import {
   formatPublicUser,
   getClientIp,
   isSafeLinkUrl,
+  isValidStoredMediaRef,
   parseNumericId,
   resolveMediaId,
   storeBase64ImageUpload,
@@ -978,7 +979,915 @@ export async function handleAdminOpsRoute(
     }
 
     if (method === 'POST' && action === 'restore') {
-      apiError(501, 'SQL backup restore via Node runtime is not enabled; restore directly via mysqldump or mhf_import_all.sql.');
+      const body = (req.body ?? {}) as Record<string, any>;
+      if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        apiError(400, 'Invalid JSON backup payload.');
+      }
+      if (body.format !== 'mhf-backup-v1') {
+        apiError(400, 'Unsupported backup format. Please upload an mhf-backup-v1 JSON file.');
+      }
+      if (body.source !== 'mysql') {
+        apiError(400, 'This backup file was exported from browser preview mode and cannot be restored into live MySQL.');
+      }
+      const tables = body.tables as Record<string, unknown> | undefined;
+      if (!tables || typeof tables !== 'object' || Array.isArray(tables)) {
+        apiError(400, 'Backup file is missing the tables payload.');
+      }
+
+      const trunc = (v: unknown, max: number) => String(v ?? '').slice(0, max);
+      const toTs = (raw: unknown, fallback: string | null): string | null => {
+        if (raw === null || raw === undefined || raw === '') return fallback;
+        const s = String(raw).trim();
+        if (!s) return fallback;
+        if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(s)) return s;
+        const d = new Date(s);
+        if (Number.isNaN(d.getTime())) return fallback;
+        return d.toISOString().slice(0, 19).replace('T', ' ');
+      };
+      const getRows = (name: string): Array<Record<string, any>> => {
+        const v = tables[name];
+        if (v === undefined || v === null) return [];
+        if (!Array.isArray(v)) apiError(400, `Invalid row array for table ${name}.`);
+        return v as Array<Record<string, any>>;
+      };
+
+      const uid = Number(actor.id);
+      const nowSql = new Date().toISOString().slice(0, 19).replace('T', ' ');
+
+      const userRows = await queryRows<RowDataPacket>('SELECT id FROM users');
+      const validUsers = new Set<number>(userRows.map((u) => Number(u.id)));
+      const resolveUser = (rawUid: unknown): number | null => {
+        if (rawUid === null || rawUid === undefined || rawUid === '') return null;
+        const n = Number(rawUid);
+        return Number.isInteger(n) && n > 0 && validUsers.has(n) ? n : null;
+      };
+
+      const restoredCounts: Record<string, number> = {};
+
+      await withTransaction(async (conn) => {
+        const deleteOrder = [
+          'notification_log',
+          'inquiry_notes',
+          'inquiry_trades',
+          'inquiries',
+          'estimator_trade_materials',
+          'estimator_trades',
+          'price_history',
+          'price_imports',
+          'material_prices',
+          'materials',
+          'material_categories',
+          'project_images',
+          'projects',
+          'property_features',
+          'property_images',
+          'properties',
+          'suppliers',
+          'partners',
+          'ads',
+          'social_posts',
+          'faqs',
+          'services',
+          'team_members',
+          'company_profile',
+          'settings',
+          'media',
+          'activity_log',
+        ];
+        for (const tbl of deleteOrder) {
+          try {
+            await conn.query(`DELETE FROM \`${tbl}\``);
+          } catch {
+            // Optional table
+          }
+        }
+
+        const mediaIds = new Set<number>();
+        const catIds = new Set<number>();
+        const supplierIds = new Set<number>();
+        const materialIds = new Set<number>();
+        const projectIds = new Set<number>();
+        const propertyIds = new Set<number>();
+        const estTradeIds = new Set<number>();
+        const inquiryIds = new Set<number>();
+        const resolveMedia = (rawMid: unknown): number | null => {
+          if (rawMid === null || rawMid === undefined || rawMid === '') return null;
+          const n = Number(rawMid);
+          return Number.isInteger(n) && n > 0 && mediaIds.has(n) ? n : null;
+        };
+
+        // 1. media
+        const mediaRows = getRows('media');
+        for (const r of mediaRows) {
+          const id = Number(r.id ?? 0);
+          const stored = String(r.stored_name ?? '').trim();
+          if (id <= 0 || !stored || stored.length > 191 || !isSafeLinkUrl(stored, false)) {
+            apiError(400, 'Backup contains an invalid or unsafe media reference.');
+          }
+          await execSql(
+            'INSERT INTO media (id, original_name, stored_name, mime_type, size_bytes, width, height, alt_en, alt_am, uploaded_by, created_at, updated_at, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+              id,
+              trunc(r.original_name ?? 'media.jpg', 255),
+              stored,
+              trunc(r.mime_type ?? 'image/jpeg', 80),
+              Math.max(0, Number(r.size_bytes ?? 0)),
+              r.width !== null && r.width !== undefined ? Math.max(0, Number(r.width)) : null,
+              r.height !== null && r.height !== undefined ? Math.max(0, Number(r.height)) : null,
+              r.alt_en !== null && r.alt_en !== undefined ? trunc(r.alt_en, 255) : null,
+              r.alt_am !== null && r.alt_am !== undefined ? trunc(r.alt_am, 255) : null,
+              resolveUser(r.uploaded_by),
+              toTs(r.created_at, nowSql),
+              toTs(r.updated_at, nowSql),
+              toTs(r.deleted_at, null),
+            ],
+            conn,
+          );
+          mediaIds.add(id);
+        }
+        restoredCounts.media = mediaRows.length;
+
+        // 2. settings
+        const settingRows = getRows('settings');
+        for (const r of settingRows) {
+          const id = Number(r.id ?? 0);
+          const key = String(r.setting_key ?? '').trim();
+          if (id <= 0 || !key) apiError(400, 'Backup contains an invalid setting key.');
+          const val = r.setting_value !== null && r.setting_value !== undefined ? String(r.setting_value) : null;
+          if (key === 'brand_logo' && val && val.trim() && !isValidStoredMediaRef(val)) {
+            apiError(400, 'Backup contains an unsafe brand logo path.');
+          }
+          if (/^social_[a-z]+_url$/.test(key) && val && val.trim() && !isSafeLinkUrl(val, true)) {
+            apiError(400, `Backup contains an unsafe social URL for ${key}.`);
+          }
+          await execSql(
+            'INSERT INTO settings (id, setting_key, setting_value, setting_group, created_at, updated_at, created_by, updated_by, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+              id,
+              trunc(key, 120),
+              val,
+              trunc(r.setting_group ?? 'general', 60),
+              toTs(r.created_at, nowSql),
+              toTs(r.updated_at, nowSql),
+              resolveUser(r.created_by),
+              resolveUser(r.updated_by),
+              toTs(r.deleted_at, null),
+            ],
+            conn,
+          );
+        }
+        restoredCounts.settings = settingRows.length;
+
+        // 3. company_profile
+        const cpRows = getRows('company_profile');
+        for (const r of cpRows) {
+          const id = Number(r.id ?? 0);
+          if (id <= 0) apiError(400, 'Invalid company_profile ID in backup.');
+          await execSql(
+            'INSERT INTO company_profile (id, story_en, story_am, mission_en, mission_am, vision_en, vision_am, years_experience, projects_completed, happy_clients, logo_media_id, created_at, updated_at, created_by, updated_by, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+              id,
+              String(r.story_en ?? ''),
+              r.story_am !== null && r.story_am !== undefined ? String(r.story_am) : null,
+              String(r.mission_en ?? ''),
+              r.mission_am !== null && r.mission_am !== undefined ? String(r.mission_am) : null,
+              String(r.vision_en ?? ''),
+              r.vision_am !== null && r.vision_am !== undefined ? String(r.vision_am) : null,
+              Math.max(0, Number(r.years_experience ?? 0)),
+              Math.max(0, Number(r.projects_completed ?? 0)),
+              Math.max(0, Number(r.happy_clients ?? 0)),
+              resolveMedia(r.logo_media_id),
+              toTs(r.created_at, nowSql),
+              toTs(r.updated_at, nowSql),
+              resolveUser(r.created_by),
+              resolveUser(r.updated_by),
+              toTs(r.deleted_at, null),
+            ],
+            conn,
+          );
+        }
+        restoredCounts.company_profile = cpRows.length;
+
+        // 4. team_members
+        const tmRows = getRows('team_members');
+        for (const r of tmRows) {
+          const id = Number(r.id ?? 0);
+          if (id <= 0) apiError(400, 'Invalid team_members ID in backup.');
+          await execSql(
+            'INSERT INTO team_members (id, name, role_en, role_am, bio_en, bio_am, photo_id, sort_order, is_published, created_at, updated_at, created_by, updated_by, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+              id,
+              trunc(r.name ?? '', 120),
+              trunc(r.role_en ?? '', 120),
+              r.role_am !== null && r.role_am !== undefined ? trunc(r.role_am, 120) : null,
+              r.bio_en !== null && r.bio_en !== undefined ? String(r.bio_en) : null,
+              r.bio_am !== null && r.bio_am !== undefined ? String(r.bio_am) : null,
+              resolveMedia(r.photo_id),
+              Math.max(0, Number(r.sort_order ?? 0)),
+              r.is_published ? 1 : 0,
+              toTs(r.created_at, nowSql),
+              toTs(r.updated_at, nowSql),
+              resolveUser(r.created_by),
+              resolveUser(r.updated_by),
+              toTs(r.deleted_at, null),
+            ],
+            conn,
+          );
+        }
+        restoredCounts.team_members = tmRows.length;
+
+        // 5. services
+        const svcRows = getRows('services');
+        for (const r of svcRows) {
+          const id = Number(r.id ?? 0);
+          if (id <= 0) apiError(400, 'Invalid services ID in backup.');
+          await execSql(
+            'INSERT INTO services (id, slug, title_en, title_am, description_en, description_am, price_from, price_to, unit, is_published, sort_order, created_at, updated_at, created_by, updated_by, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+              id,
+              trunc(r.slug ?? `service-${id}`, 80),
+              trunc(r.title_en ?? '', 160),
+              r.title_am !== null && r.title_am !== undefined ? trunc(r.title_am, 160) : null,
+              String(r.description_en ?? ''),
+              r.description_am !== null && r.description_am !== undefined ? String(r.description_am) : null,
+              r.price_from !== null && r.price_from !== undefined && r.price_from !== '' ? Math.max(0, Number(r.price_from)) : null,
+              r.price_to !== null && r.price_to !== undefined && r.price_to !== '' ? Math.max(0, Number(r.price_to)) : null,
+              r.unit !== null && r.unit !== undefined ? trunc(r.unit, 40) : null,
+              r.is_published ? 1 : 0,
+              Math.max(0, Number(r.sort_order ?? 0)),
+              toTs(r.created_at, nowSql),
+              toTs(r.updated_at, nowSql),
+              resolveUser(r.created_by),
+              resolveUser(r.updated_by),
+              toTs(r.deleted_at, null),
+            ],
+            conn,
+          );
+        }
+        restoredCounts.services = svcRows.length;
+
+        // 6. material_categories
+        const catRows = getRows('material_categories');
+        for (const r of catRows) {
+          const id = Number(r.id ?? 0);
+          if (id <= 0) apiError(400, 'Invalid material_categories ID in backup.');
+          await execSql(
+            'INSERT INTO material_categories (id, slug, name_en, name_am, icon, sort_order, created_at, updated_at, created_by, updated_by, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+              id,
+              trunc(r.slug ?? `cat-${id}`, 60),
+              trunc(r.name_en ?? '', 120),
+              r.name_am !== null && r.name_am !== undefined ? trunc(r.name_am, 120) : null,
+              trunc(r.icon ?? 'Boxes', 60),
+              Math.max(0, Number(r.sort_order ?? 0)),
+              toTs(r.created_at, nowSql),
+              toTs(r.updated_at, nowSql),
+              resolveUser(r.created_by),
+              resolveUser(r.updated_by),
+              toTs(r.deleted_at, null),
+            ],
+            conn,
+          );
+          catIds.add(id);
+        }
+        restoredCounts.material_categories = catRows.length;
+
+        // 7. suppliers
+        const supRows = getRows('suppliers');
+        for (const r of supRows) {
+          const id = Number(r.id ?? 0);
+          if (id <= 0) apiError(400, 'Invalid suppliers ID in backup.');
+          const web = String(r.website ?? '').trim();
+          if (web && !isSafeLinkUrl(web, true)) apiError(400, 'Backup contains an unsafe supplier website URL.');
+          const sinceRaw = Number(r.linked_since ?? 0);
+          const since = sinceRaw >= 1901 && sinceRaw <= 2155 ? sinceRaw : null;
+          const lt = ['supplier', 'subcontractor', 'partner'].includes(String(r.link_type)) ? String(r.link_type) : 'supplier';
+          await execSql(
+            'INSERT INTO suppliers (id, name_en, name_am, description_en, description_am, category, link_type, phone, email, website, address_en, address_am, linked_since, is_featured, logo_media_id, status, created_at, updated_at, created_by, updated_by, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+              id,
+              trunc(r.name_en ?? '', 180),
+              r.name_am !== null && r.name_am !== undefined ? trunc(r.name_am, 180) : null,
+              r.description_en !== null && r.description_en !== undefined ? String(r.description_en) : null,
+              r.description_am !== null && r.description_am !== undefined ? String(r.description_am) : null,
+              trunc(r.category ?? 'cement', 60),
+              lt,
+              trunc(r.phone ?? '', 40),
+              r.email !== null && r.email !== undefined ? trunc(r.email, 191) : null,
+              web ? trunc(web, 255) : null,
+              r.address_en !== null && r.address_en !== undefined ? trunc(r.address_en, 255) : null,
+              r.address_am !== null && r.address_am !== undefined ? trunc(r.address_am, 255) : null,
+              since,
+              r.is_featured ? 1 : 0,
+              resolveMedia(r.logo_media_id),
+              r.status === 'draft' ? 'draft' : 'published',
+              toTs(r.created_at, nowSql),
+              toTs(r.updated_at, nowSql),
+              resolveUser(r.created_by),
+              resolveUser(r.updated_by),
+              toTs(r.deleted_at, null),
+            ],
+            conn,
+          );
+          supplierIds.add(id);
+        }
+        restoredCounts.suppliers = supRows.length;
+
+        // 8. partners
+        const prtRows = getRows('partners');
+        for (const r of prtRows) {
+          const id = Number(r.id ?? 0);
+          if (id <= 0) apiError(400, 'Invalid partners ID in backup.');
+          const web = String(r.website ?? '').trim();
+          if (web && !isSafeLinkUrl(web, true)) apiError(400, 'Backup contains an unsafe partner website URL.');
+          const sinceRaw = Number(r.linked_since ?? 0);
+          const since = sinceRaw >= 1901 && sinceRaw <= 2155 ? sinceRaw : null;
+          const lt = ['partner', 'subcontractor', 'consultant'].includes(String(r.link_type)) ? String(r.link_type) : 'partner';
+          await execSql(
+            'INSERT INTO partners (id, name_en, name_am, description_en, description_am, category, link_type, phone, email, website, address_en, address_am, linked_since, is_featured, logo_media_id, status, created_at, updated_at, created_by, updated_by, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+              id,
+              trunc(r.name_en ?? '', 180),
+              r.name_am !== null && r.name_am !== undefined ? trunc(r.name_am, 180) : null,
+              r.description_en !== null && r.description_en !== undefined ? String(r.description_en) : null,
+              r.description_am !== null && r.description_am !== undefined ? String(r.description_am) : null,
+              trunc(r.category ?? 'Real Estate Development', 80),
+              lt,
+              trunc(r.phone ?? '', 40),
+              r.email !== null && r.email !== undefined ? trunc(r.email, 191) : null,
+              web ? trunc(web, 255) : null,
+              r.address_en !== null && r.address_en !== undefined ? trunc(r.address_en, 255) : null,
+              r.address_am !== null && r.address_am !== undefined ? trunc(r.address_am, 255) : null,
+              since,
+              r.is_featured ? 1 : 0,
+              resolveMedia(r.logo_media_id),
+              r.status === 'draft' ? 'draft' : 'published',
+              toTs(r.created_at, nowSql),
+              toTs(r.updated_at, nowSql),
+              resolveUser(r.created_by),
+              resolveUser(r.updated_by),
+              toTs(r.deleted_at, null),
+            ],
+            conn,
+          );
+        }
+        restoredCounts.partners = prtRows.length;
+
+        // 9. materials
+        const matRows = getRows('materials');
+        for (const r of matRows) {
+          const id = Number(r.id ?? 0);
+          const cid = Number(r.category_id ?? 0);
+          if (id <= 0 || !catIds.has(cid)) {
+            apiError(400, 'Backup contains a material referencing a missing category.');
+          }
+          await execSql(
+            'INSERT INTO materials (id, category_id, sku, name_en, name_am, brand, spec_en, spec_am, unit_en, unit_am, description_en, description_am, image_initials, image_media_id, status, created_at, updated_at, created_by, updated_by, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+              id,
+              cid,
+              r.sku ? trunc(r.sku, 64) : null,
+              trunc(r.name_en ?? '', 180),
+              r.name_am !== null && r.name_am !== undefined ? trunc(r.name_am, 180) : null,
+              trunc(r.brand ?? '', 120),
+              trunc(r.spec_en ?? '', 180),
+              r.spec_am !== null && r.spec_am !== undefined ? trunc(r.spec_am, 180) : null,
+              trunc(r.unit_en ?? '', 40),
+              r.unit_am !== null && r.unit_am !== undefined ? trunc(r.unit_am, 40) : null,
+              r.description_en !== null && r.description_en !== undefined ? String(r.description_en) : null,
+              r.description_am !== null && r.description_am !== undefined ? String(r.description_am) : null,
+              trunc(r.image_initials ?? 'MT', 4),
+              resolveMedia(r.image_media_id),
+              r.status === 'draft' ? 'draft' : 'published',
+              toTs(r.created_at, nowSql),
+              toTs(r.updated_at, nowSql),
+              resolveUser(r.created_by),
+              resolveUser(r.updated_by),
+              toTs(r.deleted_at, null),
+            ],
+            conn,
+          );
+          materialIds.add(id);
+        }
+        restoredCounts.materials = matRows.length;
+
+        // 10. material_prices
+        const mpRows = getRows('material_prices');
+        for (const r of mpRows) {
+          const id = Number(r.id ?? 0);
+          const mid = Number(r.material_id ?? 0);
+          const sid = Number(r.supplier_id ?? 0);
+          if (id <= 0 || !materialIds.has(mid) || !supplierIds.has(sid)) {
+            apiError(400, 'Backup contains a price quote referencing a missing material or supplier.');
+          }
+          await execSql(
+            'INSERT INTO material_prices (id, material_id, supplier_id, price_etb, in_stock, min_order, price_updated_at, created_at, updated_at, created_by, updated_by, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+              id,
+              mid,
+              sid,
+              Math.max(0, Number(r.price_etb ?? 0)),
+              r.in_stock ? 1 : 0,
+              Math.max(1, Math.round(Number(r.min_order ?? 1))),
+              toTs(r.price_updated_at, nowSql),
+              toTs(r.created_at, nowSql),
+              toTs(r.updated_at, nowSql),
+              resolveUser(r.created_by),
+              resolveUser(r.updated_by),
+              toTs(r.deleted_at, null),
+            ],
+            conn,
+          );
+        }
+        restoredCounts.material_prices = mpRows.length;
+
+        // 11. price_history
+        const phRows = getRows('price_history');
+        for (const r of phRows) {
+          const id = Number(r.id ?? 0);
+          const mid = Number(r.material_id ?? 0);
+          const sid = Number(r.supplier_id ?? 0);
+          if (id <= 0 || !materialIds.has(mid) || !supplierIds.has(sid)) {
+            apiError(400, 'Backup contains price history referencing a missing material or supplier.');
+          }
+          await execSql(
+            'INSERT INTO price_history (id, material_id, supplier_id, old_price, new_price, changed_by, changed_at, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+              id,
+              mid,
+              sid,
+              r.old_price !== null && r.old_price !== undefined && r.old_price !== '' ? Math.max(0, Number(r.old_price)) : null,
+              Math.max(0, Number(r.new_price ?? 0)),
+              resolveUser(r.changed_by),
+              toTs(r.changed_at, nowSql),
+              r.source === 'import' ? 'import' : 'manual',
+            ],
+            conn,
+          );
+        }
+        restoredCounts.price_history = phRows.length;
+
+        // 12. price_imports
+        const piRows = getRows('price_imports');
+        for (const r of piRows) {
+          const id = Number(r.id ?? 0);
+          const sid = Number(r.supplier_id ?? 0);
+          if (id <= 0 || !supplierIds.has(sid)) {
+            apiError(400, 'Backup contains a price import referencing a missing supplier.');
+          }
+          await execSql(
+            'INSERT INTO price_imports (id, supplier_id, filename, rows_total, rows_applied, rows_rejected, imported_by, imported_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+              id,
+              sid,
+              trunc(r.filename ?? 'import.csv', 255),
+              Math.max(0, Number(r.rows_total ?? 0)),
+              Math.max(0, Number(r.rows_applied ?? 0)),
+              Math.max(0, Number(r.rows_rejected ?? 0)),
+              resolveUser(r.imported_by),
+              toTs(r.imported_at, nowSql),
+            ],
+            conn,
+          );
+        }
+        restoredCounts.price_imports = piRows.length;
+
+        // 13. projects
+        const prjRows = getRows('projects');
+        for (const r of prjRows) {
+          const id = Number(r.id ?? 0);
+          if (id <= 0) apiError(400, 'Invalid projects ID in backup.');
+          await execSql(
+            'INSERT INTO projects (id, title_en, title_am, description_en, description_am, trade, location, area_sqm, year, status, work_status, progress_pct, current_phase_en, current_phase_am, is_featured, show_on_banner, sort_order, cover_media_id, created_at, updated_at, created_by, updated_by, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+              id,
+              trunc(r.title_en ?? '', 200),
+              r.title_am !== null && r.title_am !== undefined ? trunc(r.title_am, 200) : null,
+              String(r.description_en ?? ''),
+              r.description_am !== null && r.description_am !== undefined ? String(r.description_am) : null,
+              trunc(r.trade ?? 'gypsum', 60),
+              trunc(r.location ?? '', 160),
+              r.area_sqm !== null && r.area_sqm !== undefined && r.area_sqm !== '' ? Number(r.area_sqm) : null,
+              r.year !== null && r.year !== undefined && r.year !== '' ? Math.max(0, Number(r.year)) : null,
+              r.status === 'published' ? 'published' : 'draft',
+              r.work_status === 'ongoing' ? 'ongoing' : 'completed',
+              r.progress_pct !== null && r.progress_pct !== undefined && r.progress_pct !== '' ? Math.max(0, Math.min(100, Number(r.progress_pct))) : null,
+              r.current_phase_en ? trunc(r.current_phase_en, 160) : null,
+              r.current_phase_am ? trunc(r.current_phase_am, 160) : null,
+              r.is_featured ? 1 : 0,
+              r.show_on_banner === undefined ? 1 : r.show_on_banner ? 1 : 0,
+              Math.max(0, Number(r.sort_order ?? 0)),
+              resolveMedia(r.cover_media_id),
+              toTs(r.created_at, nowSql),
+              toTs(r.updated_at, nowSql),
+              resolveUser(r.created_by),
+              resolveUser(r.updated_by),
+              toTs(r.deleted_at, null),
+            ],
+            conn,
+          );
+          projectIds.add(id);
+        }
+        restoredCounts.projects = prjRows.length;
+
+        // 14. project_images
+        const pimgRows = getRows('project_images');
+        for (const r of pimgRows) {
+          const id = Number(r.id ?? 0);
+          const pid = Number(r.project_id ?? 0);
+          const mid = Number(r.media_id ?? 0);
+          if (id <= 0 || !projectIds.has(pid) || !mediaIds.has(mid)) {
+            apiError(400, 'Backup contains a project image referencing a missing project or media record.');
+          }
+          await execSql(
+            'INSERT INTO project_images (id, project_id, media_id, sort_order, created_at) VALUES (?, ?, ?, ?, ?)',
+            [id, pid, mid, Math.max(0, Number(r.sort_order ?? 0)), toTs(r.created_at, nowSql)],
+            conn,
+          );
+        }
+        restoredCounts.project_images = pimgRows.length;
+
+        // 15. properties
+        const propRows = getRows('properties');
+        for (const r of propRows) {
+          const id = Number(r.id ?? 0);
+          if (id <= 0) apiError(400, 'Invalid properties ID in backup.');
+          const tp = ['villa', 'apartment', 'condominium', 'townhouse', 'land', 'commercial'].includes(String(r.type)) ? String(r.type) : 'villa';
+          const st = ['available', 'reserved', 'sold'].includes(String(r.status)) ? String(r.status) : 'available';
+          const fl = ['basic', 'standard', 'premium'].includes(String(r.finish_level)) ? String(r.finish_level) : 'standard';
+          await execSql(
+            'INSERT INTO properties (id, title_en, title_am, type, status, price_etb, price_negotiable, area, city, address_en, address_am, bedrooms, bathrooms, area_sqm, plot_sqm, floors, parking, year_built, finish_level, finished_by_mhf, description_en, description_am, is_featured, listed_at, created_at, updated_at, created_by, updated_by, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+              id,
+              trunc(r.title_en ?? '', 220),
+              r.title_am !== null && r.title_am !== undefined ? trunc(r.title_am, 220) : null,
+              tp,
+              st,
+              Math.max(0, Number(r.price_etb ?? 0)),
+              r.price_negotiable ? 1 : 0,
+              trunc(r.area ?? '', 100),
+              trunc(r.city ?? 'Addis Ababa', 80),
+              trunc(r.address_en ?? '', 255),
+              r.address_am !== null && r.address_am !== undefined ? trunc(r.address_am, 255) : null,
+              Math.max(0, Math.min(255, Number(r.bedrooms ?? 0))),
+              Math.max(0, Math.min(255, Number(r.bathrooms ?? 0))),
+              Math.max(0, Number(r.area_sqm ?? 0)),
+              r.plot_sqm !== null && r.plot_sqm !== undefined && r.plot_sqm !== '' ? Math.max(0, Number(r.plot_sqm)) : null,
+              Math.max(0, Math.min(255, Number(r.floors ?? 1))),
+              Math.max(0, Math.min(255, Number(r.parking ?? 0))),
+              r.year_built !== null && r.year_built !== undefined && r.year_built !== '' ? Math.max(0, Number(r.year_built)) : null,
+              fl,
+              r.finished_by_mhf ? 1 : 0,
+              String(r.description_en ?? ''),
+              r.description_am !== null && r.description_am !== undefined ? String(r.description_am) : null,
+              r.is_featured ? 1 : 0,
+              toTs(r.listed_at, nowSql),
+              toTs(r.created_at, nowSql),
+              toTs(r.updated_at, nowSql),
+              resolveUser(r.created_by),
+              resolveUser(r.updated_by),
+              toTs(r.deleted_at, null),
+            ],
+            conn,
+          );
+          propertyIds.add(id);
+        }
+        restoredCounts.properties = propRows.length;
+
+        // 16. property_features
+        const pfRows = getRows('property_features');
+        for (const r of pfRows) {
+          const id = Number(r.id ?? 0);
+          const pid = Number(r.property_id ?? 0);
+          if (id <= 0 || !propertyIds.has(pid)) {
+            apiError(400, 'Backup contains a property feature referencing a missing property.');
+          }
+          await execSql(
+            'INSERT INTO property_features (id, property_id, feature_en, feature_am, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [
+              id,
+              pid,
+              trunc(r.feature_en ?? '', 180),
+              r.feature_am !== null && r.feature_am !== undefined ? trunc(r.feature_am, 180) : null,
+              Math.max(0, Number(r.sort_order ?? 0)),
+              toTs(r.created_at, nowSql),
+              toTs(r.updated_at, nowSql),
+            ],
+            conn,
+          );
+        }
+        restoredCounts.property_features = pfRows.length;
+
+        // 17. property_images
+        const propImgRows = getRows('property_images');
+        for (const r of propImgRows) {
+          const id = Number(r.id ?? 0);
+          const pid = Number(r.property_id ?? 0);
+          const mid = Number(r.media_id ?? 0);
+          if (id <= 0 || !propertyIds.has(pid) || !mediaIds.has(mid)) {
+            apiError(400, 'Backup contains a property image referencing a missing property or media record.');
+          }
+          await execSql(
+            'INSERT INTO property_images (id, property_id, media_id, sort_order, created_at) VALUES (?, ?, ?, ?, ?)',
+            [id, pid, mid, Math.max(0, Number(r.sort_order ?? 0)), toTs(r.created_at, nowSql)],
+            conn,
+          );
+        }
+        restoredCounts.property_images = propImgRows.length;
+
+        // 18. ads
+        const adRows = getRows('ads');
+        for (const r of adRows) {
+          const id = Number(r.id ?? 0);
+          if (id <= 0) apiError(400, 'Invalid ads ID in backup.');
+          const url = String(r.link_url ?? '').trim();
+          if (url && !isSafeLinkUrl(url, false)) apiError(400, 'Backup contains an unsafe promotion link URL.');
+          const pl = ['announcement_bar', 'home_banner', 'materials_page', 'between_sections'].includes(String(r.placement))
+            ? String(r.placement)
+            : 'home_banner';
+          await execSql(
+            'INSERT INTO ads (id, title_en, title_am, text_en, text_am, image_media_id, link_url, placement, starts_at, ends_at, is_active, created_at, updated_at, created_by, updated_by, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+              id,
+              trunc(r.title_en ?? '', 180),
+              r.title_am !== null && r.title_am !== undefined ? trunc(r.title_am, 180) : null,
+              String(r.text_en ?? ''),
+              r.text_am !== null && r.text_am !== undefined ? String(r.text_am) : null,
+              resolveMedia(r.image_media_id),
+              trunc(url || '#contact', 500),
+              pl,
+              toTs(r.starts_at, null),
+              toTs(r.ends_at, null),
+              r.is_active ? 1 : 0,
+              toTs(r.created_at, nowSql),
+              toTs(r.updated_at, nowSql),
+              resolveUser(r.created_by),
+              resolveUser(r.updated_by),
+              toTs(r.deleted_at, null),
+            ],
+            conn,
+          );
+        }
+        restoredCounts.ads = adRows.length;
+
+        // 19. social_posts
+        const socRows = getRows('social_posts');
+        for (const r of socRows) {
+          const id = Number(r.id ?? 0);
+          if (id <= 0) apiError(400, 'Invalid social_posts ID in backup.');
+          const plt = ['tiktok', 'youtube', 'facebook', 'direct'].includes(String(r.platform)) ? String(r.platform) : 'tiktok';
+          const url = String(r.url ?? '').trim();
+          if (plt === 'direct') {
+            if (!url || !isSafeLinkUrl(url, false)) apiError(400, 'Backup contains an invalid direct video URL.');
+          } else if (!url || !url.toLowerCase().startsWith('https://') || !isSafeLinkUrl(url, false)) {
+            apiError(400, 'Backup contains an invalid social post URL.');
+          }
+          await execSql(
+            'INSERT INTO social_posts (id, platform, url, external_id, poster_media_id, caption_en, caption_am, is_featured, sort_order, status, created_at, updated_at, created_by, updated_by, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+              id,
+              plt,
+              trunc(url, 500),
+              r.external_id !== null && r.external_id !== undefined ? trunc(r.external_id, 120) : null,
+              resolveMedia(r.poster_media_id),
+              trunc(r.caption_en ?? '', 300),
+              r.caption_am !== null && r.caption_am !== undefined ? trunc(r.caption_am, 300) : null,
+              r.is_featured ? 1 : 0,
+              Math.max(0, Number(r.sort_order ?? 0)),
+              r.status === 'draft' ? 'draft' : 'published',
+              toTs(r.created_at, nowSql),
+              toTs(r.updated_at, nowSql),
+              resolveUser(r.created_by),
+              resolveUser(r.updated_by),
+              toTs(r.deleted_at, null),
+            ],
+            conn,
+          );
+        }
+        restoredCounts.social_posts = socRows.length;
+
+        // 20. faqs
+        const faqRows = getRows('faqs');
+        for (const r of faqRows) {
+          const id = Number(r.id ?? 0);
+          if (id <= 0) apiError(400, 'Invalid faqs ID in backup.');
+          const cat = ['timelines', 'materials', 'payment'].includes(String(r.category)) ? String(r.category) : 'timelines';
+          const act = ['none', 'contact', 'materials'].includes(String(r.action_type)) ? String(r.action_type) : 'none';
+          await execSql(
+            'INSERT INTO faqs (id, category, question_en, question_am, answer_en, answer_am, highlight_en, highlight_am, action_type, sort_order, is_published, created_at, updated_at, deleted_at, created_by, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+              id,
+              cat,
+              trunc(r.question_en ?? '', 500),
+              trunc(r.question_am ?? '', 500),
+              String(r.answer_en ?? ''),
+              String(r.answer_am ?? ''),
+              trunc(r.highlight_en ?? '', 300),
+              trunc(r.highlight_am ?? '', 300),
+              act,
+              Number(r.sort_order ?? 0),
+              r.is_published ? 1 : 0,
+              toTs(r.created_at, nowSql),
+              toTs(r.updated_at, nowSql),
+              toTs(r.deleted_at, null),
+              resolveUser(r.created_by),
+              resolveUser(r.updated_by),
+            ],
+            conn,
+          );
+        }
+        restoredCounts.faqs = faqRows.length;
+
+        // 21. estimator_trades
+        const etRows = getRows('estimator_trades');
+        for (const r of etRows) {
+          const id = Number(r.id ?? 0);
+          if (id <= 0) apiError(400, 'Invalid estimator_trades ID in backup.');
+          await execSql(
+            'INSERT INTO estimator_trades (id, trade_key, label_en, label_am, labor_min_per_day, labor_max_per_day, base_days, crew_size, labor_min_per_sqm, labor_max_per_sqm, labor_billing_mode, sort_order, is_active, created_at, updated_at, deleted_at, created_by, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+              id,
+              trunc(r.trade_key ?? '', 100),
+              trunc(r.label_en ?? '', 160),
+              trunc(r.label_am ?? '', 160),
+              Math.max(0, Number(r.labor_min_per_day ?? 600)),
+              Math.max(0, Number(r.labor_max_per_day ?? 1000)),
+              Math.max(1, Number(r.base_days ?? 10)),
+              Math.max(1, Number(r.crew_size ?? 3)),
+              Math.max(0, Number(r.labor_min_per_sqm ?? 500)),
+              Math.max(0, Number(r.labor_max_per_sqm ?? 800)),
+              r.labor_billing_mode === 'per_sqm' ? 'per_sqm' : 'per_day',
+              Number(r.sort_order ?? 1),
+              r.is_active ? 1 : 0,
+              toTs(r.created_at, nowSql),
+              toTs(r.updated_at, nowSql),
+              toTs(r.deleted_at, null),
+              resolveUser(r.created_by),
+              resolveUser(r.updated_by),
+            ],
+            conn,
+          );
+          estTradeIds.add(id);
+        }
+        restoredCounts.estimator_trades = etRows.length;
+
+        // 22. estimator_trade_materials
+        const etmRows = getRows('estimator_trade_materials');
+        for (const r of etmRows) {
+          const id = Number(r.id ?? 0);
+          const tid = Number(r.estimator_trade_id ?? 0);
+          if (id <= 0 || !estTradeIds.has(tid)) {
+            apiError(400, 'Backup contains an estimator recipe referencing a missing trade.');
+          }
+          const midRaw = r.material_id !== null && r.material_id !== undefined ? Number(r.material_id) : null;
+          const mid = midRaw !== null && materialIds.has(midRaw) ? midRaw : null;
+          await execSql(
+            'INSERT INTO estimator_trade_materials (id, estimator_trade_id, material_id, category_fallback, units_per_sqm, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+              id,
+              tid,
+              mid,
+              trunc(r.category_fallback ?? 'cement', 40),
+              Math.max(0, Number(r.units_per_sqm ?? 1)),
+              Number(r.sort_order ?? 1),
+              toTs(r.created_at, nowSql),
+              toTs(r.updated_at, nowSql),
+            ],
+            conn,
+          );
+        }
+        restoredCounts.estimator_trade_materials = etmRows.length;
+
+        // 23. inquiries
+        const inqRows = getRows('inquiries');
+        for (const r of inqRows) {
+          const id = Number(r.id ?? 0);
+          if (id <= 0) apiError(400, 'Invalid inquiries ID in backup.');
+          const tp = ['quote', 'material_price', 'property', 'general'].includes(String(r.type)) ? String(r.type) : 'quote';
+          const st = ['new', 'contacted', 'quoted', 'won', 'closed'].includes(String(r.status)) ? String(r.status) : 'new';
+          const mid = r.material_id !== null && r.material_id !== undefined && materialIds.has(Number(r.material_id)) ? Number(r.material_id) : null;
+          const sid = r.supplier_id !== null && r.supplier_id !== undefined && supplierIds.has(Number(r.supplier_id)) ? Number(r.supplier_id) : null;
+          const pid = r.property_id !== null && r.property_id !== undefined && propertyIds.has(Number(r.property_id)) ? Number(r.property_id) : null;
+          await execSql(
+            'INSERT INTO inquiries (id, reference_code, type, status, is_read, customer_name, phone, email, property_type, area_sqm, message, material_id, supplier_id, quoted_price, property_id, source_page, assigned_to, created_at, updated_at, created_by, updated_by, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+              id,
+              trunc(r.reference_code ?? `MF-RESTORE-${id}`, 32),
+              tp,
+              st,
+              r.is_read ? 1 : 0,
+              trunc(r.customer_name ?? '', 160),
+              trunc(r.phone ?? '', 40),
+              r.email !== null && r.email !== undefined ? trunc(r.email, 191) : null,
+              r.property_type !== null && r.property_type !== undefined ? trunc(r.property_type, 80) : null,
+              r.area_sqm !== null && r.area_sqm !== undefined ? trunc(r.area_sqm, 40) : null,
+              String(r.message ?? ''),
+              mid,
+              sid,
+              r.quoted_price !== null && r.quoted_price !== undefined && r.quoted_price !== '' ? Number(r.quoted_price) : null,
+              pid,
+              r.source_page !== null && r.source_page !== undefined ? trunc(r.source_page, 191) : null,
+              resolveUser(r.assigned_to),
+              toTs(r.created_at, nowSql),
+              toTs(r.updated_at, nowSql),
+              resolveUser(r.created_by),
+              resolveUser(r.updated_by),
+              toTs(r.deleted_at, null),
+            ],
+            conn,
+          );
+          inquiryIds.add(id);
+        }
+        restoredCounts.inquiries = inqRows.length;
+
+        // 24. inquiry_trades
+        const itRows = getRows('inquiry_trades');
+        for (const r of itRows) {
+          const id = Number(r.id ?? 0);
+          const iid = Number(r.inquiry_id ?? 0);
+          if (id <= 0 || !inquiryIds.has(iid)) {
+            apiError(400, 'Backup contains an inquiry trade referencing a missing inquiry.');
+          }
+          await execSql(
+            'INSERT INTO inquiry_trades (id, inquiry_id, trade, created_at) VALUES (?, ?, ?, ?)',
+            [id, iid, trunc(r.trade ?? '', 80), toTs(r.created_at, nowSql)],
+            conn,
+          );
+        }
+        restoredCounts.inquiry_trades = itRows.length;
+
+        // 25. inquiry_notes
+        const inRows = getRows('inquiry_notes');
+        for (const r of inRows) {
+          const id = Number(r.id ?? 0);
+          const iid = Number(r.inquiry_id ?? 0);
+          if (id <= 0 || !inquiryIds.has(iid)) {
+            apiError(400, 'Backup contains an inquiry note referencing a missing inquiry.');
+          }
+          await execSql(
+            'INSERT INTO inquiry_notes (id, inquiry_id, user_id, note, created_at) VALUES (?, ?, ?, ?, ?)',
+            [id, iid, resolveUser(r.user_id), String(r.note ?? ''), toTs(r.created_at, nowSql)],
+            conn,
+          );
+        }
+        restoredCounts.inquiry_notes = inRows.length;
+
+        // 26. notification_log
+        const nlRows = getRows('notification_log');
+        for (const r of nlRows) {
+          const id = Number(r.id ?? 0);
+          if (id <= 0) apiError(400, 'Invalid notification_log ID in backup.');
+          const iid = r.inquiry_id !== null && r.inquiry_id !== undefined && inquiryIds.has(Number(r.inquiry_id)) ? Number(r.inquiry_id) : null;
+          await execSql(
+            'INSERT INTO notification_log (id, inquiry_id, to_email, subject, status, error, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [
+              id,
+              iid,
+              trunc(r.to_email ?? '', 191),
+              trunc(r.subject ?? '', 255),
+              r.status === 'failed' ? 'failed' : 'sent',
+              r.error !== null && r.error !== undefined ? String(r.error) : null,
+              toTs(r.created_at, nowSql),
+            ],
+            conn,
+          );
+        }
+        restoredCounts.notification_log = nlRows.length;
+
+        // 27. activity_log
+        const alRows = getRows('activity_log');
+        const validActions = ['login', 'logout', 'create', 'update', 'delete', 'restore', 'import', 'setting'];
+        for (const r of alRows) {
+          const id = Number(r.id ?? 0);
+          if (id <= 0) apiError(400, 'Invalid activity_log ID in backup.');
+          const act = validActions.includes(String(r.action)) ? String(r.action) : 'setting';
+          await execSql(
+            'INSERT INTO activity_log (id, user_id, action, module, record_id, summary, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [
+              id,
+              resolveUser(r.user_id),
+              act,
+              trunc(r.module ?? 'system', 60),
+              r.record_id !== null && r.record_id !== undefined ? trunc(r.record_id, 64) : null,
+              trunc(r.summary ?? '', 500),
+              toTs(r.created_at, nowSql),
+            ],
+            conn,
+          );
+        }
+        restoredCounts.activity_log = alRows.length;
+
+        await logActivity(req, uid, 'restore', 'system', 'backup', 'Restored full database backup (admin accounts preserved)', conn);
+      });
+
+      return {
+        status: 200,
+        body: {
+          ok: true,
+          restoredCounts,
+          restoredAt: new Date().toISOString(),
+        },
+      };
     }
   }
 
