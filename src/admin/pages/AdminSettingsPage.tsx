@@ -1,10 +1,13 @@
 import {useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent} from 'react';
 import {
   AlertTriangle,
+  CheckCircle2,
   Database,
   Download,
+  FolderUp,
   Mail,
   Plus,
+  RefreshCw,
   RotateCcw,
   Save,
   Send,
@@ -16,6 +19,8 @@ import {adminApi} from '../api/mockApi';
 import {useAdminAuth} from '../context/AdminAuthContext';
 import {useToast} from '../context/ToastContext';
 import type {
+  MediaAuditSummary,
+  MediaUploadFilePayload,
   NotificationLogEntry,
   SiteSettings,
   SystemBackupEnvelope,
@@ -58,6 +63,25 @@ export default function AdminSettingsPage() {
   const [resetConfirmText, setResetConfirmText] = useState('');
   const [resetting, setResetting] = useState(false);
 
+  const mediaFilesInputRef = useRef<HTMLInputElement | null>(null);
+  const [mediaAudit, setMediaAudit] = useState<MediaAuditSummary | null>(null);
+  const [loadingMediaAudit, setLoadingMediaAudit] = useState(false);
+  const [uploadingMediaFiles, setUploadingMediaFiles] = useState(false);
+  const [mediaUploadStatus, setMediaUploadStatus] = useState<string | null>(null);
+  const [showMissingMediaList, setShowMissingMediaList] = useState(false);
+
+  const refreshMediaAudit = useCallback(async () => {
+    if (!user) return;
+    setLoadingMediaAudit(true);
+    try {
+      setMediaAudit(await adminApi.system.getMediaAudit(user));
+    } catch {
+      // Non-fatal if audit endpoint is unavailable
+    } finally {
+      setLoadingMediaAudit(false);
+    }
+  }, [user]);
+
   const load = useCallback(async () => {
     if (!user) return;
     setLoading(true);
@@ -68,10 +92,11 @@ export default function AdminSettingsPage() {
       ]);
       setSettings(s);
       setNotifLog(n);
+      void refreshMediaAudit();
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [refreshMediaAudit, user]);
 
   useEffect(() => {
     void load();
@@ -242,6 +267,79 @@ export default function AdminSettingsPage() {
       showToast(err instanceof Error ? err.message : 'Failed to reset data.', 'error');
     } finally {
       setResetting(false);
+    }
+  };
+
+  const handleUploadMediaFiles = async (e: ChangeEvent<HTMLInputElement>) => {
+    const selected = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    if (!user || selected.length === 0) return;
+
+    const validFiles = selected.filter((f) => f.size > 0 && f.size <= 16 * 1024 * 1024);
+    if (validFiles.length === 0) {
+      showToast('No valid files selected (files must be under 16 MB each).', 'error');
+      return;
+    }
+
+    const readBase64 = (file: File) =>
+      new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const res = String(reader.result ?? '');
+          const idx = res.indexOf('base64,');
+          resolve(idx >= 0 ? res.slice(idx + 7) : res);
+        };
+        reader.onerror = () => reject(new Error(`Unable to read "${file.name}".`));
+        reader.readAsDataURL(file);
+      });
+
+    setUploadingMediaFiles(true);
+    setMediaUploadStatus(`Preparing ${validFiles.length} file(s)...`);
+    let totalSaved = 0;
+    let totalMatched = 0;
+
+    try {
+      let batch: MediaUploadFilePayload[] = [];
+      let batchBytes = 0;
+
+      const flushBatch = async (processedCount: number) => {
+        if (batch.length === 0) return;
+        setMediaUploadStatus(`Uploading ${processedCount} of ${validFiles.length} file(s)...`);
+        const summary = await adminApi.system.uploadMediaFiles(user, batch);
+        totalSaved += summary.uploadedCount;
+        totalMatched += summary.matchedMissingCount;
+        batch = [];
+        batchBytes = 0;
+      };
+
+      for (let i = 0; i < validFiles.length; i++) {
+        const file = validFiles[i];
+        const b64 = await readBase64(file);
+        batch.push({
+          filename: file.name,
+          mimeType: file.type || undefined,
+          dataBase64: b64,
+        });
+        batchBytes += file.size;
+
+        if (batch.length >= 4 || batchBytes >= 4 * 1024 * 1024 || i === validFiles.length - 1) {
+          await flushBatch(i + 1);
+        }
+      }
+
+      await Promise.all([refreshMediaAudit(), refreshPublicData()]);
+      const skipped = selected.length - validFiles.length;
+      const summaryText = `Uploaded ${totalSaved} media file(s)${
+        totalMatched > 0 ? ` (${totalMatched} matched database records)` : ''
+      }${skipped > 0 ? ` · ${skipped} oversized skipped` : ''}.`;
+      setMediaUploadStatus(summaryText);
+      showToast(summaryText);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to upload media files.';
+      setMediaUploadStatus(msg);
+      showToast(msg, 'error');
+    } finally {
+      setUploadingMediaFiles(false);
     }
   };
 
@@ -950,6 +1048,100 @@ export default function AdminSettingsPage() {
               <span>Reset All Data...</span>
             </button>
           </div>
+        </div>
+
+        {/* Media Files Audit & Direct Batch Recovery */}
+        <div className="space-y-3 rounded-lg border border-stone-200 bg-stone-50/60 p-4 dark:border-stone-800 dark:bg-stone-900/40">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <FolderUp className="h-4 w-4 text-[#CA8A04] dark:text-[#FACC15]" />
+                <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">
+                  Media Files Recovery (<code className="font-mono text-xs">/uploads</code>)
+                </h3>
+                {mediaAudit && (
+                  <StatusBadge
+                    label={
+                      mediaAudit.missingCount > 0
+                        ? `${mediaAudit.missingCount} missing of ${mediaAudit.totalUploads}`
+                        : mediaAudit.totalUploads > 0
+                          ? `All ${mediaAudit.presentCount} files ready`
+                          : 'No upload files in DB'
+                    }
+                    variant={mediaAudit.missingCount > 0 ? 'amber' : 'green'}
+                  />
+                )}
+              </div>
+              <p className="text-xs leading-relaxed text-stone-600 dark:text-stone-300">
+                If restored projects, properties, or materials show &ldquo;File missing&rdquo;, select all files from your local{' '}
+                <code className="font-mono text-[11px]">public/api/uploads</code> folder (Ctrl+A) to upload and persist them directly into MySQL.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={loadingMediaAudit || uploadingMediaFiles}
+                onClick={() => void refreshMediaAudit()}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:border-[#0284C7] hover:text-[#0369A1] disabled:opacity-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${loadingMediaAudit ? 'animate-spin' : ''}`} />
+                <span>Check Files</span>
+              </button>
+              <input
+                ref={mediaFilesInputRef}
+                type="file"
+                multiple
+                accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
+                onChange={(e) => void handleUploadMediaFiles(e)}
+                className="hidden"
+              />
+              <button
+                type="button"
+                disabled={uploadingMediaFiles}
+                onClick={() => mediaFilesInputRef.current?.click()}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#CA8A04] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0284C7] disabled:opacity-50 dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                <span>{uploadingMediaFiles ? 'Uploading...' : 'Upload Media Files from PC'}</span>
+              </button>
+            </div>
+          </div>
+
+          {mediaUploadStatus && (
+            <div className="flex items-center gap-2 rounded-md border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-stone-700 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              <span>{mediaUploadStatus}</span>
+            </div>
+          )}
+
+          {mediaAudit && mediaAudit.missingCount > 0 && (
+            <div className="space-y-2 border-t border-stone-200 pt-2.5 dark:border-stone-800">
+              <button
+                type="button"
+                onClick={() => setShowMissingMediaList((prev) => !prev)}
+                className="text-xs font-semibold text-[#0369A1] hover:underline dark:text-[#7DD3FC]"
+              >
+                {showMissingMediaList
+                  ? 'Hide missing filenames'
+                  : `Show ${mediaAudit.missingCount} missing filename(s)`}
+              </button>
+              {showMissingMediaList && (
+                <ul className="max-h-40 divide-y divide-stone-200 overflow-y-auto rounded-md border border-stone-200 bg-white text-xs dark:divide-stone-800 dark:border-stone-800 dark:bg-stone-950">
+                  {mediaAudit.missingFiles.map((mf) => (
+                    <li key={mf.filename} className="flex items-center justify-between gap-2 px-3 py-1.5">
+                      <code className="truncate font-mono text-[11px] text-stone-800 dark:text-stone-200">
+                        {mf.filename}
+                      </code>
+                      <span className="shrink-0 text-[11px] text-amber-700 dark:text-amber-300">
+                        Missing
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </div>
       </section>
 

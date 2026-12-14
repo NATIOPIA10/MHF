@@ -16,6 +16,9 @@ import type {
   DashboardSummary,
   Inquiry,
   InquiryStatus,
+  MediaAuditSummary,
+  MediaFilesUploadSummary,
+  MediaUploadFilePayload,
   NotificationLogEntry,
   PriceHistoryEntry,
   PublicAdminUser,
@@ -288,6 +291,11 @@ export interface AdminApi {
       mode: SystemResetMode,
       confirmText: string,
     ): Promise<SystemResetSummary>;
+    getMediaAudit(actor: PublicAdminUser): Promise<MediaAuditSummary>;
+    uploadMediaFiles(
+      actor: PublicAdminUser,
+      files: MediaUploadFilePayload[],
+    ): Promise<MediaFilesUploadSummary>;
   };
 
   resetDemoData(actor: PublicAdminUser): Promise<void>;

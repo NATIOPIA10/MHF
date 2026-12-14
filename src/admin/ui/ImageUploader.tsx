@@ -1,4 +1,4 @@
-import {useRef, useState, type DragEvent} from 'react';
+import {useEffect, useRef, useState, type DragEvent} from 'react';
 import {ArrowLeft, ArrowRight, ImagePlus, Star, Trash2, UploadCloud} from 'lucide-react';
 
 // PRODUCTION PHP NOTE: When connected to the PHP backend, upload resized/re-encoded images
@@ -130,7 +130,12 @@ export function ImageUploader({
   const [lastStats, setLastStats] = useState<UploadStats[]>([]);
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
 
+  useEffect(() => {
+    setBrokenImages({});
+  }, [images]);
+
   const isSingle = maxImages === 1;
+  const hasBrokenImage = images.some((src) => Boolean(brokenImages[src]));
 
   const handleFiles = async (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
@@ -310,6 +315,14 @@ export function ImageUploader({
                   <img
                     src={src}
                     alt={`Uploaded preview ${index + 1}`}
+                    onLoad={() =>
+                      setBrokenImages((prev) => {
+                        if (!prev[src]) return prev;
+                        const next = {...prev};
+                        delete next[src];
+                        return next;
+                      })
+                    }
                     onError={() => setBrokenImages((prev) => ({...prev, [src]: true}))}
                     className="h-24 w-full object-cover"
                   />
@@ -371,6 +384,13 @@ export function ImageUploader({
             );
           })}
         </div>
+      )}
+
+      {hasBrokenImage && (
+        <p className="rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/35 dark:text-amber-200">
+          One or more uploaded image files are missing on the server. Remove &amp; re-upload them here, or restore your upload files in{' '}
+          <span className="font-semibold">Site Settings → Media Files Recovery</span>.
+        </p>
       )}
     </div>
   );

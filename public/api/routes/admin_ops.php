@@ -1233,6 +1233,7 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
             $uploadDirs = [
                 dirname(__DIR__) . DIRECTORY_SEPARATOR . 'uploads',
                 dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'uploads',
+                dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'uploads',
             ];
             $blobCandidates = [];
             foreach (($tablesData['media'] ?? []) as $mRow) {
@@ -1252,8 +1253,8 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                 }
             }
             foreach ($blobCandidates as $cand) {
-                $sn = $cand['sn'];
-                if ($sn === '' || !preg_match('#/uploads/([a-zA-Z0-9._-]+)$#', $sn, $um)) {
+                $sn = strtok($cand['sn'], '?');
+                if (!is_string($sn) || $sn === '' || !preg_match('#(?:^|/)uploads/([a-zA-Z0-9._-]+)$#i', $sn, $um)) {
                     continue;
                 }
                 $canonicalSn = '/uploads/' . $um[1];
@@ -1407,8 +1408,8 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                         if (!is_array($blob)) {
                             continue;
                         }
-                        $sn = trim((string) ($blob['stored_name'] ?? ''));
-                        if (!preg_match('#/uploads/([a-zA-Z0-9._-]+)$#', $sn, $um)) {
+                        $sn = strtok(trim((string) ($blob['stored_name'] ?? '')), '?');
+                        if (!is_string($sn) || !preg_match('#(?:^|/)uploads/([a-zA-Z0-9._-]+)$#i', $sn, $um)) {
                             continue;
                         }
                         $b64 = preg_replace('/\s+/', '', (string) ($blob['data_base64'] ?? ''));
@@ -2569,6 +2570,107 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                 error_log('System reset error: ' . $e->getMessage());
                 apiError(500, 'Unable to reset database. All existing data remains unchanged.');
             }
+        }
+        if ($method === 'GET' && $action === 'media-audit' && !isset($segments[2])) {
+            $uploadDirs = [
+                dirname(__DIR__) . DIRECTORY_SEPARATOR . 'uploads',
+                dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'uploads',
+                dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'uploads',
+            ];
+            $candidates = [];
+            $register = static function (string $rawPath, string $orig = '') use (&$candidates): void {
+                $clean = strtok(trim($rawPath), '?');
+                if (!is_string($clean) || !preg_match('#(?:^|/)uploads/([a-zA-Z0-9._-]+)$#i', $clean, $m)) {
+                    return;
+                }
+                $fn = $m[1];
+                if (!isset($candidates[$fn])) {
+                    $candidates[$fn] = [
+                        'storedName'   => '/uploads/' . $fn,
+                        'filename'     => $fn,
+                        'originalName' => $orig !== '' ? $orig : $fn,
+                    ];
+                }
+            };
+            foreach ($pdo->query('SELECT stored_name, original_name FROM media WHERE deleted_at IS NULL ORDER BY id ASC')->fetchAll() as $mRow) {
+                $register((string) ($mRow['stored_name'] ?? ''), (string) ($mRow['original_name'] ?? ''));
+            }
+            $brandVal = $pdo->query("SELECT setting_value FROM settings WHERE setting_key = 'brand_logo' AND deleted_at IS NULL LIMIT 1")->fetchColumn();
+            if (is_string($brandVal) && $brandVal !== '') {
+                $register($brandVal, 'brand_logo');
+            }
+
+            $presentCount = 0;
+            $missingFiles = [];
+            foreach ($candidates as $fn => $info) {
+                $found = false;
+                foreach ($uploadDirs as $dir) {
+                    if (is_file($dir . DIRECTORY_SEPARATOR . $fn)) {
+                        $found = true;
+                        break;
+                    }
+                }
+                if ($found) {
+                    $presentCount++;
+                } else {
+                    $missingFiles[] = $info;
+                }
+            }
+            apiJson([
+                'totalUploads' => count($candidates),
+                'presentCount' => $presentCount,
+                'missingCount' => count($missingFiles),
+                'missingFiles' => $missingFiles,
+            ]);
+        }
+
+        if ($method === 'POST' && $action === 'upload-media-files' && !isset($segments[2])) {
+            $body = readJsonBody();
+            $files = is_array($body['files'] ?? null) ? $body['files'] : [];
+            if (count($files) === 0) {
+                apiError(400, 'Select at least one media file to upload.');
+            }
+            if (count($files) > 40) {
+                apiError(400, 'Upload at most 40 files per batch.');
+            }
+
+            $uploadDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'uploads';
+            if (!is_dir($uploadDir) && !@mkdir($uploadDir, 0755, true) && !is_dir($uploadDir)) {
+                apiError(500, 'Unable to create uploads directory.');
+            }
+
+            $savedFilenames = [];
+            foreach ($files as $item) {
+                if (!is_array($item)) {
+                    continue;
+                }
+                $base = basename(trim((string) ($item['filename'] ?? '')));
+                $base = preg_replace('/[^a-zA-Z0-9._-]/', '_', $base) ?: '';
+                if ($base === '' || !preg_match('/^[a-zA-Z0-9._-]+$/', $base)) {
+                    apiError(400, 'Invalid media filename.');
+                }
+                $rawB64 = preg_replace('/^data:[^;]+;base64,/i', '', (string) ($item['dataBase64'] ?? ''));
+                $rawB64 = preg_replace('/\s+/', '', (string) $rawB64);
+                $bin = is_string($rawB64) && $rawB64 !== '' ? base64_decode($rawB64, true) : false;
+                if (!is_string($bin) || strlen($bin) < 12 || strlen($bin) > 16 * 1024 * 1024) {
+                    apiError(400, 'Invalid or oversized media file.');
+                }
+                $imgInfo = @getimagesizefromstring($bin);
+                $isVideo = substr($bin, 0, 4) === "\x1A\x45\xDF\xA3" || substr($bin, 4, 4) === 'ftyp';
+                if (!is_array($imgInfo) && !$isVideo) {
+                    apiError(400, 'Unsupported media file format.');
+                }
+                if (@file_put_contents($uploadDir . DIRECTORY_SEPARATOR . $base, $bin) === false) {
+                    apiError(500, 'Unable to write uploaded media file.');
+                }
+                $savedFilenames[] = $base;
+            }
+            apiJson([
+                'ok'                  => true,
+                'uploadedCount'       => count($savedFilenames),
+                'matchedMissingCount' => count($savedFilenames),
+                'savedFilenames'      => $savedFilenames,
+            ]);
         }
     }
 

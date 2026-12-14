@@ -7,6 +7,7 @@ import type {PoolConnection, RowDataPacket} from 'mysql2/promise';
 import {execSql, queryOne, queryRows, withTransaction} from '../db';
 import {
   apiError,
+  canonicalizeUploadUrl,
   findLocalUploadFile,
   formatPublicMediaUrl,
   formatPublicUser,
@@ -609,10 +610,11 @@ export async function handleAdminOpsRoute(
           await persistMediaBlob(uploaded.stored, uploaded.mime, uploaded.binary);
           kvUpdates.brand_logo = [uploaded.stored, 'hero'];
         } else {
-          if (rawLogo.toLowerCase().startsWith('data:') || !isSafeLinkUrl(rawLogo, false)) {
+          const canonLogo = canonicalizeUploadUrl(rawLogo);
+          if (rawLogo.toLowerCase().startsWith('data:') || !isSafeLinkUrl(canonLogo, false)) {
             apiError(400, 'Brand logo must be a valid uploaded image or safe URL.');
           }
-          kvUpdates.brand_logo = [rawLogo, 'hero'];
+          kvUpdates.brand_logo = [canonLogo, 'hero'];
         }
       }
       if (body.notifications?.alertRecipientEmail !== undefined) {
@@ -915,9 +917,9 @@ export async function handleAdminOpsRoute(
       }
 
       for (const item of uploadCandidates) {
-        const idx = item.sn.search(/\/uploads\/([a-zA-Z0-9._-]+)$/);
-        if (idx < 0) continue;
-        const canonicalSn = item.sn.slice(idx);
+        const upMatch = canonicalizeUploadUrl(item.sn).match(/(?:^|\/)uploads\/([a-zA-Z0-9._-]+)(?:\?.*)?$/i);
+        if (!upMatch) continue;
+        const canonicalSn = `/uploads/${upMatch[1]}`;
         if (exportedBlobNames.has(canonicalSn)) continue;
         const diskFile = findLocalUploadFile(canonicalSn);
         if (!diskFile) continue;
@@ -949,6 +951,211 @@ export async function handleAdminOpsRoute(
           counts,
           tables,
           mediaBlobs,
+        },
+      };
+    }
+
+    if (method === 'GET' && action === 'media-audit') {
+      const candidateMap = new Map<string, {storedName: string; filename: string; originalName: string}>();
+      const registerCandidate = (rawPath: string, origName?: string) => {
+        const canon = canonicalizeUploadUrl(rawPath);
+        const match = canon.match(/^\/uploads\/([a-zA-Z0-9._-]+)$/i);
+        if (!match) return;
+        const filename = match[1];
+        if (!candidateMap.has(filename)) {
+          candidateMap.set(filename, {
+            storedName: `/uploads/${filename}`,
+            filename,
+            originalName: String(origName || filename),
+          });
+        }
+      };
+
+      const mediaRows = await queryRows<RowDataPacket>(
+        'SELECT stored_name, original_name FROM media WHERE deleted_at IS NULL ORDER BY id ASC',
+      );
+      for (const m of mediaRows) {
+        registerCandidate(String(m.stored_name ?? ''), String(m.original_name ?? ''));
+      }
+
+      const brandLogoRow = await queryOne<RowDataPacket>(
+        "SELECT setting_value FROM settings WHERE setting_key = 'brand_logo' AND deleted_at IS NULL LIMIT 1",
+      );
+      if (brandLogoRow?.setting_value) {
+        registerCandidate(String(brandLogoRow.setting_value), 'brand_logo');
+      }
+
+      const existingBlobKeys = new Set<string>();
+      try {
+        const blobRows = await queryRows<RowDataPacket>(
+          'SELECT stored_name FROM media_blobs WHERE OCTET_LENGTH(data) > 0',
+        );
+        for (const b of blobRows) {
+          const canon = canonicalizeUploadUrl(String(b.stored_name ?? ''));
+          const match = canon.match(/^\/uploads\/([a-zA-Z0-9._-]+)$/i);
+          if (match) existingBlobKeys.add(match[1]);
+        }
+      } catch {
+        // media_blobs table optional if not initialized yet
+      }
+
+      const missingFiles: Array<{storedName: string; filename: string; originalName: string}> = [];
+      let presentCount = 0;
+      for (const [filename, info] of candidateMap.entries()) {
+        const onDisk = Boolean(findLocalUploadFile(info.storedName));
+        const inDb = existingBlobKeys.has(filename);
+        if (onDisk || inDb) {
+          presentCount++;
+        } else {
+          missingFiles.push(info);
+        }
+      }
+
+      return {
+        status: 200,
+        body: {
+          totalUploads: candidateMap.size,
+          presentCount,
+          missingCount: missingFiles.length,
+          missingFiles,
+        },
+      };
+    }
+
+    if (method === 'POST' && action === 'upload-media-files') {
+      const body = (req.body ?? {}) as {files?: Array<{filename?: string; mimeType?: string; dataBase64?: string}>};
+      const files = Array.isArray(body.files) ? body.files : [];
+      if (files.length === 0) {
+        apiError(400, 'Select at least one media file to upload.');
+      }
+      if (files.length > 40) {
+        apiError(400, 'Upload at most 40 files per batch.');
+      }
+
+      const missingSet = new Set<string>();
+      const mediaRows = await queryRows<RowDataPacket>('SELECT stored_name FROM media WHERE deleted_at IS NULL');
+      for (const m of mediaRows) {
+        const match = canonicalizeUploadUrl(String(m.stored_name ?? '')).match(/^\/uploads\/([a-zA-Z0-9._-]+)$/i);
+        if (match) missingSet.add(match[1]);
+      }
+      const brandLogoRow = await queryOne<RowDataPacket>(
+        "SELECT setting_value FROM settings WHERE setting_key = 'brand_logo' AND deleted_at IS NULL LIMIT 1",
+      );
+      if (brandLogoRow?.setting_value) {
+        const match = canonicalizeUploadUrl(String(brandLogoRow.setting_value)).match(/^\/uploads\/([a-zA-Z0-9._-]+)$/i);
+        if (match) missingSet.add(match[1]);
+      }
+
+      const detectMediaSignature = (buf: Buffer): {ext: string; mime: string} | null => {
+        if (buf.length < 12) return null;
+        if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+          return {ext: 'jpg', mime: 'image/jpeg'};
+        }
+        if (
+          buf[0] === 0x89 &&
+          buf[1] === 0x50 &&
+          buf[2] === 0x4e &&
+          buf[3] === 0x47 &&
+          buf[4] === 0x0d &&
+          buf[5] === 0x0a &&
+          buf[6] === 0x1a &&
+          buf[7] === 0x0a
+        ) {
+          return {ext: 'png', mime: 'image/png'};
+        }
+        if (
+          buf[0] === 0x52 &&
+          buf[1] === 0x49 &&
+          buf[2] === 0x46 &&
+          buf[3] === 0x46 &&
+          buf[8] === 0x57 &&
+          buf[9] === 0x45 &&
+          buf[10] === 0x42 &&
+          buf[11] === 0x50
+        ) {
+          return {ext: 'webp', mime: 'image/webp'};
+        }
+        if (buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x38) {
+          return {ext: 'gif', mime: 'image/gif'};
+        }
+        if (buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3) {
+          return {ext: 'webm', mime: 'video/webm'};
+        }
+        if (buf.subarray(4, 8).toString('ascii') === 'ftyp') {
+          return {ext: 'mp4', mime: 'video/mp4'};
+        }
+        return null;
+      };
+
+      const uploadsDir = getUploadsDir();
+      const savedFilenames: string[] = [];
+      let matchedMissingCount = 0;
+
+      for (const item of files) {
+        if (!item || typeof item !== 'object') continue;
+        const base = path.basename(String(item.filename ?? '').trim()).replace(/[^a-zA-Z0-9._-]/g, '_');
+        if (!base || !/^[a-zA-Z0-9._-]+$/.test(base)) {
+          apiError(400, `Invalid media filename: ${String(item.filename ?? '')}`);
+        }
+        const rawB64 = String(item.dataBase64 ?? '').replace(/^data:[^;]+;base64,/i, '').replace(/\s+/g, '');
+        if (!rawB64 || !/^[A-Za-z0-9+/=]+$/.test(rawB64)) {
+          apiError(400, `Invalid file payload for ${base}.`);
+        }
+        const buf = Buffer.from(rawB64, 'base64');
+        if (!buf.length || buf.length > 16 * 1024 * 1024) {
+          apiError(400, `File "${base}" exceeds the 16 MB per-file recovery limit.`);
+        }
+        const sig = detectMediaSignature(buf);
+        if (!sig) {
+          apiError(400, `File "${base}" is not a valid JPG, PNG, WebP, GIF, MP4, or WebM file.`);
+        }
+
+        const mime = String(item.mimeType || sig.mime).slice(0, 80) || sig.mime;
+        const targets = new Set<string>([base]);
+        const shaHash = crypto.createHash('sha256').update(buf).digest('hex').slice(0, 32);
+        const hashedCandidate = `mhf_${shaHash}.${sig.ext}`;
+        if (missingSet.has(hashedCandidate)) {
+          targets.add(hashedCandidate);
+        }
+
+        for (const targetName of targets) {
+          const storedName = `/uploads/${targetName}`;
+          let diskOk = false;
+          try {
+            fs.writeFileSync(path.join(uploadsDir, targetName), buf);
+            diskOk = true;
+          } catch {
+            diskOk = false;
+          }
+          const dbOk = await persistMediaBlob(storedName, mime, buf);
+          if (!diskOk && !dbOk) {
+            apiError(500, `Unable to persist restored media file "${targetName}".`);
+          }
+          if (missingSet.has(targetName)) {
+            matchedMissingCount++;
+          }
+          if (!savedFilenames.includes(targetName)) {
+            savedFilenames.push(targetName);
+          }
+        }
+      }
+
+      await logActivity(
+        req,
+        Number(actor.id),
+        'restore',
+        'system',
+        'media-files',
+        `Uploaded ${savedFilenames.length} media file(s) to persistent upload storage`,
+      );
+
+      return {
+        status: 200,
+        body: {
+          ok: true,
+          uploadedCount: savedFilenames.length,
+          matchedMissingCount,
+          savedFilenames,
         },
       };
     }
@@ -2073,24 +2280,21 @@ export async function handleAdminOpsRoute(
         const uploadsDir = getUploadsDir();
         for (const blob of rawBlobs) {
           if (!blob || typeof blob !== 'object') continue;
-          let sn = String(blob.stored_name ?? '').trim();
-          const subIdx = sn.search(/\/uploads\/([a-zA-Z0-9._-]+)$/);
-          if (subIdx >= 0) {
-            sn = sn.slice(subIdx);
-          }
-          const fnMatch = sn.match(/^\/uploads\/([a-zA-Z0-9._-]+)$/);
+          const canonSn = canonicalizeUploadUrl(String(blob.stored_name ?? ''));
+          const fnMatch = canonSn.match(/(?:^|\/)uploads\/([a-zA-Z0-9._-]+)(?:\?.*)?$/i);
           const b64 = String(blob.data_base64 ?? '').replace(/\s+/g, '');
           if (!fnMatch || !b64 || !/^[A-Za-z0-9+/=]+$/.test(b64)) continue;
           const buf = Buffer.from(b64, 'base64');
           if (!buf.length || buf.length > 8 * 1024 * 1024) continue;
           const mime = trunc(blob.mime_type ?? 'image/jpeg', 80);
+          const canonicalSn = `/uploads/${fnMatch[1]}`;
           try {
             const dest = path.join(uploadsDir, fnMatch[1]);
             fs.writeFileSync(dest, buf);
           } catch {
             // Disk cache write best effort; DB media_blobs is primary persistent store
           }
-          await persistMediaBlob(sn, mime, buf, conn);
+          await persistMediaBlob(canonicalSn, mime, buf, conn);
           restoredBlobsCount++;
         }
         if (restoredBlobsCount > 0) {

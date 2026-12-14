@@ -18,6 +18,9 @@ import type {
   DashboardSummary,
   Inquiry,
   InquiryStatus,
+  MediaAuditSummary,
+  MediaFilesUploadSummary,
+  MediaUploadFilePayload,
   NotificationLogEntry,
   PriceHistoryEntry,
   PublicAdminUser,
@@ -609,6 +612,14 @@ export function createPhpApi(): AdminApi {
       async resetAllData(_actor, mode, confirmText): Promise<SystemResetSummary> {
         return apiRequest<SystemResetSummary>('POST', '/system/reset', {
           body: {mode, confirm: confirmText},
+        });
+      },
+      async getMediaAudit(): Promise<MediaAuditSummary> {
+        return apiRequest<MediaAuditSummary>('GET', '/system/media-audit');
+      },
+      async uploadMediaFiles(_actor, files: MediaUploadFilePayload[]): Promise<MediaFilesUploadSummary> {
+        return apiRequest<MediaFilesUploadSummary>('POST', '/system/upload-media-files', {
+          body: {files},
         });
       },
     },

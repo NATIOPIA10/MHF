@@ -61,6 +61,51 @@ const EMPTY_FORM: ProjectFormState = {
   galleryOrder: 1,
 };
 
+function ProjectThumb({
+  images,
+  coverIndex,
+  title,
+}: {
+  images: string[];
+  coverIndex: number;
+  title: string;
+}) {
+  const ordered = images.length
+    ? [images[coverIndex] ?? images[0], ...images.filter((_, idx) => idx !== coverIndex)].filter(Boolean)
+    : [];
+  const [candidateIdx, setCandidateIdx] = useState(0);
+
+  useEffect(() => {
+    setCandidateIdx(0);
+  }, [images, coverIndex]);
+
+  if (ordered.length === 0) {
+    return (
+      <div className="flex h-10 w-14 shrink-0 items-center justify-center rounded-md bg-stone-200 text-xs font-semibold text-stone-600 dark:bg-stone-800 dark:text-stone-300">
+        No img
+      </div>
+    );
+  }
+
+  const activeSrc = ordered[candidateIdx];
+  if (!activeSrc) {
+    return (
+      <div className="flex h-10 w-14 shrink-0 items-center justify-center rounded-md border border-amber-200 bg-amber-50 text-[10px] font-semibold text-amber-700 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300">
+        Missing
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={activeSrc}
+      alt={title}
+      onError={() => setCandidateIdx((prev) => prev + 1)}
+      className="h-10 w-14 shrink-0 rounded-md object-cover"
+    />
+  );
+}
+
 export default function AdminProjectsPage() {
   const {refreshPublicData} = useAppContext();
   const {user} = useAdminAuth();
@@ -244,17 +289,7 @@ export default function AdminProjectsPage() {
       sortValue: (r) => r.title.en,
       render: (r) => (
         <div className="flex items-center gap-3">
-          {r.images[r.coverIndex] ? (
-            <img
-              src={r.images[r.coverIndex]}
-              alt={r.title.en}
-              className="h-10 w-14 shrink-0 rounded-md object-cover"
-            />
-          ) : (
-            <div className="flex h-10 w-14 shrink-0 items-center justify-center rounded-md bg-stone-200 text-xs font-semibold text-stone-600 dark:bg-stone-800 dark:text-stone-300">
-              No img
-            </div>
-          )}
+          <ProjectThumb images={r.images} coverIndex={r.coverIndex} title={r.title.en} />
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <p className="truncate font-semibold">{r.title.en}</p>

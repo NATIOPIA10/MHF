@@ -467,3 +467,29 @@ export interface SystemResetSummary {
   resetAt: string;
 }
 
+export interface MediaAuditMissingFile {
+  storedName: string;
+  filename: string;
+  originalName: string;
+}
+
+export interface MediaAuditSummary {
+  totalUploads: number;
+  presentCount: number;
+  missingCount: number;
+  missingFiles: MediaAuditMissingFile[];
+}
+
+export interface MediaUploadFilePayload {
+  filename: string;
+  mimeType?: string;
+  dataBase64: string;
+}
+
+export interface MediaFilesUploadSummary {
+  ok: true;
+  uploadedCount: number;
+  matchedMissingCount: number;
+  savedFilenames: string[];
+}
+

@@ -220,6 +220,8 @@ export const adminApi: AdminApi = {
     exportBackup: async (...args) => (await resolveActiveApi()).system.exportBackup(...args),
     restoreBackup: async (...args) => (await resolveActiveApi()).system.restoreBackup(...args),
     resetAllData: async (...args) => (await resolveActiveApi()).system.resetAllData(...args),
+    getMediaAudit: async (...args) => (await resolveActiveApi()).system.getMediaAudit(...args),
+    uploadMediaFiles: async (...args) => (await resolveActiveApi()).system.uploadMediaFiles(...args),
   },
   resetDemoData: async (...args) => (await resolveActiveApi()).resetDemoData(...args),
 };

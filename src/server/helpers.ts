@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type {Request} from 'express';
 import type {PoolConnection, RowDataPacket} from 'mysql2/promise';
-import {execSql, queryOne} from './db';
+import {execSql, getPool, queryOne} from './db';
 
 export class ApiHttpError extends Error {
   status: number;
@@ -89,19 +89,74 @@ export function isSafeLinkUrl(url: string, allowHttp = false): boolean {
   return false;
 }
 
+export function canonicalizeUploadUrl(rawPath: string | null | undefined): string {
+  const trimmed = String(rawPath ?? '').trim();
+  if (!trimmed) return '';
+  if (trimmed.toLowerCase().startsWith('data:')) return trimmed;
+
+  const isLocalhostUrl = /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\//i.test(trimmed);
+  let candidatePath = trimmed;
+
+  if (isLocalhostUrl) {
+    try {
+      candidatePath = new URL(trimmed).pathname;
+    } catch {
+      return trimmed;
+    }
+  } else if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      const apiUp = parsed.pathname.match(/\/api\/uploads\/([a-zA-Z0-9._-]+)$/i);
+      if (apiUp) {
+        return `/uploads/${apiUp[1]}`;
+      }
+      return trimmed;
+    } catch {
+      return trimmed;
+    }
+  }
+
+  const noQuery = candidatePath.split('?')[0].trim();
+  const uploadMatch = noQuery.match(/(?:^|\/)(?:api\/)?uploads\/([a-zA-Z0-9._-]+)$/i);
+  if (uploadMatch) {
+    return `/uploads/${uploadMatch[1]}`;
+  }
+
+  const assetMatch = noQuery.match(/(?:^|\/)(assets|src\/assets)\/([a-zA-Z0-9._/-]+)$/i);
+  if (assetMatch) {
+    return `/${assetMatch[1].toLowerCase()}/${assetMatch[2]}`;
+  }
+
+  if (isLocalhostUrl) {
+    return candidatePath.startsWith('/') ? candidatePath : `/${candidatePath}`;
+  }
+
+  if (!trimmed.startsWith('/') && !trimmed.startsWith('#') && !trimmed.includes(':') && !trimmed.startsWith('//')) {
+    return `/${trimmed.replace(/^\/+/, '')}`;
+  }
+
+  return trimmed;
+}
+
 export function isValidStoredMediaRef(src: string | null | undefined): boolean {
   const trimmed = String(src ?? '').trim();
   if (!trimmed) return false;
   if (trimmed.toLowerCase().startsWith('data:')) {
-    return /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=\r\n]+$/i.test(trimmed);
+    return /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=\r\n]+$/i.test(trimmed);
   }
-  return isSafeLinkUrl(trimmed, true);
+  const canonical = canonicalizeUploadUrl(trimmed);
+  return isSafeLinkUrl(canonical, true);
 }
 
 export function formatPublicMediaUrl(rawPath: string | null | undefined): string | null {
   const trimmed = String(rawPath ?? '').trim();
-  if (!isValidStoredMediaRef(trimmed)) return null;
-  return trimmed;
+  if (!trimmed) return null;
+  if (trimmed.toLowerCase().startsWith('data:')) {
+    return isValidStoredMediaRef(trimmed) ? trimmed : null;
+  }
+  const canonical = canonicalizeUploadUrl(trimmed);
+  if (!isValidStoredMediaRef(canonical)) return null;
+  return canonical;
 }
 
 export function getUploadsDir(): string {
@@ -117,27 +172,33 @@ export async function persistMediaBlob(
   mimeType: string,
   binary: Buffer,
   conn?: PoolConnection,
-): Promise<void> {
-  if (!storedName || !binary.length) return;
+): Promise<boolean> {
+  if (!storedName || !binary.length) return false;
+  const target = (conn ?? getPool()) as PoolConnection | null;
+  if (!target) return false;
+  const canonicalName = canonicalizeUploadUrl(storedName) || storedName;
   try {
-    await execSql(
+    await target.query(
       'INSERT INTO media_blobs (stored_name, mime_type, size_bytes, data) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE mime_type = VALUES(mime_type), size_bytes = VALUES(size_bytes), data = VALUES(data)',
-      [storedName.slice(0, 191), mimeType.slice(0, 80), binary.length, binary],
-      conn,
+      [canonicalName.slice(0, 191), mimeType.slice(0, 80), binary.length, binary],
     );
+    return true;
   } catch (err) {
     console.warn('[MHF Media Blob Warning]', err instanceof Error ? err.message : err);
+    return false;
   }
 }
 
 export function findLocalUploadFile(storedUrl: string): string | null {
-  const clean = storedUrl.split('?')[0].trim();
-  const match = clean.match(/\/uploads\/([a-zA-Z0-9._-]+)$/);
+  const canonical = canonicalizeUploadUrl(storedUrl);
+  const clean = canonical.split('?')[0].trim();
+  const match = clean.match(/(?:^|\/)uploads\/([a-zA-Z0-9._-]+)$/i);
   if (!match) return null;
   const filename = match[1];
   const candidates = [
     path.join(getUploadsDir(), filename),
     path.resolve(process.cwd(), 'public', 'uploads', filename),
+    path.resolve(process.cwd(), 'public', 'api', 'uploads', filename),
     path.resolve(process.cwd(), 'dist', 'uploads', filename),
   ];
   for (const p of candidates) {
@@ -191,7 +252,7 @@ export async function resolveMediaId(
   if (!trimmed) return null;
 
   let storedName = trimmed;
-  let origName = path.basename(trimmed) || 'image';
+  let origName = path.basename(trimmed.split('?')[0]) || 'image';
   let mimeType = 'image/jpeg';
   let sizeBytes = 0;
 
@@ -206,8 +267,12 @@ export async function resolveMediaId(
     } catch (err) {
       apiError(400, err instanceof Error ? err.message : 'Invalid image upload.');
     }
-  } else if (!isSafeLinkUrl(trimmed, true)) {
-    apiError(400, 'Invalid media URL.');
+  } else {
+    storedName = canonicalizeUploadUrl(trimmed);
+    origName = path.basename(storedName.split('?')[0]) || origName;
+    if (!isSafeLinkUrl(storedName, true)) {
+      apiError(400, 'Invalid media URL.');
+    }
   }
 
   if (storedName.length > 191) {
@@ -215,13 +280,17 @@ export async function resolveMediaId(
   }
 
   const existing = await queryOne<RowDataPacket>(
-    'SELECT id, deleted_at FROM media WHERE stored_name = ? LIMIT 1',
-    [storedName],
+    'SELECT id, stored_name, deleted_at FROM media WHERE stored_name = ? OR stored_name = ? LIMIT 1',
+    [storedName, trimmed.slice(0, 191)],
     conn,
   );
   if (existing) {
-    if (existing.deleted_at !== null) {
-      await execSql('UPDATE media SET deleted_at = NULL WHERE id = ?', [Number(existing.id)], conn);
+    if (existing.deleted_at !== null || String(existing.stored_name) !== storedName) {
+      await execSql(
+        'UPDATE media SET deleted_at = NULL, stored_name = ? WHERE id = ?',
+        [storedName, Number(existing.id)],
+        conn,
+      );
     }
     return Number(existing.id);
   }

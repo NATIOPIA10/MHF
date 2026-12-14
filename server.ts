@@ -62,8 +62,8 @@ async function handleUploadRequest(req: Request, res: Response): Promise<void> {
     const healthy = await checkDbHealth();
     if (healthy) {
       const row = await queryOne<RowDataPacket>(
-        'SELECT mime_type, data FROM media_blobs WHERE stored_name = ? LIMIT 1',
-        [storedPath],
+        'SELECT mime_type, data FROM media_blobs WHERE stored_name = ? OR stored_name = ? LIMIT 1',
+        [storedPath, `uploads/${cleanPath}`],
       );
       if (row && row.data) {
         const buffer = Buffer.isBuffer(row.data) ? row.data : Buffer.from(row.data as Uint8Array);

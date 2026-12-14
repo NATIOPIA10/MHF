@@ -2,6 +2,9 @@ import {sha256Hex} from '../auth/crypto';
 import {assertPermission} from '../auth/permissions';
 import type {
   AdminDatabase,
+  MediaAuditSummary,
+  MediaFilesUploadSummary,
+  MediaUploadFilePayload,
   SystemBackupEnvelope,
   SystemResetSummary,
   SystemRestoreSummary,
@@ -964,6 +967,28 @@ export function createMockAdminOpsApi(): Omit<
           ok: true,
           mode,
           resetAt: nowIso(),
+        };
+      },
+
+      async getMediaAudit(actor): Promise<MediaAuditSummary> {
+        assertPermission(actor, 'settings:manage');
+        await simulateDelay(80, 150);
+        return {
+          totalUploads: 0,
+          presentCount: 0,
+          missingCount: 0,
+          missingFiles: [],
+        };
+      },
+
+      async uploadMediaFiles(actor, files: MediaUploadFilePayload[]): Promise<MediaFilesUploadSummary> {
+        assertPermission(actor, 'settings:manage');
+        await simulateDelay(120, 220);
+        return {
+          ok: true,
+          uploadedCount: files.length,
+          matchedMissingCount: 0,
+          savedFilenames: files.map((f) => f.filename),
         };
       },
     },
