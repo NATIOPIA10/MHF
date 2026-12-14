@@ -214,6 +214,7 @@ export async function bootstrapOwnerFromEnvIfNeeded(targetPool?: Pool): Promise<
     'INSERT INTO activity_log (user_id, action, module, record_id, summary) VALUES (?, ?, ?, ?, ?)',
     [res.insertId, 'create', 'users', String(res.insertId), 'Bootstrapped initial owner account from environment'],
   );
+  console.log(`[MHF] Created initial owner account: ${emailRaw}`);
   return true;
 }
 
@@ -225,11 +226,18 @@ export async function ensureSchemaAndSeed(): Promise<void> {
     const p = getPool();
     if (!p) return;
 
-    const [tables] = await p.query<RowDataPacket[]>("SHOW TABLES LIKE 'users'");
-    if (tables.length === 0 && process.env.MHF_AUTO_MIGRATE !== 'false') {
-      await runDatabaseMigrations();
-    } else if (process.env.MHF_AUTO_MIGRATE === 'true') {
-      await runDatabaseMigrations();
+    const [usersTables] = await p.query<RowDataPacket[]>("SHOW TABLES LIKE 'users'");
+    const [estTables] = await p.query<RowDataPacket[]>("SHOW TABLES LIKE 'estimator_trades'");
+    let hasWorkStatus = false;
+    if (usersTables.length > 0) {
+      const [cols] = await p.query<RowDataPacket[]>("SHOW COLUMNS FROM `projects` LIKE 'work_status'");
+      hasWorkStatus = cols.length > 0;
+    }
+
+    const needsMigration = usersTables.length === 0 || estTables.length === 0 || !hasWorkStatus;
+    if ((needsMigration && process.env.MHF_AUTO_MIGRATE !== 'false') || process.env.MHF_AUTO_MIGRATE === 'force') {
+      const {applied} = await runDatabaseMigrations();
+      console.log(`[MHF] Applied ${applied.length} database SQL files.`);
     }
 
     await bootstrapOwnerFromEnvIfNeeded(p);
@@ -250,7 +258,8 @@ export async function checkDbHealth(): Promise<boolean> {
     await p.query('SELECT 1');
     await ensureSchemaAndSeed();
     return true;
-  } catch {
+  } catch (err) {
+    console.error('[MHF DB Health Error]', err instanceof Error ? err.message : err);
     return false;
   }
 }
