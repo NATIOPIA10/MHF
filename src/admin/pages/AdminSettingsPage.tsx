@@ -170,8 +170,8 @@ export default function AdminSettingsPage() {
     e.target.value = '';
     if (!file) return;
 
-    if (file.size > 10 * 1024 * 1024) {
-      showToast('Backup file exceeds the 10 MB safety limit.', 'error');
+    if (file.size > 50 * 1024 * 1024) {
+      showToast('Backup file exceeds the 50 MB safety limit.', 'error');
       return;
     }
 
@@ -997,6 +997,9 @@ export default function AdminSettingsPage() {
               </p>
               <p>
                 <span className="font-semibold">Total records:</span> {restoreTotalCount}
+                {Array.isArray(pendingRestore.mediaBlobs) && pendingRestore.mediaBlobs.length > 0
+                  ? ` · ${pendingRestore.mediaBlobs.length} embedded media file(s)`
+                  : ''}
               </p>
             </div>
             <div className="grid grid-cols-2 gap-2 rounded-lg border border-stone-200 p-3 text-xs sm:grid-cols-3 dark:border-stone-800">

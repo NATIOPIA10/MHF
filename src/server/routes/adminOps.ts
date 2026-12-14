@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import bcrypt from 'bcryptjs';
 import crypto from 'node:crypto';
 import type {Request} from 'express';
@@ -5,9 +7,11 @@ import type {PoolConnection, RowDataPacket} from 'mysql2/promise';
 import {execSql, queryOne, queryRows, withTransaction} from '../db';
 import {
   apiError,
+  findLocalUploadFile,
   formatPublicMediaUrl,
   formatPublicUser,
   getClientIp,
+  getUploadsDir,
   isSafeLinkUrl,
   isValidStoredMediaRef,
   parseNumericId,
@@ -868,6 +872,72 @@ export async function handleAdminOpsRoute(
           counts[tbl] = 0;
         }
       }
+      const mediaBlobs: Array<{stored_name: string; mime_type: string; data_base64: string}> = [];
+      const exportedBlobNames = new Set<string>();
+      const MAX_SINGLE_BLOB_BYTES = 4 * 1024 * 1024;
+      const MAX_TOTAL_BLOB_BYTES = 32 * 1024 * 1024;
+      let totalBlobBytes = 0;
+
+      try {
+        const blobRows = await queryRows<RowDataPacket>(
+          'SELECT stored_name, mime_type, size_bytes, data FROM media_blobs ORDER BY stored_name ASC',
+        );
+        for (const b of blobRows) {
+          const sn = String(b.stored_name ?? '').trim();
+          if (!sn || exportedBlobNames.has(sn) || !b.data) continue;
+          const buf = Buffer.isBuffer(b.data) ? b.data : Buffer.from(b.data as Uint8Array);
+          if (!buf.length || buf.length > MAX_SINGLE_BLOB_BYTES || totalBlobBytes + buf.length > MAX_TOTAL_BLOB_BYTES) {
+            continue;
+          }
+          totalBlobBytes += buf.length;
+          exportedBlobNames.add(sn);
+          mediaBlobs.push({
+            stored_name: sn,
+            mime_type: String(b.mime_type || 'image/jpeg'),
+            data_base64: buf.toString('base64'),
+          });
+        }
+      } catch {
+        // media_blobs table optional
+      }
+
+      const mediaList = (tables.media as RowDataPacket[]) ?? [];
+      const uploadCandidates: Array<{sn: string; mime: string}> = mediaList
+        .filter((m) => (m.deleted_at === null || m.deleted_at === undefined) && String(m.stored_name ?? '').trim())
+        .map((m) => ({
+          sn: String(m.stored_name ?? '').trim(),
+          mime: String(m.mime_type || 'image/jpeg'),
+        }));
+      const settingRowsForBlob = (tables.settings as RowDataPacket[]) ?? [];
+      const brandLogoSetting = settingRowsForBlob.find((s) => String(s.setting_key ?? '') === 'brand_logo');
+      if (brandLogoSetting?.setting_value) {
+        uploadCandidates.push({sn: String(brandLogoSetting.setting_value).trim(), mime: 'image/png'});
+      }
+
+      for (const item of uploadCandidates) {
+        const idx = item.sn.search(/\/uploads\/([a-zA-Z0-9._-]+)$/);
+        if (idx < 0) continue;
+        const canonicalSn = item.sn.slice(idx);
+        if (exportedBlobNames.has(canonicalSn)) continue;
+        const diskFile = findLocalUploadFile(canonicalSn);
+        if (!diskFile) continue;
+        try {
+          const buf = fs.readFileSync(diskFile);
+          if (!buf.length || buf.length > MAX_SINGLE_BLOB_BYTES || totalBlobBytes + buf.length > MAX_TOTAL_BLOB_BYTES) {
+            continue;
+          }
+          totalBlobBytes += buf.length;
+          exportedBlobNames.add(canonicalSn);
+          mediaBlobs.push({
+            stored_name: canonicalSn,
+            mime_type: item.mime,
+            data_base64: buf.toString('base64'),
+          });
+        } catch {
+          // Ignore unreadable disk file
+        }
+      }
+
       await logActivity(req, Number(actor.id), 'setting', 'system', 'backup', 'Exported full MySQL backup');
       return {
         status: 200,
@@ -878,6 +948,7 @@ export async function handleAdminOpsRoute(
           exportedBy: {id: actor.id, name: actor.name, email: actor.email, role: actor.role},
           counts,
           tables,
+          mediaBlobs,
         },
       };
     }
@@ -1996,6 +2067,35 @@ export async function handleAdminOpsRoute(
           );
         }
         restoredCounts.activity_log = alRows.length;
+
+        const rawBlobs = Array.isArray(body.mediaBlobs) ? (body.mediaBlobs as Array<Record<string, unknown>>) : [];
+        let restoredBlobsCount = 0;
+        const uploadsDir = getUploadsDir();
+        for (const blob of rawBlobs) {
+          if (!blob || typeof blob !== 'object') continue;
+          let sn = String(blob.stored_name ?? '').trim();
+          const subIdx = sn.search(/\/uploads\/([a-zA-Z0-9._-]+)$/);
+          if (subIdx >= 0) {
+            sn = sn.slice(subIdx);
+          }
+          const fnMatch = sn.match(/^\/uploads\/([a-zA-Z0-9._-]+)$/);
+          const b64 = String(blob.data_base64 ?? '').replace(/\s+/g, '');
+          if (!fnMatch || !b64 || !/^[A-Za-z0-9+/=]+$/.test(b64)) continue;
+          const buf = Buffer.from(b64, 'base64');
+          if (!buf.length || buf.length > 8 * 1024 * 1024) continue;
+          const mime = trunc(blob.mime_type ?? 'image/jpeg', 80);
+          try {
+            const dest = path.join(uploadsDir, fnMatch[1]);
+            fs.writeFileSync(dest, buf);
+          } catch {
+            // Disk cache write best effort; DB media_blobs is primary persistent store
+          }
+          await persistMediaBlob(sn, mime, buf, conn);
+          restoredBlobsCount++;
+        }
+        if (restoredBlobsCount > 0) {
+          restoredCounts.media_blobs = restoredBlobsCount;
+        }
 
         await logActivity(req, uid, 'restore', 'system', 'backup', 'Restored full database backup (admin accounts preserved)', conn);
       });

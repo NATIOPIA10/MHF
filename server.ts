@@ -175,7 +175,7 @@ async function startServer() {
   app.set('trust proxy', 1);
 
   app.use(cookieParser());
-  app.use(express.json({limit: '32mb'}));
+  app.use(express.json({limit: '64mb'}));
 
   // Uploaded media directory (disk + MySQL media_blobs fallback, strict 404 when missing)
   app.use(['/uploads', '/api/uploads'], (req, res) => {

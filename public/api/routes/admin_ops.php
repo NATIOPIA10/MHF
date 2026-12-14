@@ -1225,6 +1225,62 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                 $counts['estimator_trade_materials'] = 0;
             }
 
+            $mediaBlobs = [];
+            $exportedBlobNames = [];
+            $maxSingleBlobBytes = 4 * 1024 * 1024;
+            $maxTotalBlobBytes = 32 * 1024 * 1024;
+            $totalBlobBytes = 0;
+            $uploadDirs = [
+                dirname(__DIR__) . DIRECTORY_SEPARATOR . 'uploads',
+                dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'uploads',
+            ];
+            $blobCandidates = [];
+            foreach (($tablesData['media'] ?? []) as $mRow) {
+                if (is_array($mRow) && ($mRow['deleted_at'] ?? null) === null) {
+                    $blobCandidates[] = [
+                        'sn'   => trim((string) ($mRow['stored_name'] ?? '')),
+                        'mime' => (string) ($mRow['mime_type'] ?? 'image/jpeg'),
+                    ];
+                }
+            }
+            foreach (($tablesData['settings'] ?? []) as $sRow) {
+                if (is_array($sRow) && ($sRow['setting_key'] ?? '') === 'brand_logo') {
+                    $blobCandidates[] = [
+                        'sn'   => trim((string) ($sRow['setting_value'] ?? '')),
+                        'mime' => 'image/png',
+                    ];
+                }
+            }
+            foreach ($blobCandidates as $cand) {
+                $sn = $cand['sn'];
+                if ($sn === '' || !preg_match('#/uploads/([a-zA-Z0-9._-]+)$#', $sn, $um)) {
+                    continue;
+                }
+                $canonicalSn = '/uploads/' . $um[1];
+                if (isset($exportedBlobNames[$canonicalSn])) {
+                    continue;
+                }
+                foreach ($uploadDirs as $dir) {
+                    $diskPath = $dir . DIRECTORY_SEPARATOR . $um[1];
+                    if (is_file($diskPath) && is_readable($diskPath)) {
+                        $sz = @filesize($diskPath);
+                        if (is_int($sz) && $sz > 0 && $sz <= $maxSingleBlobBytes && ($totalBlobBytes + $sz) <= $maxTotalBlobBytes) {
+                            $bin = @file_get_contents($diskPath);
+                            if (is_string($bin) && $bin !== '') {
+                                $totalBlobBytes += strlen($bin);
+                                $exportedBlobNames[$canonicalSn] = true;
+                                $mediaBlobs[] = [
+                                    'stored_name' => $canonicalSn,
+                                    'mime_type'   => $cand['mime'],
+                                    'data_base64' => base64_encode($bin),
+                                ];
+                            }
+                        }
+                        break;
+                    }
+                }
+            }
+
             logActivity($pdo, (int) $actor['id'], 'setting', 'system', 'backup', 'Exported full MySQL backup');
 
             apiJson([
@@ -1239,14 +1295,15 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                 ],
                 'counts'     => $counts,
                 'tables'     => $tablesData,
+                'mediaBlobs' => $mediaBlobs,
             ]);
         }
 
         if ($method === 'POST' && $action === 'restore' && !isset($segments[2])) {
-            $maxBytes = 10 * 1024 * 1024;
+            $maxBytes = 50 * 1024 * 1024;
             $raw = file_get_contents('php://input', false, null, 0, $maxBytes + 1);
             if ($raw === false || strlen($raw) > $maxBytes) {
-                apiError(413, 'Backup payload exceeds the 10 MB safety limit.');
+                apiError(413, 'Backup payload exceeds the 50 MB safety limit.');
             }
             $body = json_decode($raw, true);
             if (!is_array($body)) {
@@ -1339,6 +1396,37 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                     $mediaIds[$id] = true;
                 }
                 $restoredCounts['media'] = count($mediaRows);
+
+                if (isset($body['mediaBlobs']) && is_array($body['mediaBlobs'])) {
+                    $uploadBaseDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'uploads';
+                    if (!is_dir($uploadBaseDir)) {
+                        @mkdir($uploadBaseDir, 0755, true);
+                    }
+                    $blobsRestored = 0;
+                    foreach ($body['mediaBlobs'] as $blob) {
+                        if (!is_array($blob)) {
+                            continue;
+                        }
+                        $sn = trim((string) ($blob['stored_name'] ?? ''));
+                        if (!preg_match('#/uploads/([a-zA-Z0-9._-]+)$#', $sn, $um)) {
+                            continue;
+                        }
+                        $b64 = preg_replace('/\s+/', '', (string) ($blob['data_base64'] ?? ''));
+                        if (!is_string($b64) || $b64 === '') {
+                            continue;
+                        }
+                        $bin = base64_decode($b64, true);
+                        if (!is_string($bin) || $bin === '' || strlen($bin) > 8 * 1024 * 1024) {
+                            continue;
+                        }
+                        if (@file_put_contents($uploadBaseDir . DIRECTORY_SEPARATOR . $um[1], $bin) !== false) {
+                            $blobsRestored++;
+                        }
+                    }
+                    if ($blobsRestored > 0) {
+                        $restoredCounts['media_blobs'] = $blobsRestored;
+                    }
+                }
 
                 // 2. settings
                 $settingRows = $getRows('settings');

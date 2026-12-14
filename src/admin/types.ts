@@ -447,6 +447,11 @@ export interface SystemBackupEnvelope {
   };
   counts: Record<string, number>;
   tables: Record<string, unknown[]>;
+  mediaBlobs?: Array<{
+    stored_name: string;
+    mime_type: string;
+    data_base64: string;
+  }>;
   previewSnapshot?: Omit<AdminDatabase, 'users'>;
 }
 
