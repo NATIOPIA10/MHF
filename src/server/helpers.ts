@@ -95,7 +95,7 @@ export function isValidStoredMediaRef(src: string | null | undefined): boolean {
   if (trimmed.toLowerCase().startsWith('data:')) {
     return /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=\r\n]+$/i.test(trimmed);
   }
-  return isSafeLinkUrl(trimmed, false);
+  return isSafeLinkUrl(trimmed, true);
 }
 
 export function formatPublicMediaUrl(rawPath: string | null | undefined): string | null {

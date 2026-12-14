@@ -1070,26 +1070,122 @@ export async function handleAdminOpsRoute(
         const propertyIds = new Set<number>();
         const estTradeIds = new Set<number>();
         const inquiryIds = new Set<number>();
+        const mediaIdAlias = new Map<number, number>();
         const resolveMedia = (rawMid: unknown): number | null => {
           if (rawMid === null || rawMid === undefined || rawMid === '') return null;
           const n = Number(rawMid);
-          return Number.isInteger(n) && n > 0 && mediaIds.has(n) ? n : null;
+          if (!Number.isInteger(n) || n <= 0) return null;
+          const mapped = mediaIdAlias.get(n) ?? n;
+          return mediaIds.has(mapped) ? mapped : null;
+        };
+
+        const seenStoredIds = new Map<string, number>();
+        const isSafeBackupUrl = (raw: string, allowHttp: boolean, allowDataImage = false): string | null => {
+          const trimmed = raw.trim();
+          if (!trimmed) return null;
+          if (/[\r\n<>"'`]/.test(trimmed)) return null;
+          if (trimmed.startsWith('#')) return trimmed.length > 1 ? trimmed : '#contact';
+          const lower = trimmed.toLowerCase();
+          if (lower.startsWith('data:')) {
+            if (allowDataImage && /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=\s]*$/i.test(trimmed)) {
+              return trimmed.replace(/\s+/g, '');
+            }
+            return null;
+          }
+          if (/(^|[\\/])\.\.([\\/]|$)/.test(trimmed)) return null;
+          const spaceSafe = trimmed.replace(/ /g, '%20');
+          if (spaceSafe.startsWith('/')) {
+            return spaceSafe.startsWith('//') ? null : spaceSafe;
+          }
+          if (lower.startsWith('https://') || (allowHttp && lower.startsWith('http://'))) {
+            try {
+              const u = new URL(spaceSafe);
+              if (u.protocol !== 'https:' && (!allowHttp || u.protocol !== 'http:')) return null;
+              return spaceSafe;
+            } catch {
+              return null;
+            }
+          }
+          // Bare host like www.example.com or relative path like uploads/...
+          if (!trimmed.includes(':') && !trimmed.startsWith('//')) {
+            if (/^www\./i.test(spaceSafe)) {
+              return `https://${spaceSafe}`;
+            }
+            return `/${spaceSafe.replace(/^\/+/, '')}`;
+          }
+          return null;
+        };
+
+        const normalizeMediaStored = (
+          id: number,
+          raw: unknown,
+          deletedAtRaw: unknown,
+        ): {stored: string; forceDeleted: boolean} | null => {
+          const rawStr = String(raw ?? '').trim();
+          if (!rawStr) {
+            if (deletedAtRaw !== null && deletedAtRaw !== undefined && String(deletedAtRaw).trim() !== '') {
+              return {stored: `/uploads/_deleted_${id}`, forceDeleted: true};
+            }
+            return null;
+          }
+          const lower = rawStr.toLowerCase();
+          if (lower.startsWith('data:')) {
+            if (!/^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(rawStr)) {
+              return null;
+            }
+            const cleanData = rawStr.replace(/\s+/g, '').slice(0, 191);
+            const validFull = isValidStoredMediaRef(cleanData);
+            return {stored: cleanData, forceDeleted: !validFull};
+          }
+          let candidate = isSafeBackupUrl(rawStr, true, false);
+          if (!candidate) return null;
+          if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(candidate)) {
+            try {
+              const u = new URL(candidate);
+              const idx = u.pathname.search(/\/(uploads|assets|src\/assets)\//i);
+              if (idx >= 0) {
+                candidate = u.pathname.slice(idx);
+              }
+            } catch {
+              // keep candidate
+            }
+          }
+          if (candidate.length > 191 && rawStr.length <= 191 && !/[\r\n<>"'`]/.test(rawStr)) {
+            candidate = rawStr;
+          }
+          if (candidate.length > 191) {
+            return null;
+          }
+          return {stored: candidate, forceDeleted: false};
         };
 
         // 1. media
         const mediaRows = getRows('media');
         for (const r of mediaRows) {
           const id = Number(r.id ?? 0);
-          const stored = String(r.stored_name ?? '').trim();
-          if (id <= 0 || !stored || stored.length > 191 || !isSafeLinkUrl(stored, false)) {
-            apiError(400, 'Backup contains an invalid or unsafe media reference.');
+          const normalized = normalizeMediaStored(id, r.stored_name, r.deleted_at);
+          if (id <= 0 || !normalized) {
+            apiError(400, `Backup contains an invalid or unsafe media reference (media #${id || '?'}).`);
           }
+          let finalStored = normalized.stored;
+          const existingId = seenStoredIds.get(finalStored);
+          if (existingId !== undefined) {
+            const rawTrim = String(r.stored_name ?? '').trim();
+            if (rawTrim && rawTrim.length <= 191 && !seenStoredIds.has(rawTrim)) {
+              finalStored = rawTrim;
+            } else {
+              mediaIdAlias.set(id, existingId);
+              continue;
+            }
+          }
+          seenStoredIds.set(finalStored, id);
+          const deletedAt = normalized.forceDeleted ? toTs(r.deleted_at, nowSql) ?? nowSql : toTs(r.deleted_at, null);
           await execSql(
             'INSERT INTO media (id, original_name, stored_name, mime_type, size_bytes, width, height, alt_en, alt_am, uploaded_by, created_at, updated_at, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [
               id,
               trunc(r.original_name ?? 'media.jpg', 255),
-              stored,
+              finalStored,
               trunc(r.mime_type ?? 'image/jpeg', 80),
               Math.max(0, Number(r.size_bytes ?? 0)),
               r.width !== null && r.width !== undefined ? Math.max(0, Number(r.width)) : null,
@@ -1099,7 +1195,7 @@ export async function handleAdminOpsRoute(
               resolveUser(r.uploaded_by),
               toTs(r.created_at, nowSql),
               toTs(r.updated_at, nowSql),
-              toTs(r.deleted_at, null),
+              deletedAt,
             ],
             conn,
           );
@@ -1113,12 +1209,27 @@ export async function handleAdminOpsRoute(
           const id = Number(r.id ?? 0);
           const key = String(r.setting_key ?? '').trim();
           if (id <= 0 || !key) apiError(400, 'Backup contains an invalid setting key.');
-          const val = r.setting_value !== null && r.setting_value !== undefined ? String(r.setting_value) : null;
-          if (key === 'brand_logo' && val && val.trim() && !isValidStoredMediaRef(val)) {
-            apiError(400, 'Backup contains an unsafe brand logo path.');
+          let val = r.setting_value !== null && r.setting_value !== undefined ? String(r.setting_value) : null;
+          if (key === 'brand_logo' && val && val.trim()) {
+            const lowerVal = val.trim().toLowerCase();
+            if (lowerVal.startsWith('data:image/')) {
+              if (!isValidStoredMediaRef(val)) {
+                val = '';
+              }
+            } else {
+              const safeLogo = isSafeBackupUrl(val, true, true);
+              if (!safeLogo) {
+                apiError(400, 'Backup contains an unsafe brand logo path.');
+              }
+              val = safeLogo;
+            }
           }
-          if (/^social_[a-z]+_url$/.test(key) && val && val.trim() && !isSafeLinkUrl(val, true)) {
-            apiError(400, `Backup contains an unsafe social URL for ${key}.`);
+          if (/^social_[a-z]+_url$/.test(key) && val && val.trim()) {
+            const safeSocial = isSafeBackupUrl(val, true, false);
+            if (!safeSocial) {
+              apiError(400, `Backup contains an unsafe social URL for ${key}.`);
+            }
+            val = safeSocial;
           }
           await execSql(
             'INSERT INTO settings (id, setting_key, setting_value, setting_group, created_at, updated_at, created_by, updated_by, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -1257,8 +1368,9 @@ export async function handleAdminOpsRoute(
         for (const r of supRows) {
           const id = Number(r.id ?? 0);
           if (id <= 0) apiError(400, 'Invalid suppliers ID in backup.');
-          const web = String(r.website ?? '').trim();
-          if (web && !isSafeLinkUrl(web, true)) apiError(400, 'Backup contains an unsafe supplier website URL.');
+          const rawWeb = String(r.website ?? '').trim();
+          const web = rawWeb ? isSafeBackupUrl(rawWeb, true, false) : '';
+          if (rawWeb && !web) apiError(400, 'Backup contains an unsafe supplier website URL.');
           const sinceRaw = Number(r.linked_since ?? 0);
           const since = sinceRaw >= 1901 && sinceRaw <= 2155 ? sinceRaw : null;
           const lt = ['supplier', 'subcontractor', 'partner'].includes(String(r.link_type)) ? String(r.link_type) : 'supplier';
@@ -1298,8 +1410,9 @@ export async function handleAdminOpsRoute(
         for (const r of prtRows) {
           const id = Number(r.id ?? 0);
           if (id <= 0) apiError(400, 'Invalid partners ID in backup.');
-          const web = String(r.website ?? '').trim();
-          if (web && !isSafeLinkUrl(web, true)) apiError(400, 'Backup contains an unsafe partner website URL.');
+          const rawWeb = String(r.website ?? '').trim();
+          const web = rawWeb ? isSafeBackupUrl(rawWeb, true, false) : '';
+          if (rawWeb && !web) apiError(400, 'Backup contains an unsafe partner website URL.');
           const sinceRaw = Number(r.linked_since ?? 0);
           const since = sinceRaw >= 1901 && sinceRaw <= 2155 ? sinceRaw : null;
           const lt = ['partner', 'subcontractor', 'consultant'].includes(String(r.link_type)) ? String(r.link_type) : 'partner';
@@ -1495,12 +1608,12 @@ export async function handleAdminOpsRoute(
         for (const r of pimgRows) {
           const id = Number(r.id ?? 0);
           const pid = Number(r.project_id ?? 0);
-          const mid = Number(r.media_id ?? 0);
-          if (id <= 0 || !projectIds.has(pid) || !mediaIds.has(mid)) {
+          const mid = resolveMedia(r.media_id);
+          if (id <= 0 || !projectIds.has(pid) || !mid) {
             apiError(400, 'Backup contains a project image referencing a missing project or media record.');
           }
           await execSql(
-            'INSERT INTO project_images (id, project_id, media_id, sort_order, created_at) VALUES (?, ?, ?, ?, ?)',
+            'INSERT IGNORE INTO project_images (id, project_id, media_id, sort_order, created_at) VALUES (?, ?, ?, ?, ?)',
             [id, pid, mid, Math.max(0, Number(r.sort_order ?? 0)), toTs(r.created_at, nowSql)],
             conn,
           );
@@ -1583,12 +1696,12 @@ export async function handleAdminOpsRoute(
         for (const r of propImgRows) {
           const id = Number(r.id ?? 0);
           const pid = Number(r.property_id ?? 0);
-          const mid = Number(r.media_id ?? 0);
-          if (id <= 0 || !propertyIds.has(pid) || !mediaIds.has(mid)) {
+          const mid = resolveMedia(r.media_id);
+          if (id <= 0 || !propertyIds.has(pid) || !mid) {
             apiError(400, 'Backup contains a property image referencing a missing property or media record.');
           }
           await execSql(
-            'INSERT INTO property_images (id, property_id, media_id, sort_order, created_at) VALUES (?, ?, ?, ?, ?)',
+            'INSERT IGNORE INTO property_images (id, property_id, media_id, sort_order, created_at) VALUES (?, ?, ?, ?, ?)',
             [id, pid, mid, Math.max(0, Number(r.sort_order ?? 0)), toTs(r.created_at, nowSql)],
             conn,
           );
@@ -1600,8 +1713,9 @@ export async function handleAdminOpsRoute(
         for (const r of adRows) {
           const id = Number(r.id ?? 0);
           if (id <= 0) apiError(400, 'Invalid ads ID in backup.');
-          const url = String(r.link_url ?? '').trim();
-          if (url && !isSafeLinkUrl(url, false)) apiError(400, 'Backup contains an unsafe promotion link URL.');
+          const rawUrl = String(r.link_url ?? '').trim();
+          const url = rawUrl ? isSafeBackupUrl(rawUrl, true, false) : '#contact';
+          if (rawUrl && !url) apiError(400, 'Backup contains an unsafe promotion link URL.');
           const pl = ['announcement_bar', 'home_banner', 'materials_page', 'between_sections'].includes(String(r.placement))
             ? String(r.placement)
             : 'home_banner';
@@ -1636,18 +1750,17 @@ export async function handleAdminOpsRoute(
           const id = Number(r.id ?? 0);
           if (id <= 0) apiError(400, 'Invalid social_posts ID in backup.');
           const plt = ['tiktok', 'youtube', 'facebook', 'direct'].includes(String(r.platform)) ? String(r.platform) : 'tiktok';
-          const url = String(r.url ?? '').trim();
-          if (plt === 'direct') {
-            if (!url || !isSafeLinkUrl(url, false)) apiError(400, 'Backup contains an invalid direct video URL.');
-          } else if (!url || !url.toLowerCase().startsWith('https://') || !isSafeLinkUrl(url, false)) {
-            apiError(400, 'Backup contains an invalid social post URL.');
+          const rawUrl = String(r.url ?? '').trim();
+          const safeUrl = isSafeBackupUrl(rawUrl, true, false);
+          if (!rawUrl || !safeUrl) {
+            apiError(400, `Backup contains an invalid social post URL (post #${id}).`);
           }
           await execSql(
             'INSERT INTO social_posts (id, platform, url, external_id, poster_media_id, caption_en, caption_am, is_featured, sort_order, status, created_at, updated_at, created_by, updated_by, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [
               id,
               plt,
-              trunc(url, 500),
+              trunc(safeUrl, 500),
               r.external_id !== null && r.external_id !== undefined ? trunc(r.external_id, 120) : null,
               resolveMedia(r.poster_media_id),
               trunc(r.caption_en ?? '', 300),
