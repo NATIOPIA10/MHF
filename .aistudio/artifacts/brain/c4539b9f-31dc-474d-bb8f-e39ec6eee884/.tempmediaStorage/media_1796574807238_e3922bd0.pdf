@@ -1,0 +1,1434 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R 8 0 R 10 0 R 12 0 R 14 0 R 16 0 R 18 0 R] /Count 7 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Length 11384 >>
+stream
+q
+0.980 0.976 0.965 rg
+0.00 0.00 595.28 841.89 re
+f
+Q
+q
+0.095 0.092 0.088 rg
+0.00 666.89 595.28 175.00 re
+f
+Q
+q
+0.792 0.541 0.016 rg
+0.00 662.89 595.28 4.00 re
+f
+Q
+BT /F2 8.50 Tf 0.980 0.800 0.080 rg 1 0 0 1 44.00 797.89 Tm (COMPLETE SYSTEM DOCUMENTATION  |  PAGES & FEATURES DEEP DIVE) Tj ET
+BT /F2 24.00 Tf 1.000 1.000 1.000 rg 1 0 0 1 44.00 765.89 Tm (Modern Home Finishing) Tj ET
+BT /F1 11.00 Tf 0.860 0.840 0.800 rg 1 0 0 1 44.00 743.89 Tm (Tilahun Building Contractor  |  Lebu Medhane Alem, Addis Ababa) Tj ET
+BT /F1 9.00 Tf 0.760 0.740 0.700 rg 1 0 0 1 44.00 719.89 Tm (Deep architectural walkthrough of all 5 Public Pages, 12 Home Sections, 16 Admin Portal Modules,) Tj ET
+BT /F1 9.00 Tf 0.760 0.740 0.700 rg 1 0 0 1 44.00 706.89 Tm (Live Cost Estimator Formulas \(Dual Per-Day & Per-m^2 Labor + DB Materials\), and MySQL Backend.) Tj ET
+q
+0.792 0.541 0.016 rg
+44.00 678.89 120.00 16.00 re
+f
+Q
+BT /F2 7.80 Tf 0.078 0.078 0.075 rg 1 0 0 1 52.00 683.89 Tm (EN / AM BILINGUAL) Tj ET
+q
+0.200 0.190 0.180 rg
+172.00 678.89 138.00 16.00 re
+f
+Q
+BT /F2 7.80 Tf 1.000 1.000 1.000 rg 1 0 0 1 180.00 683.89 Tm (28 MYSQL TABLES + 4 VIEWS) Tj ET
+q
+0.200 0.190 0.180 rg
+318.00 678.89 145.00 16.00 re
+f
+Q
+BT /F2 7.80 Tf 1.000 1.000 1.000 rg 1 0 0 1 326.00 683.89 Tm (RBAC: OWNER & EDITOR) Tj ET
+q
+0.992 0.969 0.902 rg
+0.855 0.840 0.815 RG 0.60 w
+44.00 605.89 507.28 34.00 re
+B
+Q
+q
+0.792 0.541 0.016 rg
+44.00 605.89 4.00 34.00 re
+f
+Q
+BT /F2 11.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 56.00 624.89 Tm (01  EXECUTIVE SUMMARY & SYSTEM ARCHITECTURE) Tj ET
+BT /F1 8.20 Tf 0.360 0.345 0.330 rg 1 0 0 1 56.00 612.39 Tm (Full-stack bilingual construction finishing, live material pricing, and property showcase platform) Tj ET
+BT /F1 8.80 Tf 0.078 0.078 0.075 rg 1 0 0 1 44.00 587.09 Tm (Modern Home Finishing \(MHF\), operated by Tilahun Building Contractor in Addis Ababa, Ethiopia, is a full-stack web application) Tj ET
+BT /F1 8.80 Tf 0.078 0.078 0.075 rg 1 0 0 1 44.00 574.89 Tm (uniting three core business pillars in one responsive platform: \(1\) interior & exterior finishing contracting showcase with a live) Tj ET
+BT /F1 8.80 Tf 0.078 0.078 0.075 rg 1 0 0 1 44.00 562.69 Tm (database-driven Cost Estimator, \(2\) a real-time Building Materials & Supplier Price Directory with multi-supplier comparison,) Tj ET
+BT /F1 8.80 Tf 0.078 0.078 0.075 rg 1 0 0 1 44.00 550.49 Tm (and \(3\) a Houses & Properties for Sale portal finished and marketed by MHF.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 535.29 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 533.59 Tm (Frontend Architecture:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 157.01 533.59 Tm ( React 19, TypeScript, Vite, React Router v7, Tailwind CSS v4, Motion/Framer animations, Lucide icons,) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 521.89 Tm (and @vis.gl/react-google-maps satellite integration.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 509.69 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 507.99 Tm (Bilingual Experience \(EN / AM\):) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 183.14 507.99 Tm ( Every visitor-facing headline, navigation item, finishing trade, material catalog entry, property) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 496.29 Tm (listing, FAQ, and Admin dashboard supports instant English and Amharic switching.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 484.09 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 482.39 Tm (Theme & Visual System:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 155.52 482.39 Tm ( Light architectural stone \(#FAF9F6\) and Deep Obsidian Dark \(#0B0B0A\) modes with Contractor Gold) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 470.69 Tm (accents \(#CA8A04 / #FACC15\) and tabular-numeral financial alignment.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 458.49 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 456.79 Tm (Dual-Mode Backend Persistence:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 191.60 456.79 Tm ( Connects automatically to the live PHP 8 REST API \(/public/api/index.php\) backed by MySQL PDO) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 445.09 Tm (\(28 tables + 4 views, 15 migrations\). When offline or in preview sandbox mode without PHP, automatically falls back to browser) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 433.39 Tm (localStorage/sessionStorage demo persistence.) Tj ET
+q
+0.992 0.969 0.902 rg
+0.855 0.840 0.815 RG 0.60 w
+44.00 383.99 507.28 34.00 re
+B
+Q
+q
+0.792 0.541 0.016 rg
+44.00 383.99 4.00 34.00 re
+f
+Q
+BT /F2 11.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 56.00 402.99 Tm (02  COMPLETE ROUTE DIRECTORY \(PUBLIC & ADMIN PORTAL\)) Tj ET
+BT /F1 8.20 Tf 0.360 0.345 0.330 rg 1 0 0 1 56.00 390.49 Tm (Every URL route exposed in RootRouter, AppShell, and AdminRoutes) Tj ET
+q
+0.095 0.092 0.088 rg
+44.00 355.79 507.28 18.20 re
+f
+Q
+BT /F2 7.40 Tf 1.000 1.000 1.000 rg 1 0 0 1 49.00 362.49 Tm (Route Path) Tj ET
+BT /F2 7.40 Tf 1.000 1.000 1.000 rg 1 0 0 1 144.00 362.49 Tm (Component / Page) Tj ET
+BT /F2 7.40 Tf 1.000 1.000 1.000 rg 1 0 0 1 262.00 362.49 Tm (Access) Tj ET
+BT /F2 7.40 Tf 1.000 1.000 1.000 rg 1 0 0 1 328.00 362.49 Tm (Primary Purpose) Tj ET
+q
+1.000 1.000 1.000 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 327.39 507.28 28.40 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 344.29 Tm (/) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 144.00 344.29 Tm (HomePage) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 262.00 344.29 Tm (Public) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 344.29 Tm (12-section flagship finishing showcase, Estimator, FAQ, Map &) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 334.09 Tm (Quote Form) Tj ET
+q
+0.965 0.960 0.948 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 298.99 507.28 28.40 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 315.89 Tm (/properties) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 144.00 315.89 Tm (PropertiesPage) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 262.00 315.89 Tm (Public) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 315.89 Tm (Filterable catalog of villas, apartments, condos, townhouses, land) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 305.69 Tm (& commercial) Tj ET
+q
+1.000 1.000 1.000 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 270.59 507.28 28.40 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 287.49 Tm (/properties/:id) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 144.00 287.49 Tm (PropertyDetailPage) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 262.00 287.49 Tm (Public) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 287.49 Tm (Multi-photo gallery, swipe/keyboard lightbox, specs grid &) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 277.29 Tm (property quote handoff) Tj ET
+q
+0.965 0.960 0.948 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 242.19 507.28 28.40 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 259.09 Tm (/materials) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 144.00 259.09 Tm (MaterialsPage) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 262.00 259.09 Tm (Public) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 259.09 Tm (Live DB building material prices, 8 categories, stock filter &) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 248.89 Tm (supplier comparator) Tj ET
+q
+1.000 1.000 1.000 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 213.79 507.28 28.40 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 230.69 Tm (/partners) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 144.00 230.69 Tm (PartnersPage) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 262.00 230.69 Tm (Public) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 230.69 Tm (Verified suppliers, subcontractors, partners & consultants) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 220.49 Tm (directory) Tj ET
+q
+0.965 0.960 0.948 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 185.39 507.28 28.40 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 202.29 Tm (/admin/login) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 144.00 202.29 Tm (AdminLoginPage) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 262.00 202.29 Tm (Public) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 202.29 Tm (Owner/Editor authentication, brute-force rate limit & demo login) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 192.09 Tm (shortcuts) Tj ET
+q
+1.000 1.000 1.000 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 156.99 507.28 28.40 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 173.89 Tm (/admin) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 144.00 173.89 Tm (AdminDashboardPage) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 262.00 173.89 Tm (Owner/Editor) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 173.89 Tm (KPI cards, inquiry trend SVG chart, pipeline metrics, latest leads) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 163.69 Tm (& audit feed) Tj ET
+q
+0.965 0.960 0.948 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 128.59 507.28 28.40 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 145.49 Tm (/admin/inquiries) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 144.00 145.49 Tm (AdminInquiriesPage) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 262.00 145.49 Tm (Owner/Editor) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 145.49 Tm (Customer CRM inbox, status workflow drawer, internal notes &) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 135.29 Tm (walk-in logging) Tj ET
+q
+1.000 1.000 1.000 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 100.19 507.28 28.40 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 117.09 Tm (/admin/estimator) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 144.00 117.09 Tm (AdminEstimatorPage) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 262.00 117.09 Tm (Owner/Editor) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 117.09 Tm (Dual Per-Day/Per-m^2 labor controller, bulk rate setter & live) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 106.89 Tm (formula simulator) Tj ET
+q
+0.965 0.960 0.948 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 81.99 507.28 18.20 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 88.69 Tm (/admin/materials) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 144.00 88.69 Tm (AdminMaterialsPage) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 262.00 88.69 Tm (Owner/Editor) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 88.69 Tm (Materials catalog CRUD + Category sorting/creation modal) Tj ET
+q
+1.000 1.000 1.000 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 53.59 507.28 28.40 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 70.49 Tm (/admin/suppliers) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 144.00 70.49 Tm (AdminSuppliersPage) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 262.00 70.49 Tm (Owner/Editor) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 70.49 Tm (Material supplier profiles, phone/email checks & linked-quote) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 60.29 Tm (delete guard) Tj ET
+q 0.855 0.840 0.815 RG 0.6 w 44.00 34.00 m 551.28 34.00 l S Q
+BT /F1 8.0 Tf 0.520 0.500 0.480 rg 1 0 0 1 44.00 20.0 Tm (Modern Home Finishing \(Tilahun Building Contractor\)  |  Addis Ababa, Ethiopia) Tj ET
+BT /F2 8.0 Tf 0.631 0.384 0.027 rg 1 0 0 1 509.56 20.0 Tm (Page 1 of 7) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Length 12169 >>
+stream
+q
+0.095 0.092 0.088 rg
+0.00 807.89 595.28 34.00 re
+f
+Q
+q
+0.792 0.541 0.016 rg
+0.00 805.89 595.28 2.00 re
+f
+Q
+BT /F2 8.00 Tf 0.940 0.930 0.900 rg 1 0 0 1 44.00 819.89 Tm (MODERN HOME FINISHING  |  Complete Pages & Features Architecture Guide) Tj ET
+BT /F1 8.00 Tf 0.980 0.800 0.080 rg 1 0 0 1 455.32 819.89 Tm (Tilahun Building Contractor) Tj ET
+q
+0.095 0.092 0.088 rg
+44.00 767.69 507.28 18.20 re
+f
+Q
+BT /F2 7.40 Tf 1.000 1.000 1.000 rg 1 0 0 1 49.00 774.39 Tm (Route Path) Tj ET
+BT /F2 7.40 Tf 1.000 1.000 1.000 rg 1 0 0 1 144.00 774.39 Tm (Component / Page) Tj ET
+BT /F2 7.40 Tf 1.000 1.000 1.000 rg 1 0 0 1 262.00 774.39 Tm (Access) Tj ET
+BT /F2 7.40 Tf 1.000 1.000 1.000 rg 1 0 0 1 328.00 774.39 Tm (Primary Purpose) Tj ET
+q
+0.965 0.960 0.948 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 739.29 507.28 28.40 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 756.19 Tm (/admin/prices) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 144.00 756.19 Tm (AdminPricesPage) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 262.00 756.19 Tm (Owner/Editor) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 756.19 Tm (Inline supplier price sheets, audit history modal & CSV batch) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 745.99 Tm (importer) Tj ET
+q
+1.000 1.000 1.000 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 710.89 507.28 28.40 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 727.79 Tm (/admin/stale-prices) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 144.00 727.79 Tm (AdminStalePricesPage) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 262.00 727.79 Tm (Owner/Editor) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 727.79 Tm (Aged supplier quote monitor \(default 14+ days\) with 1-click price) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 717.59 Tm (verification) Tj ET
+q
+0.965 0.960 0.948 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 682.49 507.28 28.40 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 699.39 Tm (/admin/projects) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 144.00 699.39 Tm (AdminProjectsPage) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 262.00 699.39 Tm (Owner/Editor) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 699.39 Tm (Portfolio finishing project showcase CRUD, multi-photo upload &) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 689.19 Tm (cover picker) Tj ET
+q
+1.000 1.000 1.000 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 654.09 507.28 28.40 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 670.99 Tm (/admin/properties) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 144.00 670.99 Tm (AdminPropertiesPage) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 262.00 670.99 Tm (Owner/Editor) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 670.99 Tm (Property listings CRUD, inline status toggle & up to 12 photos) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 660.79 Tm (drawer) Tj ET
+q
+0.965 0.960 0.948 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 625.69 507.28 28.40 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 642.59 Tm (/admin/partners) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 144.00 642.59 Tm (AdminPartnersPage) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 262.00 642.59 Tm (Owner/Editor) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 642.59 Tm (Partners, subcontractors & consultant company directory) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 632.39 Tm (management) Tj ET
+q
+1.000 1.000 1.000 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 597.29 507.28 28.40 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 614.19 Tm (/admin/ads) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 144.00 614.19 Tm (AdminAdsPage) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 262.00 614.19 Tm (Owner/Editor) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 614.19 Tm (Scheduled promotional campaigns across 4 site placements with) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 603.99 Tm (date windows) Tj ET
+q
+0.965 0.960 0.948 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 568.89 507.28 28.40 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 585.79 Tm (/admin/social) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 144.00 585.79 Tm (AdminSocialPage) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 262.00 585.79 Tm (Owner/Editor) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 585.79 Tm (TikTok, YouTube & Facebook video showcase curator with URL) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 575.59 Tm (auto-parser) Tj ET
+q
+1.000 1.000 1.000 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 540.49 507.28 28.40 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 557.39 Tm (/admin/faqs) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 144.00 557.39 Tm (AdminFaqsPage) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 262.00 557.39 Tm (Owner/Editor) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 557.39 Tm (Categorized bilingual FAQ manager with optional) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 547.19 Tm (Estimate/Materials CTA) Tj ET
+q
+0.965 0.960 0.948 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 512.09 507.28 28.40 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 528.99 Tm (/admin/settings) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 144.00 528.99 Tm (AdminSettingsPage) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 262.00 528.99 Tm (Owner Only) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 528.99 Tm (Company profile, GM portrait, Core Values, Coverage lists, SMTP) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 518.79 Tm (alerts & reset) Tj ET
+q
+1.000 1.000 1.000 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 483.69 507.28 28.40 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 500.59 Tm (/admin/users) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 144.00 500.59 Tm (AdminUsersPage) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 262.00 500.59 Tm (Owner Only) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 500.59 Tm (Admin staff account creation, Owner/Editor role assignment &) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 490.39 Tm (deactivation) Tj ET
+q
+0.965 0.960 0.948 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 465.49 507.28 18.20 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 472.19 Tm (/admin/activity) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 144.00 472.19 Tm (AdminActivityPage) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 262.00 472.19 Tm (Owner Only) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 328.00 472.19 Tm (Immutable audit trail filterable by actor, module & date) Tj ET
+q
+0.992 0.969 0.902 rg
+0.855 0.840 0.815 RG 0.60 w
+44.00 415.49 507.28 34.00 re
+B
+Q
+q
+0.792 0.541 0.016 rg
+44.00 415.49 4.00 34.00 re
+f
+Q
+BT /F2 11.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 56.00 434.49 Tm (03  GLOBAL CHROME, NAVIGATION & PROMOTIONAL SHELL) Tj ET
+BT /F1 8.20 Tf 0.360 0.345 0.330 rg 1 0 0 1 56.00 421.99 Tm (Shared across all public pages inside AppShell \(src/App.tsx, Navbar.tsx, ads/*\)) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 398.69 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 396.99 Tm (DynamicBackground:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 142.47 396.99 Tm ( Full-screen ambient architectural finishing backdrop layer with smooth crossfading interior imagery and) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 385.29 Tm (scroll depth overlay, kept subtle so text and cards stay crisp.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 373.09 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 371.39 Tm (AnnouncementBar:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 135.63 371.39 Tm ( Top-of-page promotional strip fed by live ads assigned to 'announcement_bar'. Rotates every 6 seconds when) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 359.69 Tm (multiple promos exist, pauses on hover/focus, and remembers visitor dismissals per ad ID in sessionStorage.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 347.49 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 345.79 Tm (Navbar & Dropdown Menus:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 168.99 345.79 Tm ( Sticky top navigation bar containing BrandLogoMark \(custom uploaded logo or architectural SVG\),) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 334.09 Tm (two hover/click dropdown menus \('Our Work': Project Gallery, Finishing Reels, About Company, Houses for Sale; 'Services &) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 322.39 Tm (Supply': Finishing Services, Material Prices, Partners & Suppliers\), direct links to Cost Estimator and FAQ, EN/AM language) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 310.69 Tm (toggle, Light/Dark theme switch, and the primary 'Request Quote' action button.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 298.49 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 296.79 Tm (Shared Footer & BackToTopButton:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 205.29 296.79 Tm ( Consistent bottom band displaying company name, Lebu office address, direct anchor links to) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 285.09 Tm (Home sections and subpages, clickable phone link, social channels, and a floating Back-to-Top button that appears after scrolling.) Tj ET
+q
+0.992 0.969 0.902 rg
+0.855 0.840 0.815 RG 0.60 w
+44.00 235.69 507.28 34.00 re
+B
+Q
+q
+0.792 0.541 0.016 rg
+44.00 235.69 4.00 34.00 re
+f
+Q
+BT /F2 11.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 56.00 254.69 Tm (04  PUBLIC PAGE 1: FLAGSHIP HOME PAGE \(/\) -- SECTION BY SECTION) Tj ET
+BT /F1 8.20 Tf 0.360 0.345 0.330 rg 1 0 0 1 56.00 242.19 Tm (12 stacked interactive sections uniting brand authority, portfolio, estimation & lead capture) Tj ET
+BT /F2 10.80 Tf 0.078 0.078 0.075 rg 1 0 0 1 44.00 211.69 Tm (4.1  Full-Viewport Hero, Proof Strip & Marquee Divider) Tj ET
+BT /F2 8.00 Tf 0.631 0.384 0.027 rg 1 0 0 1 44.00 198.69 Tm (HomePage -> Hero + Marquee) Tj ET
+q 0.855 0.840 0.815 RG 0.60 w 44.00 194.69 m 551.28 194.69 l S Q
+q
+0.792 0.541 0.016 rg
+52.00 179.89 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 178.19 Tm (Bilingual Hero Typography:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 166.57 178.19 Tm ( Displays Admin-configured license eyebrow \(TILAHUN BUILDING CONTRACTOR | Est. 2010 E.C. | Lebu) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 166.49 Tm (Medhane Alem\), large responsive display headline, subtitle, primary 'Request a Project Quote' CTA, 'Explore Project Gallery') Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 154.79 Tm (anchor, and social icons.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 142.59 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 140.89 Tm (Transparent Proof Strip:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 164.57 140.89 Tm ( Four key credibility blocks directly below the hero: Establishment Year \(or completed projects count\),) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 129.19 Tm (Years of Experience + General Manager name, Main Office District, and clickable Direct Consultation Phone Number.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 116.99 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 115.29 Tm (Animated Marquee Divider:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 167.04 115.29 Tm ( Continuous horizontal ticker combining all published finishing services, company license name, and Addis) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 103.59 Tm (Ababa office address.) Tj ET
+BT /F2 10.80 Tf 0.078 0.078 0.075 rg 1 0 0 1 44.00 80.19 Tm (4.2  Promotional Carousels & Between-Sections Banners) Tj ET
+BT /F2 8.00 Tf 0.631 0.384 0.027 rg 1 0 0 1 44.00 67.19 Tm (HomeBannerCarousel & BetweenSectionsBanner) Tj ET
+q 0.855 0.840 0.815 RG 0.60 w 44.00 63.19 m 551.28 63.19 l S Q
+q 0.855 0.840 0.815 RG 0.6 w 44.00 34.00 m 551.28 34.00 l S Q
+BT /F1 8.0 Tf 0.520 0.500 0.480 rg 1 0 0 1 44.00 20.0 Tm (Modern Home Finishing \(Tilahun Building Contractor\)  |  Addis Ababa, Ethiopia) Tj ET
+BT /F2 8.0 Tf 0.631 0.384 0.027 rg 1 0 0 1 509.56 20.0 Tm (Page 2 of 7) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
+endobj
+9 0 obj
+<< /Length 10622 >>
+stream
+q
+0.095 0.092 0.088 rg
+0.00 807.89 595.28 34.00 re
+f
+Q
+q
+0.792 0.541 0.016 rg
+0.00 805.89 595.28 2.00 re
+f
+Q
+BT /F2 8.00 Tf 0.940 0.930 0.900 rg 1 0 0 1 44.00 819.89 Tm (MODERN HOME FINISHING  |  Complete Pages & Features Architecture Guide) Tj ET
+BT /F1 8.00 Tf 0.980 0.800 0.080 rg 1 0 0 1 455.32 819.89 Tm (Tilahun Building Contractor) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 779.09 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 777.39 Tm (HomeBannerCarousel:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 147.74 777.39 Tm ( Full-width interactive hero promo slider placed below the hero strip. Supports 2-second auto-advance,) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 765.69 Tm (touch swipe gestures, keyboard navigation, dot indicators, and bilingual badges/CTAs from the Admin Ads module.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 753.49 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 751.79 Tm (BetweenSectionsBanner \(Slots 0 & 1\):) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 216.76 751.79 Tm ( Alternating split-layout editorial ad cards injected between Project Gallery -> Reels and) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 740.09 Tm (Services -> Cost Estimator, displaying only when active ads exist within their start/end date window.) Tj ET
+BT /F2 10.80 Tf 0.078 0.078 0.075 rg 1 0 0 1 44.00 716.69 Tm (4.3  Interactive Finishing Project Gallery \(#projects\)) Tj ET
+BT /F2 8.00 Tf 0.631 0.384 0.027 rg 1 0 0 1 44.00 703.69 Tm (ProjectGallery.tsx) Tj ET
+q 0.855 0.840 0.815 RG 0.60 w 44.00 699.69 m 551.28 699.69 l S Q
+q
+0.792 0.541 0.016 rg
+52.00 684.89 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 683.19 Tm (5 Trade Filter Tabs:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 141.15 683.19 Tm ( Filters published finishing portfolio items live across All Works, Gypsum & Ceilings, Ceramic & Bath, Kitchen) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 671.49 Tm (& Furniture, and Paint & Electrical.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 659.29 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 657.59 Tm (Stacked 2-Second Carousel:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 173.71 657.59 Tm ( Displays center active slide flanked by neighboring depth cards; auto-advances every 2 seconds when) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 645.89 Tm (idle and pauses automatically on hover or inside the Lightbox. Supports drag/swipe and prev/next controls.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 633.69 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 631.99 Tm (Full-Screen Lightbox & Quote Handoff:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 218.21 631.99 Tm ( Clicking any project opens a full-screen modal with Escape/Arrow key support,) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 620.29 Tm (location/area m^2/year metadata, bilingual description, and 'Request Similar Finishing Quote' which pre-selects that trade in the) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 608.59 Tm (Contact Form.) Tj ET
+BT /F2 10.80 Tf 0.078 0.078 0.075 rg 1 0 0 1 44.00 585.19 Tm (4.4  Field Video Reels Showcase \(#reels\)) Tj ET
+BT /F2 8.00 Tf 0.631 0.384 0.027 rg 1 0 0 1 44.00 572.19 Tm (TikTokShowcase.tsx) Tj ET
+q 0.855 0.840 0.815 RG 0.60 w 44.00 568.19 m 551.28 568.19 l S Q
+q
+0.792 0.541 0.016 rg
+52.00 553.39 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 551.69 Tm (Multi-Platform Video Cards:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 174.52 551.69 Tm ( Curated real-site finishing videos supporting TikTok, YouTube, and Facebook links stored in) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 539.99 Tm (social_posts.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 527.79 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 526.09 Tm (Inline Play & Theater Modal:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 171.41 526.09 Tm ( Visitors can toggle inline playback directly in the reel card or launch an expanded Theater Modal,) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 514.39 Tm (react with local Like toggles, copy direct reel links, and click through to MHF's Telegram or TikTok profiles.) Tj ET
+BT /F2 10.80 Tf 0.078 0.078 0.075 rg 1 0 0 1 44.00 490.99 Tm (4.5  Company Profile, Core Values & Track Record \(#about\)) Tj ET
+BT /F2 8.00 Tf 0.631 0.384 0.027 rg 1 0 0 1 44.00 477.99 Tm (CompanyProfileSection.tsx) Tj ET
+q 0.855 0.840 0.815 RG 0.60 w 44.00 473.99 m 551.28 473.99 l S Q
+q
+0.792 0.541 0.016 rg
+52.00 459.19 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 457.49 Tm (Editorial Company Story & Leadership Ledger:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 247.53 457.49 Tm ( Splits the company story into an editorial lead and body, paired with a structured) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 445.79 Tm (Dossier card showing license name, Est. 2010 E.C., 8+ years experience, completed projects, and General Manager Engineer Tilahun) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 434.09 Tm (Geremew.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 421.89 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 420.19 Tm (Vision, Mission & Core Value Pillars:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 202.35 420.19 Tm ( Displays bilingual Vision and Mission statements alongside Pillar 01 \(High Quality\) and Pillar 02) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 408.49 Tm (\(Punctuality\).) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 396.29 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 394.59 Tm (Execution Coverage Matrix:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 172.44 394.59 Tm ( Showcases notable real estate developments \(Trakon, Noh, Reality, Palm, Hosea Real Estate\), 13+) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 382.89 Tm (Addis Ababa neighborhoods \(Lebu, Jemo, Bole, Gerji, Ayat, Piazza, etc.\), and 5 regional Ethiopian cities \(Adama, Ambo, Welenchiti,) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 371.19 Tm (Harar, Dire Dawa\).) Tj ET
+BT /F2 10.80 Tf 0.078 0.078 0.075 rg 1 0 0 1 44.00 347.79 Tm (4.6  Services Offered & General Manager Sticky Card \(#services\)) Tj ET
+BT /F2 8.00 Tf 0.631 0.384 0.027 rg 1 0 0 1 44.00 334.79 Tm (ServicesSection.tsx) Tj ET
+q 0.855 0.840 0.815 RG 0.60 w 44.00 330.79 m 551.28 330.79 l S Q
+q
+0.792 0.541 0.016 rg
+52.00 315.99 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 314.29 Tm (Sticky Left Leadership Sidebar:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 190.45 314.29 Tm ( Features an overview of turnkey interior & exterior finishing plus the General Manager portrait) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 302.59 Tm (card pulled live from Admin Settings / team_members.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 290.39 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 288.69 Tm (Numbered Finishing Trades List:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 189.69 288.69 Tm ( Animated rows \(01..N\) detailing each finishing discipline, bilingual explanation, key deliverables) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 276.99 Tm (chips, and an inline 'Inquire' link that jumps to #contact with that exact service pre-selected.) Tj ET
+BT /F2 10.80 Tf 0.078 0.078 0.075 rg 1 0 0 1 44.00 253.59 Tm (4.7  Database-Driven Cost Estimator \(#estimator\)) Tj ET
+BT /F2 8.00 Tf 0.631 0.384 0.027 rg 1 0 0 1 44.00 240.59 Tm (CostEstimatorSection.tsx + estimatorFormula.ts) Tj ET
+q 0.855 0.840 0.815 RG 0.60 w 44.00 236.59 m 551.28 236.59 l S Q
+BT /F1 8.80 Tf 0.078 0.078 0.075 rg 1 0 0 1 44.00 219.79 Tm (The Cost Estimator calculates real-time finishing budgets in ETB directly from live MySQL material prices and Admin-controlled) Tj ET
+BT /F1 8.80 Tf 0.078 0.078 0.075 rg 1 0 0 1 44.00 207.59 Tm (labor billing settings -- zero hardcoded fixed totals:) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 192.39 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 190.69 Tm (Inputs & Controls:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 134.74 190.69 Tm ( Visitors pick Property Type \(Apartment, Private Villa, Commercial / Office\), Total Finishing Area in m^2) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 178.99 Tm (\(numeric input + 75/120/200/350 presets\), Finish Specification Tier \(Standard, Modern, Luxury\), Supply Scope \(Turnkey:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 167.29 Tm (Materials + Labor vs Labor-Only\), and toggle any combination of active finishing trades.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 155.09 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 153.39 Tm (Admin-Controlled Dual Labor Modes:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 205.24 153.39 Tm ( Each trade uses the payment mode strictly chosen by the Admin in /admin/estimator: Mode A) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 141.69 Tm ('Per Day' calculates estimated duration \(Area / dailyOutputSqmPerDay, e.g. 600-1,000 ETB/day default\) and multiplies days x) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 129.99 Tm (laborMinPerDay..laborMaxPerDay x Property Multiplier x Finish Multiplier. Mode B 'Per m^2' calculates Area x) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 118.29 Tm (ratePerSqmMin..ratePerSqmMax x Property Multiplier x Finish Multiplier.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 106.09 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 104.39 Tm (Why Property Type & Finish Tier Multipliers Exist:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 262.62 104.39 Tm ( Property Type Multipliers \(e.g. Apartment 1.00x, Villa 1.08x, Commercial) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 92.69 Tm (1.12x\) reflect site complexity, scaffolding height, room partitioning, and access logistics. Finish Specification Tier Multipliers) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 80.99 Tm (\(e.g. Standard 0.85x, Modern 1.00x, Luxury 1.32x\) adjust material thickness/grade wastage and precision craft hours \(imported) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 69.29 Tm (porcelain, multi-level hidden-LED gypsum, custom cabinetry\).) Tj ET
+q 0.855 0.840 0.815 RG 0.6 w 44.00 34.00 m 551.28 34.00 l S Q
+BT /F1 8.0 Tf 0.520 0.500 0.480 rg 1 0 0 1 44.00 20.0 Tm (Modern Home Finishing \(Tilahun Building Contractor\)  |  Addis Ababa, Ethiopia) Tj ET
+BT /F2 8.0 Tf 0.631 0.384 0.027 rg 1 0 0 1 509.56 20.0 Tm (Page 3 of 7) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
+endobj
+11 0 obj
+<< /Length 10247 >>
+stream
+q
+0.095 0.092 0.088 rg
+0.00 807.89 595.28 34.00 re
+f
+Q
+q
+0.792 0.541 0.016 rg
+0.00 805.89 595.28 2.00 re
+f
+Q
+BT /F2 8.00 Tf 0.940 0.930 0.900 rg 1 0 0 1 44.00 819.89 Tm (MODERN HOME FINISHING  |  Complete Pages & Features Architecture Guide) Tj ET
+BT /F1 8.00 Tf 0.980 0.800 0.080 rg 1 0 0 1 455.32 819.89 Tm (Tilahun Building Contractor) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 779.09 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 777.39 Tm (Live Database Material Costing:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 189.05 777.39 Tm ( For Turnkey mode, each trade maps to live Material Categories \(e.g. Gypsum -> Gypsum &) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 765.69 Tm (Profiles + Paints + Electrical\). The engine selects the lowest in-stock supplier quote per material \(or average if out of stock\),) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 753.99 Tm (multiplies unitPrice x qtyPerSqm x \(1 + wasteFactor\) x Area x Tier Multiplier.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 741.79 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 740.09 Tm (Breakdown & Quote Prefill:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 169.97 740.09 Tm ( Expandable itemized drawer reveals per-trade labor type \(Per Day vs Per m^2\), duration days, exact) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 728.39 Tm (DB material lines, and lowest/highest total range. Clicking 'Send Estimate to Quote Form' transfers area, scope, property type,) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 716.69 Tm (selected trades, and full ETB breakdown straight into ContactSection.) Tj ET
+q
+0.992 0.969 0.902 rg
+0.855 0.840 0.815 RG 0.60 w
+44.00 606.29 507.28 101.00 re
+B
+Q
+q
+0.792 0.541 0.016 rg
+44.00 606.29 3.50 101.00 re
+f
+Q
+BT /F2 9.20 Tf 0.078 0.078 0.075 rg 1 0 0 1 55.00 692.29 Tm (EXACT ESTIMATOR FORMULA REFERENCE \(MATH ENGINE\)) Tj ET
+BT /F1 8.30 Tf 0.078 0.078 0.075 rg 1 0 0 1 55.00 679.29 Tm (Per-Day Labor Range  = Round\( \(Area_m^2 / dailyOutputSqmPerDay\) * [MinDayRate..MaxDayRate] * PropertyMult * FinishMult \)) Tj ET
+BT /F1 8.30 Tf 0.078 0.078 0.075 rg 1 0 0 1 55.00 667.79 Tm (Per-m^2 Labor Range  = Round\( Area_m^2 * [MinPerSqmRate..MaxPerSqmRate] * PropertyMult * FinishMult \)) Tj ET
+BT /F1 8.30 Tf 0.078 0.078 0.075 rg 1 0 0 1 55.00 656.29 Tm (Live DB Material Cost = Sum\( LowestInStockSupplierPrice\(m\) * qtyPerSqm * \(1 + wasteFactor\) \) * Area_m^2 * FinishMult  [0 if) Tj ET
+BT /F1 8.30 Tf 0.078 0.078 0.075 rg 1 0 0 1 55.00 644.79 Tm (Labor-Only]) Tj ET
+BT /F1 8.30 Tf 0.078 0.078 0.075 rg 1 0 0 1 55.00 633.29 Tm (Combined Grand Total  = Sum\(SelectedTrades Labor Min..Max\) + Sum\(SelectedTrades Material Cost\)   \(exact ETB rounding, no) Tj ET
+BT /F1 8.30 Tf 0.078 0.078 0.075 rg 1 0 0 1 55.00 621.79 Tm (artificial snapping\)) Tj ET
+BT /F2 10.80 Tf 0.078 0.078 0.075 rg 1 0 0 1 44.00 583.29 Tm (4.8  Satellite Office Map, FAQ Accordion, Contact Form & Featured Strip) Tj ET
+BT /F2 8.00 Tf 0.631 0.384 0.027 rg 1 0 0 1 44.00 570.29 Tm (#location, #faq, #contact) Tj ET
+q 0.855 0.840 0.815 RG 0.60 w 44.00 566.29 m 551.28 566.29 l S Q
+q
+0.792 0.541 0.016 rg
+52.00 551.49 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 549.79 Tm (OfficeLocationSection \(#location\):) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 205.20 549.79 Tm ( Interactive Google Maps Satellite view centered on Lebu Medhane Alem, Addis Ababa \(renders) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 538.09 Tm (via @vis.gl/react-google-maps when API key is present, or crisp Google Satellite Embed iframe fallback\) plus one-click Directions) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 526.39 Tm (button.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 514.19 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 512.49 Tm (FAQSection \(#faq\):) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 141.41 512.49 Tm ( Filterable by All, Project Timelines, Material Sourcing, and Payment Terms; single-open accordion synced) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 500.79 Tm (from Admin FAQs with highlight callout pills and CTA links to #contact or /materials.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 488.59 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 486.89 Tm (ContactSection \(#contact\):) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 177.19 486.89 Tm ( Switches automatically between General/Quote mode and Property Viewing mode when prefilled.) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 475.19 Tm (Validates required fields and Ethiopian phone format, posts to PHP /public_site.php?action=submit_inquiry, and displays a) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 463.49 Tm (confirmed tracking Reference Code \(e.g. MF-2026-0042\).) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 451.29 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 449.59 Tm (FeaturedSuppliersStrip:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 159.77 449.59 Tm ( Horizontal footer strip on Home highlighting verified partner & supplier logos with a quick link to) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 437.89 Tm (/partners or direct price inquiry.) Tj ET
+q
+0.992 0.969 0.902 rg
+0.855 0.840 0.815 RG 0.60 w
+44.00 388.49 507.28 34.00 re
+B
+Q
+q
+0.792 0.541 0.016 rg
+44.00 388.49 4.00 34.00 re
+f
+Q
+BT /F2 11.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 56.00 407.49 Tm (05  PUBLIC PAGES 2 TO 5: PROPERTIES, MATERIALS & PARTNERS) Tj ET
+BT /F1 8.20 Tf 0.360 0.345 0.330 rg 1 0 0 1 56.00 394.99 Tm (Dedicated searchable directories synchronized with URL query parameters for shareable filters) Tj ET
+BT /F2 10.80 Tf 0.078 0.078 0.075 rg 1 0 0 1 44.00 364.49 Tm (5.1  Houses & Properties for Sale Catalog) Tj ET
+BT /F2 8.00 Tf 0.631 0.384 0.027 rg 1 0 0 1 44.00 351.49 Tm (/properties  \(PropertiesPage.tsx\)) Tj ET
+q 0.855 0.840 0.815 RG 0.60 w 44.00 347.49 m 551.28 347.49 l S Q
+q
+0.792 0.541 0.016 rg
+52.00 332.69 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 330.99 Tm (9 URL-Synced Query Filters:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 175.49 330.99 Tm ( Persists search text \(?q=\), property type) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 319.29 Tm (\(?type=villa|apartment|condominium|townhouse|land|commercial\), listing status \(?status=available|reserved|sold|all\), min/max) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 307.59 Tm (ETB budget \(?min=&max=\), minimum bedrooms \(?beds=\), neighborhood \(?area=\), Finished-by-MHF toggle \(?mhf=1\), and sort) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 295.89 Tm (order \(?sort=newest|price-asc|price-desc|area-desc\).) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 283.69 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 281.99 Tm (Property Card Anatomy:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 159.39 281.99 Tm ( Displays primary photo, status badge \(Available / Reserved / Sold\), 'Finished by MHF' quality seal, ETB) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 270.29 Tm (price \(with optional Negotiable tag\), bedroom/bathroom/m^2 specs, neighborhood, and quick navigation to full property details.) Tj ET
+BT /F2 10.80 Tf 0.078 0.078 0.075 rg 1 0 0 1 44.00 246.89 Tm (5.2  Property Detail & Inspection Page) Tj ET
+BT /F2 8.00 Tf 0.631 0.384 0.027 rg 1 0 0 1 44.00 233.89 Tm (/properties/:id  \(PropertyDetailPage.tsx\)) Tj ET
+q 0.855 0.840 0.815 RG 0.60 w 44.00 229.89 m 551.28 229.89 l S Q
+q
+0.792 0.541 0.016 rg
+52.00 215.09 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 213.39 Tm (Direct Database Fallback Loading:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 197.30 213.39 Tm ( Reads from cached public data first, or fetches live via fetchPublicPropertyById\(id\) when) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 201.69 Tm (opened directly via shared link.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 189.49 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 187.79 Tm (Multi-Image Gallery & Lightbox:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 186.88 187.79 Tm ( Supports up to 12 photos with thumbnail strip, touch swipe gestures, keyboard) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 176.09 Tm (ArrowLeft/ArrowRight navigation, and an accessible full-screen lightbox.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 163.89 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 162.19 Tm (Specifications, Share & Viewing Request:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 225.86 162.19 Tm ( Shows building area, plot area, bedrooms, bathrooms, floors, parking spaces, year built,) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 150.49 Tm (finish level \(Shell / Semi-Finished / Standard / Modern / Luxury\), bilingual feature list, Copy Link button, and 'Book Viewing / Inquire) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 138.79 Tm (About This Property' button prefilling ContactSection.) Tj ET
+BT /F2 10.80 Tf 0.078 0.078 0.075 rg 1 0 0 1 44.00 115.39 Tm (5.3  Building Materials & Live Price Directory) Tj ET
+BT /F2 8.00 Tf 0.631 0.384 0.027 rg 1 0 0 1 44.00 102.39 Tm (/materials  \(MaterialsPage.tsx\)) Tj ET
+q 0.855 0.840 0.815 RG 0.60 w 44.00 98.39 m 551.28 98.39 l S Q
+q
+0.792 0.541 0.016 rg
+52.00 83.59 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 81.89 Tm (Live URL Search & Multi-Facet Filtering:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 225.43 81.89 Tm ( Supports debounced keyword search \(?q=\), 8 material categories) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 70.19 Tm (\(?cat=cement|tiles|paint|gypsum|electrical|plumbing|wood|hardware\), in-stock-only switch \(?stock=1\), specific supplier filter) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 58.49 Tm (\(?sup=\), and 4 sort modes \(price-asc, price-desc, name-asc, recent\).) Tj ET
+q 0.855 0.840 0.815 RG 0.6 w 44.00 34.00 m 551.28 34.00 l S Q
+BT /F1 8.0 Tf 0.520 0.500 0.480 rg 1 0 0 1 44.00 20.0 Tm (Modern Home Finishing \(Tilahun Building Contractor\)  |  Addis Ababa, Ethiopia) Tj ET
+BT /F2 8.0 Tf 0.631 0.384 0.027 rg 1 0 0 1 509.56 20.0 Tm (Page 4 of 7) Tj ET
+endstream
+endobj
+12 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 11 0 R >>
+endobj
+13 0 obj
+<< /Length 10329 >>
+stream
+q
+0.095 0.092 0.088 rg
+0.00 807.89 595.28 34.00 re
+f
+Q
+q
+0.792 0.541 0.016 rg
+0.00 805.89 595.28 2.00 re
+f
+Q
+BT /F2 8.00 Tf 0.940 0.930 0.900 rg 1 0 0 1 44.00 819.89 Tm (MODERN HOME FINISHING  |  Complete Pages & Features Architecture Guide) Tj ET
+BT /F1 8.00 Tf 0.980 0.800 0.080 rg 1 0 0 1 455.32 819.89 Tm (Tilahun Building Contractor) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 779.09 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 777.39 Tm (Best Price & Freshness Indicators:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 203.03 777.39 Tm ( Highlights each material's lowest available ETB quote across verified suppliers, shows active) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 765.69 Tm (supplier count, and flags quotes older than 14 days as stale so contractors know when to confirm current market rates.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 753.49 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 751.79 Tm (MaterialsAdCard & Supplier Price Comparison Drawer:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 279.07 751.79 Tm ( Embeds targeted promotional banners from Admin Ads placement) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 740.09 Tm ('materials_page'. Clicking 'Compare Prices' opens a focus-trapped slide-over drawer comparing every supplier's ETB quote,) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 728.39 Tm (minimum order, stock availability, quote age, and a one-click 'Request Supplier Quote' handoff.) Tj ET
+BT /F2 10.80 Tf 0.078 0.078 0.075 rg 1 0 0 1 44.00 704.99 Tm (5.4  Partners & Suppliers Directory) Tj ET
+BT /F2 8.00 Tf 0.631 0.384 0.027 rg 1 0 0 1 44.00 691.99 Tm (/partners  \(PartnersPage.tsx + SuppliersSection.tsx\)) Tj ET
+q 0.855 0.840 0.815 RG 0.60 w 44.00 687.99 m 551.28 687.99 l S Q
+q
+0.792 0.541 0.016 rg
+52.00 673.19 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 671.49 Tm (Unified Ecosystem View:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 158.41 671.49 Tm ( Merges both 'suppliers' \(material vendors\) and 'partners' \(architecture/engineering consultants,) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 659.79 Tm (finishing subcontractors, strategic partners\) into a clean filterable grid.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 647.59 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 645.89 Tm (Role Filtering & Detail Modal:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 176.47 645.89 Tm ( Filterable by entity type and material specialty; clicking any card opens a modal displaying) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 634.19 Tm (partnership year, phone, email, website link, office address, and bilingual company bio.) Tj ET
+q
+0.992 0.969 0.902 rg
+0.855 0.840 0.815 RG 0.60 w
+44.00 584.79 507.28 34.00 re
+B
+Q
+q
+0.792 0.541 0.016 rg
+44.00 584.79 4.00 34.00 re
+f
+Q
+BT /F2 11.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 56.00 603.79 Tm (06  ADMIN PORTAL \(/admin/*\): AUTHENTICATION, RBAC & DASHBOARD) Tj ET
+BT /F1 8.20 Tf 0.360 0.345 0.330 rg 1 0 0 1 56.00 591.29 Tm (Protected multi-role operations workspace with bilingual EN/AM UI and audit logging) Tj ET
+BT /F2 10.80 Tf 0.078 0.078 0.075 rg 1 0 0 1 44.00 560.79 Tm (6.1  Authentication, Role Permissions & Session Guard) Tj ET
+BT /F2 8.00 Tf 0.631 0.384 0.027 rg 1 0 0 1 44.00 547.79 Tm (/admin/login  \(AdminLoginPage, AdminAuthContext\)) Tj ET
+q 0.855 0.840 0.815 RG 0.60 w 44.00 543.79 m 551.28 543.79 l S Q
+q
+0.792 0.541 0.016 rg
+52.00 528.99 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 527.29 Tm (Dual Auth Engine:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 129.72 527.29 Tm ( Uses HTTP-only PHP session cookies against MySQL users when PHP API is connected, or SHA-256 local) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 515.59 Tm (verification + one-click Owner/Editor demo login in prototype mode.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 503.39 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 501.69 Tm (Brute-Force Rate Limiting & Inactivity Lock:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 242.69 501.69 Tm ( Locks login temporarily after repeated failures with a live countdown timer, and) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 489.99 Tm (warns/auto-logs out inactive sessions after 15 minutes.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 477.79 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 476.09 Tm (Role-Based Access Control \(RBAC\):) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 204.69 476.09 Tm ( Two roles enforced in both React routes and PHP endpoints: OWNER \(all 16 permissions) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 464.39 Tm (including Settings, Admin Users, Activity Log, permanent inquiry deletion, and supplier deletion\) and EDITOR \(all 11 daily content,) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 452.69 Tm (estimator, pricing, and inquiry management permissions\).) Tj ET
+BT /F2 10.80 Tf 0.078 0.078 0.075 rg 1 0 0 1 44.00 429.29 Tm (6.2  Operations Dashboard) Tj ET
+q
+0.935 0.960 0.996 rg
+0.855 0.840 0.815 RG 0.40 w
+484.09 426.79 67.19 14.00 re
+B
+Q
+BT /F2 7.20 Tf 0.110 0.320 0.650 rg 1 0 0 1 490.09 430.79 Tm (OWNER + EDITOR) Tj ET
+BT /F2 8.00 Tf 0.631 0.384 0.027 rg 1 0 0 1 44.00 416.29 Tm (/admin  \(AdminDashboardPage.tsx\)) Tj ET
+q 0.855 0.840 0.815 RG 0.60 w 44.00 412.29 m 551.28 412.29 l S Q
+q
+0.792 0.541 0.016 rg
+52.00 397.49 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 395.79 Tm (5 Primary Action KPIs:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 150.29 395.79 Tm ( New Inquiries \(with unread count\), Unanswered >24h Alerts, Active Properties \(Available vs Reserved\),) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 384.09 Tm (Stale Prices 14d+ Warning, and Live Active Promos count.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 371.89 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 370.19 Tm (6 Catalog & Portfolio Snapshot Cards:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 215.10 370.19 Tm ( Live counts for Published/Draft Finishing Projects, Active Property Portfolio total ETB) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 358.49 Tm (value, Published Materials, Suppliers & Partners, Published Social Reels, and Company Track Record.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 346.29 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 344.59 Tm (Interactive Inquiry Trend Chart & Pipeline:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 232.70 344.59 Tm ( SVG bar chart toggling between 6-Week and 7-Day views, full 5-status pipeline) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 332.89 Tm (counter \(New, Contacted, Quoted, Won, Closed\), breakdown by inquiry type, Latest Inquiries list, and Recent Admin Activity feed.) Tj ET
+q
+0.992 0.969 0.902 rg
+0.855 0.840 0.815 RG 0.60 w
+44.00 283.49 507.28 34.00 re
+B
+Q
+q
+0.792 0.541 0.016 rg
+44.00 283.49 4.00 34.00 re
+f
+Q
+BT /F2 11.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 56.00 302.49 Tm (07  ADMIN PORTAL: INQUIRIES CRM & COST ESTIMATOR CONTROL) Tj ET
+BT /F1 8.20 Tf 0.360 0.345 0.330 rg 1 0 0 1 56.00 289.99 Tm (End-to-end customer lead management and live formula pricing controls) Tj ET
+BT /F2 10.80 Tf 0.078 0.078 0.075 rg 1 0 0 1 44.00 259.49 Tm (7.1  Customer Inquiries CRM & Detail Drawer) Tj ET
+q
+0.935 0.960 0.996 rg
+0.855 0.840 0.815 RG 0.40 w
+484.09 256.99 67.19 14.00 re
+B
+Q
+BT /F2 7.20 Tf 0.110 0.320 0.650 rg 1 0 0 1 490.09 260.99 Tm (OWNER + EDITOR) Tj ET
+BT /F2 8.00 Tf 0.631 0.384 0.027 rg 1 0 0 1 44.00 246.49 Tm (/admin/inquiries  \(AdminInquiriesPage + InquiryDetailDrawer\)) Tj ET
+q 0.855 0.840 0.815 RG 0.60 w 44.00 242.49 m 551.28 242.49 l S Q
+q
+0.792 0.541 0.016 rg
+52.00 227.69 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 225.99 Tm (Filterable Lead Inbox:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 147.40 225.99 Tm ( Filter by inquiry type \(Quote, Material Price, Property, General\), workflow status, date range, and Show) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 214.29 Tm (Archived toggle. Unread leads appear bold with an amber indicator dot; opening a row marks it read automatically and updates the) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 202.59 Tm (sidebar badge.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 190.39 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 188.69 Tm (Walk-In / Phone Lead Logging:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 177.45 188.69 Tm ( 'Log Inquiry' modal lets office staff record phone or walk-in clients directly into the CRM and) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 176.99 Tm (trigger an entry in the Notification Log.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 164.79 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 163.09 Tm (Slide-Over Detail Drawer:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 164.23 163.09 Tm ( Shows full customer contact info, linked property or material, area m^2, requested trades, prefilled) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 151.39 Tm (estimator budget message, 5-step status updater \(New -> Contacted -> Quoted -> Won -> Closed\), internal staff notes timeline,) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 139.69 Tm (Archive/Restore toggle, and Owner-only Permanent Delete.) Tj ET
+BT /F2 10.80 Tf 0.078 0.078 0.075 rg 1 0 0 1 44.00 116.29 Tm (7.2  Cost Estimator Formulas & Dual Labor Rates) Tj ET
+q
+0.935 0.960 0.996 rg
+0.855 0.840 0.815 RG 0.40 w
+484.09 113.79 67.19 14.00 re
+B
+Q
+BT /F2 7.20 Tf 0.110 0.320 0.650 rg 1 0 0 1 490.09 117.79 Tm (OWNER + EDITOR) Tj ET
+BT /F2 8.00 Tf 0.631 0.384 0.027 rg 1 0 0 1 44.00 103.29 Tm (/admin/estimator  \(AdminEstimatorPage.tsx\)) Tj ET
+q 0.855 0.840 0.815 RG 0.60 w 44.00 99.29 m 551.28 99.29 l S Q
+BT /F1 8.80 Tf 0.078 0.078 0.075 rg 1 0 0 1 44.00 82.49 Tm (Dedicated visual formula builder governing every number shown on the public Cost Estimator \(#estimator\):) Tj ET
+q 0.855 0.840 0.815 RG 0.6 w 44.00 34.00 m 551.28 34.00 l S Q
+BT /F1 8.0 Tf 0.520 0.500 0.480 rg 1 0 0 1 44.00 20.0 Tm (Modern Home Finishing \(Tilahun Building Contractor\)  |  Addis Ababa, Ethiopia) Tj ET
+BT /F2 8.0 Tf 0.631 0.384 0.027 rg 1 0 0 1 509.56 20.0 Tm (Page 5 of 7) Tj ET
+endstream
+endobj
+14 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 13 0 R >>
+endobj
+15 0 obj
+<< /Length 12758 >>
+stream
+q
+0.095 0.092 0.088 rg
+0.00 807.89 595.28 34.00 re
+f
+Q
+q
+0.792 0.541 0.016 rg
+0.00 805.89 595.28 2.00 re
+f
+Q
+BT /F2 8.00 Tf 0.940 0.930 0.900 rg 1 0 0 1 44.00 819.89 Tm (MODERN HOME FINISHING  |  Complete Pages & Features Architecture Guide) Tj ET
+BT /F1 8.00 Tf 0.980 0.800 0.080 rg 1 0 0 1 455.32 819.89 Tm (Tilahun Building Contractor) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 779.09 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 777.39 Tm (Dual Labor Payment Header & Quick Daily Rate Setter:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 279.49 777.39 Tm ( Displays the visual explanation of Mode A \(Per Day: 600-1,000 ETB/day) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 765.69 Tm (default\) and Mode B \(Per m^2\) alongside live DB material status. Includes a 1-click 'Apply to All Per-Day Trades' bulk daily rate) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 753.99 Tm (bar.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 741.79 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 740.09 Tm (Per-Trade Payment Mode Decision:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 200.82 740.09 Tm ( For each finishing trade, the Admin selects Labor Payment Type \('Per Day' or 'Per m^2'\),) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 728.39 Tm (active/inactive toggle, sort order, bilingual name, daily productivity output \(m^2/day\), daily Min/Max ETB rates, Per-m^2 Min/Max) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 716.69 Tm (ETB rates, and unit label.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 704.49 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 702.79 Tm (Material Category Formula Mapping:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 205.63 702.79 Tm ( Maps each trade to one or more Material Categories from the live database, specifying) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 691.09 Tm (quantity consumed per m^2 and waste allowance factor \(e.g. 10%\). Auto-resolves numeric category IDs to canonical slugs.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 678.89 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 677.19 Tm (Property Type & Finish Tier Multipliers:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 221.10 677.19 Tm ( Interactive configuration tables for Property Type complexity multipliers \(Apartment,) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 665.49 Tm (Private Villa, Commercial\) and Finish Tier quality multipliers \(Standard, Modern, Luxury\).) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 653.29 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 651.59 Tm (Live Formula Preview Simulator:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 190.58 651.59 Tm ( Bottom diagnostic panel letting Admins test any Area \(m^2\), Property Type, and Finish Tier on) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 639.89 Tm (the spot and inspect exact calculated Per-Trade Labor \(Per Day vs Per m^2\), Live DB Material totals, Duration days, and) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 628.19 Tm (Combined Real-Data ETB Totals before saving.) Tj ET
+q
+0.992 0.969 0.902 rg
+0.855 0.840 0.815 RG 0.60 w
+44.00 578.79 507.28 34.00 re
+B
+Q
+q
+0.792 0.541 0.016 rg
+44.00 578.79 4.00 34.00 re
+f
+Q
+BT /F2 11.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 56.00 597.79 Tm (08  ADMIN PORTAL: MATERIALS, SUPPLIERS, PRICING & CMS MODULES) Tj ET
+BT /F1 8.20 Tf 0.360 0.345 0.330 rg 1 0 0 1 56.00 585.29 Tm (10 specialized CRUD tools feeding the public catalog, price sheets & editorial sections) Tj ET
+q
+0.095 0.092 0.088 rg
+44.00 550.59 507.28 18.20 re
+f
+Q
+BT /F2 7.40 Tf 1.000 1.000 1.000 rg 1 0 0 1 49.00 557.29 Tm (Admin Module & Route) Tj ET
+BT /F2 7.40 Tf 1.000 1.000 1.000 rg 1 0 0 1 154.00 557.29 Tm (Key Components & Modals) Tj ET
+BT /F2 7.40 Tf 1.000 1.000 1.000 rg 1 0 0 1 272.00 557.29 Tm (Core Capabilities & Business Rules) Tj ET
+q
+1.000 1.000 1.000 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 511.99 507.28 38.60 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 539.09 Tm (Materials) Tj ET
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 528.89 Tm (Catalog
+/admin/materials) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 154.00 539.09 Tm (AdminMaterialsPage
+MaterialCategoryModal) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 272.00 539.09 Tm (Full CRUD for bilingual material items \(name, brand, spec, unit, initials/photo,) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 272.00 528.89 Tm (publish status\). Category modal lets admins create, rename, and reorder the 8+) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 272.00 518.69 Tm (material categories.) Tj ET
+q
+0.965 0.960 0.948 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 473.39 507.28 38.60 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 500.49 Tm (Suppliers
+/admin/suppliers) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 154.00 500.49 Tm (AdminSuppliersPage) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 272.00 500.49 Tm (Manages building material vendors, link type \(supplier/subcontractor/partner\),) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 272.00 490.29 Tm (Ethiopian phone & email validation, featured badge, and safe delete guard showing) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 272.00 480.09 Tm (count of linked prices.) Tj ET
+q
+1.000 1.000 1.000 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 434.79 507.28 38.60 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 461.89 Tm (Supplier Price) Tj ET
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 451.69 Tm (Sheets
+/admin/prices) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 154.00 461.89 Tm (AdminPricesPage
+CsvImportModal
+PriceHistoryModal) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 272.00 461.89 Tm (Select supplier -> edit ETB price, minOrder & inStock inline per material. Saving) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 272.00 451.69 Tm (creates an immutable price_history audit row. Includes downloadable CSV template) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 272.00 441.49 Tm (& validated batch CSV preview/import.) Tj ET
+q
+0.965 0.960 0.948 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 406.39 507.28 28.40 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 423.29 Tm (Stale Prices) Tj ET
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 413.09 Tm (Monitor
+/admin/stale-prices) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 154.00 423.29 Tm (AdminStalePricesPage) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 272.00 423.29 Tm (Lists all active quotes exceeding configurable age threshold \(default 14 days; red) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 272.00 413.09 Tm (badge at 30d+\). One-click Update Modal verifies stock & price directly.) Tj ET
+q
+1.000 1.000 1.000 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 377.99 507.28 28.40 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 394.89 Tm (Finishing) Tj ET
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 384.69 Tm (Projects
+/admin/projects) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 154.00 394.89 Tm (AdminProjectsPage) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 272.00 394.89 Tm (Portfolio showcase CRUD: trade assignment, location, area m^2, year, gallery order,) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 272.00 384.69 Tm (featured flag, up to multi-photo upload with selectable cover index.) Tj ET
+q
+0.965 0.960 0.948 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 339.39 507.28 38.60 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 366.49 Tm (Houses for) Tj ET
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 356.29 Tm (Sale
+/admin/properties) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 154.00 366.49 Tm (AdminPropertiesPage
+PropertyFormDrawer) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 272.00 366.49 Tm (Inline Available/Reserved/Sold status switcher + full drawer for property type, ETB) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 272.00 356.29 Tm (price, negotiable flag, neighborhood suggestions, specs, 'Finished by MHF' badge &) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 272.00 346.09 Tm (up to 12 photos.) Tj ET
+q
+1.000 1.000 1.000 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 310.99 507.28 28.40 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 327.89 Tm (Partners &) Tj ET
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 317.69 Tm (Consultants
+/admin/partners) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 154.00 327.89 Tm (AdminPartnersPage) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 272.00 327.89 Tm (Manages architectural, engineering, design & subcontractor partner companies) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 272.00 317.69 Tm (\(separate from material suppliers\) displayed on /partners and footer strip.) Tj ET
+q
+0.965 0.960 0.948 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 272.39 507.28 38.60 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 299.49 Tm (Promotions &) Tj ET
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 289.29 Tm (Ads
+/admin/ads) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 154.00 299.49 Tm (AdminAdsPage) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 272.00 299.49 Tm (Creates bilingual promo campaigns across 4 placements \(announcement_bar,) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 272.00 289.29 Tm (home_banner, materials_page, between_sections\) with quick link presets &) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 272.00 279.09 Tm (scheduled start/end dates.) Tj ET
+q
+1.000 1.000 1.000 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 243.99 507.28 28.40 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 260.89 Tm (Social Reels
+/admin/social) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 154.00 260.89 Tm (AdminSocialPage) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 272.00 260.89 Tm (Curates TikTok, YouTube & Facebook videos. Auto-parses pasted URLs to detect) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 272.00 250.69 Tm (platform, extract video ID & thumbnail, and sets display sort order.) Tj ET
+q
+0.965 0.960 0.948 rg
+0.855 0.840 0.815 RG 0.40 w
+44.00 215.59 507.28 28.40 re
+B
+Q
+BT /F2 7.40 Tf 0.078 0.078 0.075 rg 1 0 0 1 49.00 232.49 Tm (FAQ Manager
+/admin/faqs) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 154.00 232.49 Tm (AdminFaqsPage) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 272.00 232.49 Tm (CRUD for bilingual FAQs across Timelines, Materials & Payment categories, optional) Tj ET
+BT /F1 7.40 Tf 0.360 0.345 0.330 rg 1 0 0 1 272.00 222.29 Tm (highlight badge, sort order & optional action button \(#contact or /materials\).) Tj ET
+q
+0.992 0.969 0.902 rg
+0.855 0.840 0.815 RG 0.60 w
+44.00 165.59 507.28 34.00 re
+B
+Q
+q
+0.792 0.541 0.016 rg
+44.00 165.59 4.00 34.00 re
+f
+Q
+BT /F2 11.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 56.00 184.59 Tm (09  ADMIN PORTAL: OWNER-ONLY SETTINGS, USERS & AUDIT LOG) Tj ET
+BT /F1 8.20 Tf 0.360 0.345 0.330 rg 1 0 0 1 56.00 172.09 Tm (Restricted administrative modules protected by Owner role permissions) Tj ET
+BT /F2 10.80 Tf 0.078 0.078 0.075 rg 1 0 0 1 44.00 141.59 Tm (9.1  Site Settings & Notifications) Tj ET
+q
+0.935 0.960 0.996 rg
+0.855 0.840 0.815 RG 0.40 w
+496.30 139.09 54.98 14.00 re
+B
+Q
+BT /F2 7.20 Tf 0.110 0.320 0.650 rg 1 0 0 1 502.30 143.09 Tm (OWNER ONLY) Tj ET
+BT /F2 8.00 Tf 0.631 0.384 0.027 rg 1 0 0 1 44.00 128.59 Tm (/admin/settings  \(AdminSettingsPage.tsx\)) Tj ET
+q 0.855 0.840 0.815 RG 0.60 w 44.00 124.59 m 551.28 124.59 l S Q
+q
+0.792 0.541 0.016 rg
+52.00 109.79 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 108.09 Tm (Contact & Bilingual Hero:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 161.26 108.09 Tm ( Updates office phone, public email, bilingual office address, working hours, Hero headline & subtitle, and) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 96.39 Tm (uploaded Brand Logo.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 84.19 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 82.49 Tm (Company Profile, Values & Coverage:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 207.54 82.49 Tm ( Edits Company Story, Mission, Vision, License Name, Established E.C., Years of Experience,) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 70.79 Tm (Pillar 01/02 Core Values \(High Quality & Punctuality\), Track Record summary, and comma-separated Real Estate Projects, Addis) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 59.09 Tm (Ababa areas, and Regional Cities.) Tj ET
+q 0.855 0.840 0.815 RG 0.6 w 44.00 34.00 m 551.28 34.00 l S Q
+BT /F1 8.0 Tf 0.520 0.500 0.480 rg 1 0 0 1 44.00 20.0 Tm (Modern Home Finishing \(Tilahun Building Contractor\)  |  Addis Ababa, Ethiopia) Tj ET
+BT /F2 8.0 Tf 0.631 0.384 0.027 rg 1 0 0 1 509.56 20.0 Tm (Page 6 of 7) Tj ET
+endstream
+endobj
+16 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 15 0 R >>
+endobj
+17 0 obj
+<< /Length 6844 >>
+stream
+q
+0.095 0.092 0.088 rg
+0.00 807.89 595.28 34.00 re
+f
+Q
+q
+0.792 0.541 0.016 rg
+0.00 805.89 595.28 2.00 re
+f
+Q
+BT /F2 8.00 Tf 0.940 0.930 0.900 rg 1 0 0 1 44.00 819.89 Tm (MODERN HOME FINISHING  |  Complete Pages & Features Architecture Guide) Tj ET
+BT /F1 8.00 Tf 0.980 0.800 0.080 rg 1 0 0 1 455.32 819.89 Tm (Tilahun Building Contractor) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 779.09 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 777.39 Tm (Leadership & General Manager Portrait:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 223.22 777.39 Tm ( Manages team_members list; the first published entry renders across the public site as) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 765.69 Tm (General Manager \(e.g. Engineer Tilahun Geremew\) with portrait photo.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 753.49 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 751.79 Tm (Social Links & SMTP Alert Log:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 183.95 751.79 Tm ( Enables/disables public social platform URLs, configures inquiry alert recipient email & From) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 740.09 Tm (mailbox name, sends test alert emails, views Notification Log, and provides Demo Data Reset in prototype mode.) Tj ET
+BT /F2 10.80 Tf 0.078 0.078 0.075 rg 1 0 0 1 44.00 716.69 Tm (9.2  Admin Users & Activity Audit Trail) Tj ET
+q
+0.935 0.960 0.996 rg
+0.855 0.840 0.815 RG 0.40 w
+496.30 714.19 54.98 14.00 re
+B
+Q
+BT /F2 7.20 Tf 0.110 0.320 0.650 rg 1 0 0 1 502.30 718.19 Tm (OWNER ONLY) Tj ET
+BT /F2 8.00 Tf 0.631 0.384 0.027 rg 1 0 0 1 44.00 703.69 Tm (/admin/users & /admin/activity) Tj ET
+q 0.855 0.840 0.815 RG 0.60 w 44.00 699.69 m 551.28 699.69 l S Q
+q
+0.792 0.541 0.016 rg
+52.00 684.89 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 683.19 Tm (AdminUsersPage \(/admin/users\):) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 190.75 683.19 Tm ( Create/edit Owner & Editor accounts, enforce minimum 8-character passwords, reset) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 671.49 Tm (credentials, toggle active state, and deactivate accounts \(with self-deactivation protection\).) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 659.29 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 657.59 Tm (AdminActivityPage \(/admin/activity\):) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 208.86 657.59 Tm ( Immutable, read-only audit ledger displaying timestamp, actor name & role badge, module,) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 645.89 Tm (action verb, and change summary -- filterable by user, module, and start date.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 633.69 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 631.99 Tm (AdminNotFoundPage \(/admin/*\):) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 186.76 631.99 Tm ( Graceful fallback page inside AdminLayout for unrecognized /admin sub-paths with quick return to) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 620.29 Tm (/admin.) Tj ET
+q
+0.992 0.969 0.902 rg
+0.855 0.840 0.815 RG 0.60 w
+44.00 570.89 507.28 34.00 re
+B
+Q
+q
+0.792 0.541 0.016 rg
+44.00 570.89 4.00 34.00 re
+f
+Q
+BT /F2 11.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 56.00 589.89 Tm (10  END-TO-END WORKFLOWS & MYSQL DATABASE ARCHITECTURE) Tj ET
+BT /F1 8.20 Tf 0.360 0.345 0.330 rg 1 0 0 1 56.00 577.39 Tm (How public customer actions, live pricing, PHP APIs & 28 MySQL tables connect together) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 554.09 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 552.39 Tm (Workflow A -- Live Material Pricing Propagation:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 252.84 552.39 Tm ( Admin updates or CSV-imports supplier prices in /admin/prices or) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 540.69 Tm (/admin/stale-prices -> MySQL updates material_prices & appends price_history -> v_material_best_price recalculates lowest) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 528.99 Tm (in-stock price -> both /materials and the #estimator Cost Estimator immediately reflect new ETB unit costs.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 516.79 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 515.09 Tm (Workflow B -- Customer Lead & Estimator Handoff:) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 266.57 515.09 Tm ( Visitor builds a finishing estimate in #estimator \(or views a) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 503.39 Tm (project/property\) -> clicks 'Send Estimate to Quote Form' -> ContactSection auto-populates trades, area m^2, supply mode &) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 491.69 Tm (ETB budget -> submits to PHP public_site.php -> receives Reference Code MF-YYYY-NNNN -> appears in Admin Dashboard KPI &) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 479.99 Tm (/admin/inquiries CRM drawer.) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 467.79 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 466.09 Tm (PHP 8 REST API Modules \(/public/api/routes/\):) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 240.82 466.09 Tm ( Four modular PHP controllers: public_site.php \(bootstrapped public catalog,) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 454.39 Tm (estimator config, inquiry submission & rate limiting\), catalog.php \(materials, suppliers, projects, properties, prices, CSV import,) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 442.69 Tm (estimator config\), auth.php \(session login/logout/me & brute-force defense\), and admin_ops.php \(inquiries, dashboard summary,) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 430.99 Tm (partners, ads, social, FAQs, settings, users, activity log\).) Tj ET
+q
+0.792 0.541 0.016 rg
+52.00 418.79 3.20 3.20 re
+f
+Q
+BT /F2 8.50 Tf 0.078 0.078 0.075 rg 1 0 0 1 61.00 417.09 Tm (MySQL Schema & Views \(database/001..015\):) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 238.52 417.09 Tm ( 28 normalized tables across Access/Security, Site Content & Media, Suppliers &) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 405.39 Tm (Materials, Properties/Promos/Social, and Customers/Notifications, supported by 4 real-time views \(v_material_best_price,) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 393.69 Tm (v_stale_prices, v_inquiry_summary, v_active_ads\) and 15 incremental migration scripts \(001_schema.sql through) Tj ET
+BT /F1 8.50 Tf 0.360 0.345 0.330 rg 1 0 0 1 61.00 381.99 Tm (015_estimator_rates.sql\).) Tj ET
+q 0.855 0.840 0.815 RG 0.6 w 44.00 34.00 m 551.28 34.00 l S Q
+BT /F1 8.0 Tf 0.520 0.500 0.480 rg 1 0 0 1 44.00 20.0 Tm (Modern Home Finishing \(Tilahun Building Contractor\)  |  Addis Ababa, Ethiopia) Tj ET
+BT /F2 8.0 Tf 0.631 0.384 0.027 rg 1 0 0 1 509.56 20.0 Tm (Page 7 of 7) Tj ET
+endstream
+endobj
+18 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 17 0 R >>
+endobj
+xref
+0 19
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000162 00000 n 
+0000000259 00000 n 
+0000000361 00000 n 
+0000011798 00000 n 
+0000011940 00000 n 
+0000024162 00000 n 
+0000024304 00000 n 
+0000034979 00000 n 
+0000035122 00000 n 
+0000045423 00000 n 
+0000045567 00000 n 
+0000055950 00000 n 
+0000056094 00000 n 
+0000068906 00000 n 
+0000069050 00000 n 
+0000075947 00000 n 
+trailer
+<< /Size 19 /Root 1 0 R >>
+startxref
+76091
+%%EOF

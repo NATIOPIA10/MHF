@@ -1,0 +1,168 @@
+import 'dotenv/config';
+import path from 'node:path';
+import cookieParser from 'cookie-parser';
+import express, {type NextFunction, type Request, type Response} from 'express';
+import multer from 'multer';
+import {createServer as createViteServer} from 'vite';
+import {checkDbHealth, resolveDbConfig} from './src/server/db';
+import {ApiHttpError, apiError, getUploadsDir} from './src/server/helpers';
+import {handleAdminOpsRoute} from './src/server/routes/adminOps';
+import {handleAuthRoute} from './src/server/routes/auth';
+import {handleCatalogRoute} from './src/server/routes/catalog';
+import {handlePublicSiteRoute} from './src/server/routes/publicSite';
+import {readSession, verifyCsrfToken} from './src/server/session';
+
+const PORT = Number(process.env.PORT || 3000);
+const IS_PROD = process.env.NODE_ENV === 'production';
+
+const videoUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {fileSize: 300 * 1024 * 1024},
+  fileFilter: (_req, file, cb) => {
+    const allowed = ['video/mp4', 'video/webm', 'video/quicktime'];
+    if (allowed.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new ApiHttpError(400, 'Video must be MP4, WebM, or MOV format.'));
+    }
+  },
+}).single('video');
+
+function extractApiRoute(req: Request): string {
+  const queryRoute = req.query.route;
+  if (typeof queryRoute === 'string' && queryRoute.trim()) {
+    return queryRoute.trim();
+  }
+  const stripped = req.path.replace(/^\/api(?:\/index\.php)?/i, '');
+  return stripped || '/';
+}
+
+async function handleApiRequest(req: Request, res: Response, next: NextFunction) {
+  const route = extractApiRoute(req);
+  const segments = route.split('/').filter(Boolean);
+  const method = req.method.toUpperCase();
+
+  if (method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+
+  // Health endpoint probed by src/admin/api/mockApi.ts on startup.
+  // When DB is unreachable or unconfigured (e.g. sandbox preview), return plain text 503
+  // so the frontend seamlessly operates in client demo mode.
+  if (method === 'GET' && segments[0] === 'health' && !segments[1]) {
+    const healthy = await checkDbHealth();
+    if (healthy) {
+      res.status(200).json({ok: true, database: 'connected'});
+    } else {
+      res.status(503).type('text/plain').send('Database unavailable (demo mode)');
+    }
+    return;
+  }
+
+  try {
+    const healthy = await checkDbHealth();
+    if (!healthy) {
+      res.status(503).json({error: 'Database connection unavailable.'});
+      return;
+    }
+
+    // Parse multipart video upload when uploading direct videos
+    if (method === 'POST' && segments[0] === 'media' && segments[1] === 'upload-video' && !segments[2]) {
+      await new Promise<void>((resolve, reject) => {
+        videoUpload(req, res, (err) => {
+          if (err) reject(err);
+          else resolve();
+        });
+      });
+    }
+
+    const session = readSession(req);
+    const isLogin = method === 'POST' && segments[0] === 'auth' && segments[1] === 'login';
+    const isPublicInquiry = method === 'POST' && segments[0] === 'inquiries' && !segments[1] && !session.userId;
+
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && !isLogin && !isPublicInquiry) {
+      verifyCsrfToken(req, session);
+    }
+
+    const result =
+      (await handlePublicSiteRoute(method, segments)) ??
+      (await handleAuthRoute(req, res, method, segments, session)) ??
+      (await handleAdminOpsRoute(req, method, segments, session)) ??
+      (await handleCatalogRoute(req, method, segments, session));
+
+    if (!result) {
+      apiError(404, 'API endpoint not found.');
+    }
+
+    res.status(result.status).json(result.body);
+  } catch (err) {
+    if (err instanceof ApiHttpError) {
+      res.status(err.status).json({error: err.message});
+      return;
+    }
+    if (err instanceof multer.MulterError) {
+      const msg =
+        err.code === 'LIMIT_FILE_SIZE'
+          ? 'Video file exceeds the 300 MB upload limit.'
+          : err.message || 'Video upload failed.';
+      res.status(400).json({error: msg});
+      return;
+    }
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
+    console.error('[API Error]', err);
+    res.status(500).json({error: 'Server error while processing your request.'});
+  }
+}
+
+async function startServer() {
+  const app = express();
+  app.set('trust proxy', 1);
+
+  app.use(cookieParser());
+  app.use(express.json({limit: '15mb'}));
+
+  // Uploaded media directory
+  app.use('/uploads', express.static(getUploadsDir()));
+  app.use('/uploads', express.static(path.resolve(process.cwd(), 'public', 'uploads')));
+
+  // API endpoints (both /api/index.php?route=... and RESTful /api/...)
+  app.all(['/api', '/api/*'], (req, res, next) => {
+    void handleApiRequest(req, res, next);
+  });
+
+  if (!IS_PROD) {
+    const vite = await createViteServer({
+      server: {middlewareMode: true},
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.resolve(process.cwd(), 'dist');
+    app.use(express.static(distDir));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.join(distDir, 'index.html'));
+    });
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    const cfg = resolveDbConfig();
+    console.log(`[MHF] Server listening on http://0.0.0.0:${PORT} (${IS_PROD ? 'production' : 'development'})`);
+    if (cfg) {
+      void checkDbHealth().then((ok) => {
+        console.log(
+          ok
+            ? `[MHF] Connected to MySQL database "${cfg.database}" at ${cfg.host}:${cfg.port}`
+            : `[MHF] MySQL database "${cfg.database}" at ${cfg.host}:${cfg.port} is unreachable from this environment; demo fallback active.`,
+        );
+      });
+    } else {
+      console.log('[MHF] No MySQL connection env vars configured; demo fallback active.');
+    }
+  });
+}
+
+void startServer();

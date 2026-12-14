@@ -34,6 +34,23 @@ if (PHP_SAPI !== 'cli') {
  */
 function loadDbConfig(): array
 {
+    $envUrl = getenv('MHF_DB_URL') ?: getenv('MYSQL_URL') ?: getenv('DATABASE_URL');
+    if (is_string($envUrl) && trim($envUrl) !== '') {
+        $parts = parse_url(trim($envUrl));
+        if (is_array($parts) && isset($parts['host'])) {
+            $dbPath = ltrim((string) ($parts['path'] ?? ''), '/');
+            if ($dbPath !== '') {
+                return [
+                    'host'   => (string) $parts['host'],
+                    'port'   => (string) ($parts['port'] ?? '3306'),
+                    'dbname' => urldecode($dbPath),
+                    'user'   => isset($parts['user']) ? urldecode((string) $parts['user']) : 'root',
+                    'pass'   => isset($parts['pass']) ? urldecode((string) $parts['pass']) : '',
+                ];
+            }
+        }
+    }
+
     $envHost = getenv('MHF_DB_HOST');
     $envName = getenv('MHF_DB_NAME');
     $envUser = getenv('MHF_DB_USER');
@@ -74,7 +91,7 @@ function loadDbConfig(): array
     }
 
     fwrite(STDERR, "Error: Database configuration not found.\n");
-    fwrite(STDERR, "Set MHF_DB_HOST, MHF_DB_NAME, MHF_DB_USER, MHF_DB_PASS (and optional MHF_DB_PORT)\n");
+    fwrite(STDERR, "Set MHF_DB_URL/MYSQL_URL/DATABASE_URL or MHF_DB_HOST, MHF_DB_NAME, MHF_DB_USER, MHF_DB_PASS\n");
     fwrite(STDERR, "or create an external config file at MHF_DB_CONFIG.\n");
     exit(1);
 }
@@ -130,7 +147,7 @@ function promptSecret(string $label): string
         }
     }
 
-    fwrite(STDERR, "\nError: Unable to hide terminal echo for secure password entry.\n");
+    fwrite(STDERR, "\nError: Unable to hide terminal echo for secure password entry. Use MHF_OWNER_EMAIL and MHF_OWNER_PASSWORD env vars in headless terminals.\n");
     exit(1);
 }
 
@@ -179,32 +196,48 @@ try {
 
 fwrite(STDOUT, "=== MHF Admin Owner Account Setup ===\n");
 
-$name = promptLine('Owner full name: ');
-if ($name === '' || mb_strlen($name) > 120) {
-    fwrite(STDERR, "Invalid name (1-120 characters required).\n");
-    exit(1);
-}
+$envName = getenv('MHF_OWNER_NAME');
+$envEmail = getenv('MHF_OWNER_EMAIL');
+$envPass = getenv('MHF_OWNER_PASSWORD');
 
-$emailInput = promptLine('Owner email address: ');
-$email = mb_strtolower($emailInput, 'UTF-8');
-if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 191) {
-    fwrite(STDERR, "Invalid email address.\n");
-    exit(1);
-}
+if (is_string($envEmail) && trim($envEmail) !== '' && is_string($envPass) && $envPass !== '') {
+    $name = is_string($envName) && trim($envName) !== '' ? trim($envName) : 'Admin Owner';
+    $email = mb_strtolower(trim($envEmail), 'UTF-8');
+    $password = $envPass;
+    $strengthError = validatePasswordStrength($password);
+    if ($strengthError !== null) {
+        fwrite(STDERR, "Weak password in MHF_OWNER_PASSWORD: {$strengthError}\n");
+        exit(1);
+    }
+} else {
+    $name = promptLine('Owner full name: ');
+    if ($name === '' || mb_strlen($name) > 120) {
+        fwrite(STDERR, "Invalid name (1-120 characters required).\n");
+        exit(1);
+    }
 
-$password = promptSecret('Password (min 12 chars, upper/lower/digit/symbol): ');
-$strengthError = validatePasswordStrength($password);
-if ($strengthError !== null) {
-    unset($password);
-    fwrite(STDERR, "Weak password: {$strengthError}\n");
-    exit(1);
-}
+    $emailInput = promptLine('Owner email address: ');
+    $email = mb_strtolower($emailInput, 'UTF-8');
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 191) {
+        fwrite(STDERR, "Invalid email address.\n");
+        exit(1);
+    }
 
-$confirm = promptSecret('Confirm password: ');
-if (!hash_equals($password, $confirm)) {
-    unset($password, $confirm);
-    fwrite(STDERR, "Passwords do not match.\n");
-    exit(1);
+    $password = promptSecret('Password (min 12 chars, upper/lower/digit/symbol): ');
+    $strengthError = validatePasswordStrength($password);
+    if ($strengthError !== null) {
+        unset($password);
+        fwrite(STDERR, "Weak password: {$strengthError}\n");
+        exit(1);
+    }
+
+    $confirm = promptSecret('Confirm password: ');
+    if (!hash_equals($password, $confirm)) {
+        unset($password, $confirm);
+        fwrite(STDERR, "Passwords do not match.\n");
+        exit(1);
+    }
+    unset($confirm);
 }
 
 $passwordHash = password_hash($password, PASSWORD_DEFAULT);

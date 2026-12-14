@@ -170,6 +170,23 @@ function startApiSession(): void
 
 function loadDbConfig(): array
 {
+    $envUrl = getenv('MHF_DB_URL') ?: getenv('MYSQL_URL') ?: getenv('DATABASE_URL');
+    if (is_string($envUrl) && trim($envUrl) !== '') {
+        $parts = parse_url(trim($envUrl));
+        if (is_array($parts) && isset($parts['host'])) {
+            $dbPath = ltrim((string) ($parts['path'] ?? ''), '/');
+            if ($dbPath !== '') {
+                return [
+                    'host'   => (string) $parts['host'],
+                    'port'   => (string) ($parts['port'] ?? '3306'),
+                    'dbname' => urldecode($dbPath),
+                    'user'   => isset($parts['user']) ? urldecode((string) $parts['user']) : 'root',
+                    'pass'   => isset($parts['pass']) ? urldecode((string) $parts['pass']) : '',
+                ];
+            }
+        }
+    }
+
     $envHost = getenv('MHF_DB_HOST');
     $envName = getenv('MHF_DB_NAME');
     $envUser = getenv('MHF_DB_USER');
