@@ -96,6 +96,7 @@ export function getPool(): Pool | null {
     connectionLimit: 10,
     connectTimeout: 4000,
     dateStrings: true,
+    allowPublicKeyRetrieval: true,
   });
 
   return pool;
@@ -170,6 +171,7 @@ export async function runDatabaseMigrations(cfg?: DbConfig): Promise<{applied: s
     charset: 'utf8mb4',
     multipleStatements: true,
     connectTimeout: 8000,
+    allowPublicKeyRetrieval: true,
   });
 
   const dbDir = path.resolve(process.cwd(), 'database');
