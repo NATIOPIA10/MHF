@@ -112,11 +112,46 @@ export function getUploadsDir(): string {
   return dir;
 }
 
+export async function persistMediaBlob(
+  storedName: string,
+  mimeType: string,
+  binary: Buffer,
+  conn?: PoolConnection,
+): Promise<void> {
+  if (!storedName || !binary.length) return;
+  try {
+    await execSql(
+      'INSERT INTO media_blobs (stored_name, mime_type, size_bytes, data) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE mime_type = VALUES(mime_type), size_bytes = VALUES(size_bytes), data = VALUES(data)',
+      [storedName.slice(0, 191), mimeType.slice(0, 80), binary.length, binary],
+      conn,
+    );
+  } catch (err) {
+    console.warn('[MHF Media Blob Warning]', err instanceof Error ? err.message : err);
+  }
+}
+
+export function findLocalUploadFile(storedUrl: string): string | null {
+  const clean = storedUrl.split('?')[0].trim();
+  const match = clean.match(/\/uploads\/([a-zA-Z0-9._-]+)$/);
+  if (!match) return null;
+  const filename = match[1];
+  const candidates = [
+    path.join(getUploadsDir(), filename),
+    path.resolve(process.cwd(), 'public', 'uploads', filename),
+    path.resolve(process.cwd(), 'dist', 'uploads', filename),
+  ];
+  for (const p of candidates) {
+    if (fs.existsSync(p)) return p;
+  }
+  return null;
+}
+
 export function storeBase64ImageUpload(dataUri: string): {
   stored: string;
   orig: string;
   mime: string;
   size: number;
+  binary: Buffer;
 } {
   const match = dataUri.match(/^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=\r\n]+)$/i);
   if (!match) {
@@ -143,6 +178,7 @@ export function storeBase64ImageUpload(dataUri: string): {
     orig: filename,
     mime,
     size: binary.length,
+    binary,
   };
 }
 
@@ -166,10 +202,11 @@ export async function resolveMediaId(
       origName = saved.orig;
       mimeType = saved.mime;
       sizeBytes = saved.size;
+      await persistMediaBlob(storedName, mimeType, saved.binary, conn);
     } catch (err) {
       apiError(400, err instanceof Error ? err.message : 'Invalid image upload.');
     }
-  } else if (!isSafeLinkUrl(trimmed, false)) {
+  } else if (!isSafeLinkUrl(trimmed, true)) {
     apiError(400, 'Invalid media URL.');
   }
 

@@ -11,6 +11,7 @@ import {
   isSafeLinkUrl,
   normalizeSupplierCategory,
   parseNumericId,
+  persistMediaBlob,
   resolveMediaId,
   toIsoDate,
   toMysqlDateTime,
@@ -317,6 +318,7 @@ export async function handleCatalogRoute(
     const dest = path.join(getUploadsDir(), filename);
     if (!fs.existsSync(dest)) fs.writeFileSync(dest, file.buffer);
     const stored = `/uploads/${filename}`;
+    await persistMediaBlob(stored, file.mimetype, file.buffer);
     const orig = (file.originalname || filename).replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 255);
 
     const existing = await queryOne<RowDataPacket>('SELECT id, deleted_at FROM media WHERE stored_name = ? LIMIT 1', [stored]);

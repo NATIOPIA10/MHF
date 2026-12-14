@@ -80,6 +80,14 @@ let pool: Pool | null = null;
 let initializedSchema = false;
 let schemaInitPromise: Promise<void> | null = null;
 
+function getMysqlAuthOptions() {
+  const sslEnabled = process.env.MHF_DB_SSL === 'true';
+  return {
+    ...(sslEnabled ? {ssl: {rejectUnauthorized: false}} : {}),
+    allowPublicKeyRetrieval: process.env.MHF_DB_ALLOW_PUBLIC_KEY_RETRIEVAL !== 'false',
+  };
+}
+
 export function getPool(): Pool | null {
   if (pool) return pool;
   const cfg = resolveDbConfig();
@@ -96,7 +104,7 @@ export function getPool(): Pool | null {
     connectionLimit: 10,
     connectTimeout: 4000,
     dateStrings: true,
-    allowPublicKeyRetrieval: true,
+    ...getMysqlAuthOptions(),
   });
 
   return pool;
@@ -171,7 +179,7 @@ export async function runDatabaseMigrations(cfg?: DbConfig): Promise<{applied: s
     charset: 'utf8mb4',
     multipleStatements: true,
     connectTimeout: 8000,
-    allowPublicKeyRetrieval: true,
+    ...getMysqlAuthOptions(),
   });
 
   const dbDir = path.resolve(process.cwd(), 'database');
@@ -241,6 +249,17 @@ export async function ensureSchemaAndSeed(): Promise<void> {
       const {applied} = await runDatabaseMigrations();
       console.log(`[MHF] Applied ${applied.length} database SQL files.`);
     }
+
+    await p.query(`
+      CREATE TABLE IF NOT EXISTS \`media_blobs\` (
+        \`stored_name\` VARCHAR(191) NOT NULL,
+        \`mime_type\` VARCHAR(80) NOT NULL DEFAULT 'image/jpeg',
+        \`size_bytes\` INT UNSIGNED NOT NULL DEFAULT 0,
+        \`data\` LONGBLOB NOT NULL,
+        \`created_at\` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (\`stored_name\`)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
 
     await bootstrapOwnerFromEnvIfNeeded(p);
     initializedSchema = true;

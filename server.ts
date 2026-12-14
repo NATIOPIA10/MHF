@@ -1,11 +1,13 @@
 import 'dotenv/config';
+import fs from 'node:fs';
 import path from 'node:path';
 import cookieParser from 'cookie-parser';
 import express, {type NextFunction, type Request, type Response} from 'express';
 import multer from 'multer';
+import type {RowDataPacket} from 'mysql2/promise';
 import {createServer as createViteServer} from 'vite';
-import {checkDbHealth, resolveDbConfig} from './src/server/db';
-import {ApiHttpError, apiError, getUploadsDir} from './src/server/helpers';
+import {checkDbHealth, queryOne, resolveDbConfig} from './src/server/db';
+import {ApiHttpError, apiError, findLocalUploadFile, getUploadsDir} from './src/server/helpers';
 import {handleAdminOpsRoute} from './src/server/routes/adminOps';
 import {handleAuthRoute} from './src/server/routes/auth';
 import {handleCatalogRoute} from './src/server/routes/catalog';
@@ -35,6 +37,56 @@ function extractApiRoute(req: Request): string {
   }
   const stripped = req.path.replace(/^\/api(?:\/index\.php)?/i, '');
   return stripped || '/';
+}
+
+async function handleUploadRequest(req: Request, res: Response): Promise<void> {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.status(405).type('text/plain').send('Method not allowed');
+    return;
+  }
+  const cleanPath = req.path.replace(/^\/+/, '');
+  if (!cleanPath || cleanPath.includes('/') || cleanPath.includes('\\') || !/^[a-zA-Z0-9._-]+$/.test(cleanPath)) {
+    res.status(404).type('text/plain').send('Upload not found');
+    return;
+  }
+
+  const storedPath = `/uploads/${cleanPath}`;
+  const diskFile = findLocalUploadFile(storedPath);
+  if (diskFile) {
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.sendFile(diskFile);
+    return;
+  }
+
+  try {
+    const healthy = await checkDbHealth();
+    if (healthy) {
+      const row = await queryOne<RowDataPacket>(
+        'SELECT mime_type, data FROM media_blobs WHERE stored_name = ? LIMIT 1',
+        [storedPath],
+      );
+      if (row && row.data) {
+        const buffer = Buffer.isBuffer(row.data) ? row.data : Buffer.from(row.data as Uint8Array);
+        try {
+          const dest = path.join(getUploadsDir(), cleanPath);
+          if (!fs.existsSync(dest)) {
+            fs.writeFileSync(dest, buffer);
+          }
+        } catch {
+          // Serve directly from memory if disk write fails
+        }
+        res.setHeader('Content-Type', String(row.mime_type || 'application/octet-stream'));
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        res.setHeader('Content-Length', String(buffer.length));
+        res.status(200).send(buffer);
+        return;
+      }
+    }
+  } catch (err) {
+    console.warn('[MHF Upload Lookup Warning]', err instanceof Error ? err.message : err);
+  }
+
+  res.status(404).type('text/plain').send('Upload not found');
 }
 
 async function handleApiRequest(req: Request, res: Response, next: NextFunction) {
@@ -123,11 +175,12 @@ async function startServer() {
   app.set('trust proxy', 1);
 
   app.use(cookieParser());
-  app.use(express.json({limit: '15mb'}));
+  app.use(express.json({limit: '32mb'}));
 
-  // Uploaded media directory
-  app.use('/uploads', express.static(getUploadsDir()));
-  app.use('/uploads', express.static(path.resolve(process.cwd(), 'public', 'uploads')));
+  // Uploaded media directory (disk + MySQL media_blobs fallback, strict 404 when missing)
+  app.use(['/uploads', '/api/uploads'], (req, res) => {
+    void handleUploadRequest(req, res);
+  });
 
   // API endpoints (both /api/index.php?route=... and RESTful /api/...)
   app.all(['/api', '/api/*'], (req, res, next) => {

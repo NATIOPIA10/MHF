@@ -11,6 +11,7 @@ import {
   isSafeLinkUrl,
   isValidStoredMediaRef,
   parseNumericId,
+  persistMediaBlob,
   resolveMediaId,
   storeBase64ImageUpload,
   toIsoDate,
@@ -601,6 +602,7 @@ export async function handleAdminOpsRoute(
           kvUpdates.brand_logo = ['', 'hero'];
         } else if (rawLogo.toLowerCase().startsWith('data:image/')) {
           const uploaded = storeBase64ImageUpload(rawLogo);
+          await persistMediaBlob(uploaded.stored, uploaded.mime, uploaded.binary);
           kvUpdates.brand_logo = [uploaded.stored, 'hero'];
         } else {
           if (rawLogo.toLowerCase().startsWith('data:') || !isSafeLinkUrl(rawLogo, false)) {
@@ -1148,6 +1150,11 @@ export async function handleAdminOpsRoute(
               }
             } catch {
               // keep candidate
+            }
+          } else {
+            const subUploadIdx = candidate.search(/\/(uploads|assets|src\/assets)\//i);
+            if (candidate.startsWith('/') && subUploadIdx > 0) {
+              candidate = candidate.slice(subUploadIdx);
             }
           }
           if (candidate.length > 191 && rawStr.length <= 191 && !/[\r\n<>"'`]/.test(rawStr)) {

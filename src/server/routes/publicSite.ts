@@ -2,6 +2,7 @@ import type {RowDataPacket} from 'mysql2/promise';
 import {queryOne, queryRows} from '../db';
 import {
   apiError,
+  findLocalUploadFile,
   formatPublicMediaUrl,
   isSafeLinkUrl,
   normalizeSupplierCategory,
@@ -10,6 +11,33 @@ import {
   supplierCategoryLabels,
   toIsoDate,
 } from '../helpers';
+
+async function prioritizeAvailableUploads(urls: string[]): Promise<string[]> {
+  if (urls.length <= 1) return urls;
+  const available: string[] = [];
+  const missing: string[] = [];
+  for (const url of urls) {
+    if (url.startsWith('/uploads/')) {
+      if (findLocalUploadFile(url)) {
+        available.push(url);
+      } else {
+        try {
+          const blob = await queryOne<RowDataPacket>(
+            'SELECT 1 FROM media_blobs WHERE stored_name = ? LIMIT 1',
+            [url.split('?')[0]],
+          );
+          if (blob) available.push(url);
+          else missing.push(url);
+        } catch {
+          missing.push(url);
+        }
+      }
+    } else {
+      available.push(url);
+    }
+  }
+  return [...available, ...missing];
+}
 
 function normalizeMaterialIcon(icon: string): string {
   switch (icon.trim()) {
@@ -50,9 +78,10 @@ export async function mapPublicPropertyRow(r: RowDataPacket) {
     'SELECT m.stored_name FROM property_images pi INNER JOIN media m ON m.id = pi.media_id WHERE pi.property_id = ? AND m.deleted_at IS NULL ORDER BY pi.sort_order ASC, pi.id ASC',
     [pid],
   );
-  const images = imgRows
+  const rawImages = imgRows
     .map((ir) => formatPublicMediaUrl(String(ir.stored_name ?? '')))
     .filter((u): u is string => u !== null);
+  const images = await prioritizeAvailableUploads(rawImages);
 
   const validTypes = ['villa', 'apartment', 'condominium', 'townhouse', 'land', 'commercial'];
   const validStatuses = ['available', 'reserved', 'sold'];
@@ -392,12 +421,13 @@ async function loadPublicProjects() {
       'SELECT m.stored_name FROM project_images pi INNER JOIN media m ON m.id = pi.media_id WHERE pi.project_id = ? AND m.deleted_at IS NULL ORDER BY pi.sort_order ASC, pi.id ASC',
       [pid],
     );
-    const galleryImages: string[] = [];
-    if (coverUrl) galleryImages.push(coverUrl);
+    const rawGalleryImages: string[] = [];
+    if (coverUrl) rawGalleryImages.push(coverUrl);
     for (const ir of imgRows) {
       const cand = formatPublicMediaUrl(String(ir.stored_name ?? ''));
-      if (cand && !galleryImages.includes(cand)) galleryImages.push(cand);
+      if (cand && !rawGalleryImages.includes(cand)) rawGalleryImages.push(cand);
     }
+    const galleryImages = await prioritizeAvailableUploads(rawGalleryImages);
 
     const areaFloat = Number(r.area_sqm ?? 0);
     const areaText = areaFloat > 0 ? `${parseFloat(areaFloat.toFixed(2))} m²` : '—';

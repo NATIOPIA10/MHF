@@ -148,6 +148,15 @@ CREATE TABLE IF NOT EXISTS `media` (
   CONSTRAINT `fk_media_uploaded_by` FOREIGN KEY (`uploaded_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `media_blobs` (
+  `stored_name` VARCHAR(191) NOT NULL,
+  `mime_type` VARCHAR(80) NOT NULL DEFAULT 'image/jpeg',
+  `size_bytes` INT UNSIGNED NOT NULL DEFAULT 0,
+  `data` LONGBLOB NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`stored_name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- -----------------------------------------------------------------------------
 -- 7. settings
 -- Key-value store for site contact details, social links, hero text, and alerts.

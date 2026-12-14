@@ -128,6 +128,7 @@ export function ImageUploader({
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastStats, setLastStats] = useState<UploadStats[]>([]);
+  const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
 
   const isSingle = maxImages === 1;
 
@@ -290,6 +291,7 @@ export function ImageUploader({
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           {images.map((src, index) => {
             const isCover = onCoverChange ? index === coverIndex : index === 0;
+            const isBroken = Boolean(brokenImages[src]);
             return (
               <div
                 key={`${src.slice(0, 32)}-${index}`}
@@ -299,11 +301,19 @@ export function ImageUploader({
                     : 'border-stone-200 dark:border-stone-800'
                 }`}
               >
-                <img
-                  src={src}
-                  alt={`Uploaded preview ${index + 1}`}
-                  className="h-24 w-full object-cover"
-                />
+                {isBroken ? (
+                  <div className="flex h-24 w-full flex-col items-center justify-center bg-stone-200/80 px-2 text-center text-[11px] font-medium text-stone-600 dark:bg-stone-800 dark:text-stone-300">
+                    <span>File missing</span>
+                    <span className="text-[10px] opacity-75">Remove & re-upload</span>
+                  </div>
+                ) : (
+                  <img
+                    src={src}
+                    alt={`Uploaded preview ${index + 1}`}
+                    onError={() => setBrokenImages((prev) => ({...prev, [src]: true}))}
+                    className="h-24 w-full object-cover"
+                  />
+                )}
                 {isCover && maxImages > 1 && (
                   <span className="absolute top-1.5 left-1.5 rounded bg-[#CA8A04] px-1.5 py-0.5 text-xs font-semibold text-white dark:bg-[#FACC15] dark:text-stone-950">
                     Cover
