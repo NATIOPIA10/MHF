@@ -7,19 +7,33 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  Minus,
+  Plus,
+  RefreshCw,
   RotateCcw,
 } from 'lucide-react';
 import {useAppContext} from '../context/AppContext';
 import {
-  calculateEstimatorTotals,
-  computeSingleTradeLaborRange,
-  computeTradeMaterialRatesPerSqm,
+  buildInitialItemSelections,
+  calculateItemizedEstimatorTotals,
+  computeEffectiveItemRates,
+  formatEstimatorUnitLabel,
   formatEtb,
+  formatItemizedEstimateQuoteMessage,
+  resyncItemQuantitiesForArea,
+  roundEtbToThousand,
   type EstimatorSupplyMode,
+  type ItemSelectionMap,
 } from '../data/estimatorFormula';
 import type {EstimatorPropertyType, FinishTierId} from '../data/finishingData';
 
 const AREA_PRESETS = [75, 120, 200, 350];
+const DEFAULT_TRADE_IDS = [
+  'gypsum-board',
+  'ceramic-skirting',
+  'electrical-fitting',
+  'internal-painting',
+];
 
 interface CostEstimatorSectionProps {
   lang: 'en' | 'am';
@@ -41,30 +55,123 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
   const [areaSqm, setAreaSqm] = useState<number>(120);
   const [finishTier, setFinishTier] = useState<FinishTierId>('modern');
   const [supplyMode, setSupplyMode] = useState<EstimatorSupplyMode>('turnkey');
-  const [selectedTrades, setSelectedTrades] = useState<string[]>([
-    'Cornice & Gypsum Works',
-    'Painting & Decorative Works',
-    'Floor & Wall Tiling',
-    'Electrical & Lighting',
-  ]);
+  const [selectedTrades, setSelectedTrades] = useState<string[]>(DEFAULT_TRADE_IDS);
+  const [itemSelections, setItemSelections] = useState<ItemSelectionMap>(() =>
+    buildInitialItemSelections(estimatorConfig, 120, DEFAULT_TRADE_IDS),
+  );
+  const [hasCustomItemQty, setHasCustomItemQty] = useState(false);
+  const [lastSyncedArea, setLastSyncedArea] = useState<number>(120);
+  const [expandedTrades, setExpandedTrades] = useState<Record<string, boolean>>({});
   const [showMaterialBreakdown, setShowMaterialBreakdown] = useState(false);
 
-  // Sync selected trades if Admin toggles active trades in database
+  // Keep selectedTrades & itemSelections in sync if Admin edits/toggles trades & items
   useEffect(() => {
     const activeIds = new Set(activeTrades.map((t) => t.id));
+    let nextSelected: string[] = [];
     setSelectedTrades((prev) => {
       const filtered = prev.filter((id) => activeIds.has(id));
       if (filtered.length > 0 || activeTrades.length === 0) {
+        nextSelected = filtered;
         return filtered.length === prev.length ? prev : filtered;
       }
-      return activeTrades.slice(0, 4).map((t) => t.id);
+      const validDefaults = DEFAULT_TRADE_IDS.filter((id) => activeIds.has(id));
+      nextSelected =
+        validDefaults.length > 0 ? validDefaults : activeTrades.slice(0, 4).map((t) => t.id);
+      return nextSelected;
     });
-  }, [activeTrades]);
+
+    setItemSelections((prev) =>
+      buildInitialItemSelections(
+        estimatorConfig,
+        areaSqm,
+        nextSelected.length > 0 ? nextSelected : undefined,
+        prev,
+      ),
+    );
+  }, [activeTrades, estimatorConfig]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const applyAreaChange = (nextAreaRaw: number) => {
+    const nextArea = Math.max(20, Math.min(2500, Math.round(nextAreaRaw) || 20));
+    setAreaSqm(nextArea);
+    if (!hasCustomItemQty) {
+      setItemSelections((prev) => resyncItemQuantitiesForArea(estimatorConfig, prev, nextArea));
+      setLastSyncedArea(nextArea);
+    }
+  };
+
+  const handleResyncToArea = () => {
+    setItemSelections((prev) => resyncItemQuantitiesForArea(estimatorConfig, prev, areaSqm));
+    setHasCustomItemQty(false);
+    setLastSyncedArea(areaSqm);
+  };
 
   const toggleTrade = (tradeId: string) => {
+    const tradeObj = activeTrades.find((t) => t.id === tradeId);
+    const willSelect = !selectedTrades.includes(tradeId);
     setSelectedTrades((prev) =>
-      prev.includes(tradeId) ? prev.filter((item) => item !== tradeId) : [...prev, tradeId],
+      willSelect ? [...prev, tradeId] : prev.filter((item) => item !== tradeId),
     );
+
+    if (tradeObj?.items && tradeObj.items.length > 0) {
+      setItemSelections((prev) => {
+        const next = {...prev};
+        for (const item of tradeObj.items!) {
+          if (item.active === false) continue;
+          const existing = next[item.id];
+          next[item.id] = existing
+            ? {...existing, selected: willSelect}
+            : {
+                selected: willSelect,
+                qty: Math.max(item.minQty || 1, Math.round((item.defaultQtyPer100Sqm * areaSqm) / 100)),
+                variantId: item.variants?.[0]?.id,
+              };
+        }
+        return next;
+      });
+    }
+
+    if (willSelect) {
+      setExpandedTrades((prev) => ({...prev, [tradeId]: true}));
+    }
+  };
+
+  const toggleSelectAllTrades = () => {
+    const selectingAll = selectedTrades.length !== activeTrades.length;
+    const nextTrades = selectingAll ? activeTrades.map((t) => t.id) : [];
+    setSelectedTrades(nextTrades);
+    setItemSelections((prev) => {
+      const next = {...prev};
+      for (const trade of activeTrades) {
+        for (const item of trade.items ?? []) {
+          if (item.active === false) continue;
+          const cur = next[item.id];
+          if (cur) {
+            next[item.id] = {...cur, selected: selectingAll};
+          }
+        }
+      }
+      return next;
+    });
+  };
+
+  const updateItemEntry = (
+    itemId: string,
+    patch: Partial<{selected: boolean; qty: number; variantId: string}>,
+    isQtyEdit = false,
+  ) => {
+    if (isQtyEdit) {
+      setHasCustomItemQty(true);
+    }
+    setItemSelections((prev) => {
+      const current = prev[itemId] ?? {selected: true, qty: 1};
+      return {
+        ...prev,
+        [itemId]: {
+          ...current,
+          ...patch,
+        },
+      };
+    });
   };
 
   const handleReset = () => {
@@ -72,22 +179,20 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
     setAreaSqm(120);
     setFinishTier('modern');
     setSupplyMode('turnkey');
-    const defaults = [
-      'Cornice & Gypsum Works',
-      'Painting & Decorative Works',
-      'Floor & Wall Tiling',
-      'Electrical & Lighting',
-    ];
     const activeIds = new Set(activeTrades.map((t) => t.id));
-    const validDefaults = defaults.filter((id) => activeIds.has(id));
-    setSelectedTrades(
-      validDefaults.length > 0 ? validDefaults : activeTrades.slice(0, 4).map((t) => t.id),
-    );
+    const validDefaults = DEFAULT_TRADE_IDS.filter((id) => activeIds.has(id));
+    const nextSelected =
+      validDefaults.length > 0 ? validDefaults : activeTrades.slice(0, 4).map((t) => t.id);
+    setSelectedTrades(nextSelected);
+    setItemSelections(buildInitialItemSelections(estimatorConfig, 120, nextSelected));
+    setHasCustomItemQty(false);
+    setLastSyncedArea(120);
+    setExpandedTrades({});
   };
 
   const calculation = useMemo(
     () =>
-      calculateEstimatorTotals({
+      calculateItemizedEstimatorTotals({
         config: estimatorConfig,
         materials,
         prices,
@@ -96,6 +201,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
         finishTier,
         supplyMode,
         selectedTrades,
+        itemSelections,
       }),
     [
       estimatorConfig,
@@ -106,104 +212,53 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
       finishTier,
       supplyMode,
       selectedTrades,
+      itemSelections,
     ],
   );
 
-  const activeLaborSummaryMode = useMemo<'per_day' | 'per_sqm' | 'mixed'>(() => {
-    if (calculation.breakdown.length === 0) return 'mixed';
-    const hasPerDay = calculation.breakdown.some((b) => b.effectiveLaborMode === 'per_day');
-    const hasPerSqm = calculation.breakdown.some((b) => b.effectiveLaborMode === 'per_sqm');
-    if (hasPerDay && !hasPerSqm) return 'per_day';
-    if (hasPerSqm && !hasPerDay) return 'per_sqm';
-    return 'mixed';
-  }, [calculation.breakdown]);
-
-  // Preview rate per m² on left trade buttons matching current propertyType, finishTier, area & Admin-assigned labor mode
-  const tradeButtonPreviews = useMemo(() => {
-    const safeArea = calculation.safeArea;
-    const combinedFactor = calculation.propMultiplier * calculation.tierMultiplier;
-    const map = new Map<
-      string,
-      {minPerSqm: number; maxPerSqm: number; days: number; mode: 'per_day' | 'per_sqm'}
-    >();
-    for (const trade of activeTrades) {
-      const matRates = computeTradeMaterialRatesPerSqm(trade, materials, prices);
-      const laborCalc = computeSingleTradeLaborRange({
-        trade,
-        safeArea,
-        combinedMultiplier: combinedFactor,
-      });
-      const matMin =
-        supplyMode === 'turnkey' ? matRates.materialMinPerSqm * combinedFactor * safeArea : 0;
-      const matMax =
-        supplyMode === 'turnkey' ? matRates.materialMaxPerSqm * combinedFactor * safeArea : 0;
-
-      map.set(trade.id, {
-        minPerSqm: Math.round((matMin + laborCalc.laborTotalMin) / safeArea),
-        maxPerSqm: Math.round((matMax + laborCalc.laborTotalMax) / safeArea),
-        days: laborCalc.durationDays,
-        mode: laborCalc.effectiveLaborMode,
-      });
+  // Keep a lookup map of each trade's itemized calculation for inline previews
+  const breakdownByTradeId = useMemo(() => {
+    const map = new Map<string, (typeof calculation.breakdown)[number]>();
+    for (const row of calculation.breakdown) {
+      map.set(row.trade.id, row);
     }
     return map;
-  }, [
-    activeTrades,
-    calculation.propMultiplier,
-    calculation.safeArea,
-    calculation.tierMultiplier,
-    materials,
-    prices,
-    supplyMode,
-  ]);
+  }, [calculation.breakdown]);
+
+  const roundedTotalMin = roundEtbToThousand(calculation.totalMin);
+  const roundedTotalMax = roundEtbToThousand(calculation.totalMax);
 
   const handleSendToQuote = () => {
     if (calculation.breakdown.length === 0) return;
 
     const tierMeta = estimatorConfig.tierMultipliers.find((t) => t.id === finishTier);
     const propMeta = estimatorConfig.propertyMultipliers.find((p) => p.id === propertyType);
-    const tradeNames = calculation.breakdown
-      .map((item) => (lang === 'en' ? item.trade.labelEn : item.trade.labelAm))
-      .join(', ');
+    const propertyLabel =
+      (lang === 'en' ? propMeta?.labelEn : propMeta?.labelAm) ?? propertyType;
+    const finishTierLabel =
+      (lang === 'en' ? tierMeta?.labelEn : tierMeta?.labelAm) ?? finishTier;
 
-    const laborBasisLabel =
-      activeLaborSummaryMode === 'per_day'
-        ? lang === 'en'
-          ? 'Per-Day Rate'
-          : 'በቀን ክፍያ'
-        : activeLaborSummaryMode === 'per_sqm'
-          ? lang === 'en'
-            ? 'Per-m² Rate'
-            : 'በካሬ ሜትር ክፍያ'
-          : lang === 'en'
-            ? 'Per Day & Per m²'
-            : 'በቀን እና በካሬ';
+    const message = formatItemizedEstimateQuoteMessage({
+      result: calculation,
+      lang,
+      propertyLabel,
+      finishTierLabel,
+      supplyMode,
+    });
 
-    const supplyLabel =
-      supplyMode === 'turnkey'
-        ? lang === 'en'
-          ? `Materials (DB Prices) + Labor (${laborBasisLabel})`
-          : `ቁሳቁስ (የዳታቤዝ ዋጋ) እና የእጅ ዋጋ (${laborBasisLabel})`
-        : lang === 'en'
-          ? `Labor Only (${laborBasisLabel})`
-          : `የእጅ ዋጋ ብቻ (${laborBasisLabel})`;
-
-    const splitLineEn =
-      supplyMode === 'turnkey'
-        ? `• Split: Materials ETB ${formatEtb(calculation.materialsSubtotalMin)}–${formatEtb(calculation.materialsSubtotalMax)} + Labor ETB ${formatEtb(calculation.laborSubtotalMin)}–${formatEtb(calculation.laborSubtotalMax)}\n`
-        : '';
-    const splitLineAm =
-      supplyMode === 'turnkey'
-        ? `• ዝርዝር፡ ቁሳቁስ ETB ${formatEtb(calculation.materialsSubtotalMin)}–${formatEtb(calculation.materialsSubtotalMax)} + የእጅ ዋጋ ETB ${formatEtb(calculation.laborSubtotalMin)}–${formatEtb(calculation.laborSubtotalMax)}\n`
-        : '';
-
-    const message =
-      lang === 'en'
-        ? `Finishing Budget Estimator Summary:\n• Property: ${propMeta?.labelEn ?? propertyType} (${calculation.safeArea} m²)\n• Finish Tier: ${tierMeta?.labelEn ?? finishTier} · ${supplyLabel}\n• Trades: ${tradeNames}\n${splitLineEn}• Indicative Total: ETB ${formatEtb(calculation.totalMin)} – ${formatEtb(calculation.totalMax)} (approx. ${calculation.minDays}–${calculation.maxDays} days)\n\nPlease schedule a site inspection and itemized BoQ.`
-        : `የፊኒሺንግ ወጪ ግምት ማጠቃለያ፡\n• የቤት አይነት፡ ${propMeta?.labelAm ?? propertyType} (${calculation.safeArea} ካሬ ሜትር)\n• የጥራት ደረጃ፡ ${tierMeta?.labelAm ?? finishTier} · ${supplyLabel}\n• የተመረጡ ስራዎች፡ ${tradeNames}\n${splitLineAm}• ግምታዊ ጠቅላላ ወጪ፡ ETB ${formatEtb(calculation.totalMin)} – ${formatEtb(calculation.totalMax)} (ግምታዊ ${calculation.minDays}–${calculation.maxDays} ቀናት)\n\nእባክዎ የቦታ ጉብኝት እና ዝርዝር የBoQ ዋጋ ያዘጋጁልኝ።`;
+    const mappedStyle =
+      finishTier === 'executive'
+        ? 'Luxury'
+        : finishTier === 'modern'
+          ? 'Classic'
+          : 'Medium / Standard';
+    const mappedCategory = propertyType === 'Commercial' ? 'Commercial' : 'Residential';
 
     requestQuote({
       propertyType,
+      propertyCategory: mappedCategory,
       areaSqm: String(calculation.safeArea),
+      desiredStyle: mappedStyle,
       trades: selectedTrades,
       message,
     });
@@ -211,6 +266,8 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
     const el = document.getElementById('contact');
     el?.scrollIntoView({behavior: 'smooth'});
   };
+
+  const needsAreaResync = hasCustomItemQty && lastSyncedArea !== areaSqm;
 
   return (
     <section
@@ -223,8 +280,8 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
           <div className="rounded-2xl border border-white/60 bg-[#FAF9F6]/72 p-5 shadow-sm backdrop-blur-md sm:p-6 dark:rounded-none dark:border-0 dark:bg-transparent dark:p-0 dark:shadow-none dark:backdrop-blur-none">
             <p className="text-xs font-semibold tracking-wide text-[#0284C7] dark:text-[#38BDF8]">
               {lang === 'en'
-                ? 'Database-Driven Interactive Estimator'
-                : 'ቀጥታ ከዳታቤዝ የሚሰላ የወጪ ማስያ'}
+                ? 'Itemized Multi-Unit Cost Estimator'
+                : 'ዝርዝር የፊኒሺንግ ወጪ ማስያ'}
             </p>
             <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#141413] sm:text-4xl [text-wrap:balance] dark:text-white">
               {lang === 'en'
@@ -233,8 +290,8 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
             </h2>
             <p className="mt-4 max-w-2xl text-sm leading-relaxed text-stone-600 sm:text-base dark:text-stone-300">
               {lang === 'en'
-                ? 'Material costs pull live ETB prices from our supplier catalog while labor supports both Per-Day daily crew rates and Per-Area (m²) contract rates.'
-                : 'የቁሳቁስ ወጪ ቀጥታ ከአቅራቢዎች ዳታቤዝ ወቅታዊ ዋጋ ሲነበብ የእጅ ዋጋው ደግሞ በቀን ክፍያ (Per Day) ወይም በካሬ ሜትር (Per m²) ተመን ይሰላል።'}
+                ? 'Choose your property type, floor area, finish tier, and customize individual work lines by square meter (m²), linear meter (m), or electrical point with material origin options.'
+                : 'የንብረት አይነት፣ ስፋት እና የጥራት ደረጃ ይምረጡ፤ እንዲሁም እያንዳንዱን የስራ ዝርዝር በካሬ (m²)፣ በሜትር (m) ወይም በነጥብ (point) ከእቃ ምርጫ ጋር ያስተካክሉ።'}
             </p>
           </div>
 
@@ -282,9 +339,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                     max={2500}
                     aria-label={lang === 'en' ? 'Floor area in square meters' : 'ስፋት በካሬ ሜትር'}
                     value={areaSqm}
-                    onChange={(e) =>
-                      setAreaSqm(Math.max(20, Math.min(2500, Number(e.target.value) || 20)))
-                    }
+                    onChange={(e) => applyAreaChange(Number(e.target.value))}
                     className="min-h-[42px] w-24 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-right font-display text-base font-semibold text-[#141413] tabular-nums sm:min-h-0 sm:text-sm dark:border-stone-700 dark:bg-stone-900 dark:text-white"
                   />
                   <span className="text-xs font-medium text-stone-500 dark:text-stone-400">m²</span>
@@ -298,25 +353,42 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                 max={600}
                 step={5}
                 value={Math.min(600, Math.max(35, areaSqm))}
-                onChange={(e) => setAreaSqm(Number(e.target.value))}
+                onChange={(e) => applyAreaChange(Number(e.target.value))}
                 className="mt-3 h-2.5 w-full cursor-pointer appearance-none rounded-lg bg-stone-200 accent-[#CA8A04] sm:h-2 dark:bg-stone-800 dark:accent-[#FACC15]"
               />
 
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                {AREA_PRESETS.map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => setAreaSqm(preset)}
-                    className={`min-h-[40px] rounded-lg border px-3 py-1.5 text-xs font-medium tabular-nums transition-colors whitespace-nowrap shrink-0 sm:min-h-[34px] sm:px-2.5 sm:py-1 ${
-                      areaSqm === preset
-                        ? 'border-[#CA8A04] bg-amber-50 text-[#A16207] dark:border-[#FACC15] dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
-                        : 'border-stone-200 text-stone-600 hover:border-[#0284C7]/65 hover:bg-[#E0F2FE]/60 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-300 dark:hover:border-stone-500 dark:hover:bg-transparent dark:hover:text-stone-200'
-                    }`}
-                  >
-                    {preset} m²
-                  </button>
-                ))}
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {AREA_PRESETS.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => applyAreaChange(preset)}
+                      className={`min-h-[40px] rounded-lg border px-3 py-1.5 text-xs font-medium tabular-nums transition-colors whitespace-nowrap shrink-0 sm:min-h-[34px] sm:px-2.5 sm:py-1 ${
+                        areaSqm === preset
+                          ? 'border-[#CA8A04] bg-amber-50 text-[#A16207] dark:border-[#FACC15] dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
+                          : 'border-stone-200 text-stone-600 hover:border-[#0284C7]/65 hover:bg-[#E0F2FE]/60 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-300 dark:hover:border-stone-500 dark:hover:bg-transparent dark:hover:text-stone-200'
+                      }`}
+                    >
+                      {preset} m²
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleResyncToArea}
+                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 sm:min-h-[34px] cursor-pointer ${
+                    needsAreaResync
+                      ? 'border-[#0284C7] bg-[#E0F2FE] text-[#0369A1] dark:border-[#38BDF8] dark:bg-[#38BDF8]/15 dark:text-[#7DD3FC]'
+                      : 'border-stone-200 text-stone-600 hover:border-[#0284C7]/65 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-300 dark:hover:border-stone-500 dark:hover:text-white'
+                  }`}
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  <span>
+                    {lang === 'en' ? 'Re-sync Quantities to Area' : 'ብዛቶችን ከስፋቱ ጋር አስተካክል'}
+                  </span>
+                </button>
               </div>
             </div>
 
@@ -389,22 +461,18 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
               </div>
             </div>
 
-            {/* 5. Trade Selection */}
+            {/* 5. Trade & Itemized Scope Selection (01–10) */}
             <div className="border-t border-stone-200 pt-5 dark:border-stone-800">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-stone-700 dark:text-stone-200">
-                  {lang === 'en' ? '5. Select Finishing Trades' : '5. የሚከናወኑ የስራ ዘርፎችን ይምረጡ'}
+                  {lang === 'en'
+                    ? `5. Finishing Trades & Itemized Work Scope (01–${String(activeTrades.length).padStart(2, '0')})`
+                    : `5. የስራ ዘርፎች እና ዝርዝር መለኪያዎች (01–${String(activeTrades.length).padStart(2, '0')})`}
                 </span>
                 <button
                   type="button"
-                  onClick={() =>
-                    setSelectedTrades(
-                      selectedTrades.length === activeTrades.length
-                        ? []
-                        : activeTrades.map((t) => t.id),
-                    )
-                  }
-                  className="min-h-[38px] rounded-lg px-2.5 py-1 text-xs font-semibold text-[#0284C7] transition-colors hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] cursor-pointer dark:text-[#38BDF8] dark:hover:bg-white/[0.08] dark:hover:text-white"
+                  onClick={toggleSelectAllTrades}
+                  className="min-h-[38px] rounded-lg px-2.5 py-1 text-xs font-semibold text-[#0284C7] transition-colors hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] whitespace-nowrap shrink-0 cursor-pointer dark:text-[#38BDF8] dark:hover:bg-white/[0.08] dark:hover:text-white"
                 >
                   {selectedTrades.length === activeTrades.length
                     ? lang === 'en'
@@ -416,48 +484,297 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                 </button>
               </div>
 
-              <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {activeTrades.map((trade) => {
-                  const checked = selectedTrades.includes(trade.id);
-                  const preview = tradeButtonPreviews.get(trade.id);
+              <div className="mt-3 space-y-2.5">
+                {activeTrades.map((trade, tIdx) => {
+                  const isTradeChecked = selectedTrades.includes(trade.id);
+                  const numberCode =
+                    trade.numberCode?.trim() || String(trade.sortOrder || tIdx + 1).padStart(2, '0');
+                  const tradeBreakdown = breakdownByTradeId.get(trade.id);
+                  const activeItems = (trade.items ?? [])
+                    .filter((it) => it.active !== false)
+                    .sort((a, b) => a.sortOrder - b.sortOrder);
+                  const isExpanded =
+                    expandedTrades[trade.id] !== undefined
+                      ? expandedTrades[trade.id]
+                      : isTradeChecked;
+
                   return (
-                    <button
+                    <div
                       key={trade.id}
-                      type="button"
-                      aria-pressed={checked}
-                      onClick={() => toggleTrade(trade.id)}
-                      className={`flex min-h-[54px] items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
-                        checked
-                          ? 'border-[#CA8A04] bg-amber-50/75 text-[#141413] dark:border-[#FACC15] dark:bg-[#FACC15]/12 dark:text-white'
-                          : 'border-stone-900/12 bg-white text-stone-600 hover:border-[#0284C7]/65 hover:bg-[#E0F2FE]/55 hover:text-[#0369A1] dark:border-white/12 dark:bg-white/[0.02] dark:text-stone-300 dark:hover:border-white/30 dark:hover:bg-white/[0.06] dark:hover:text-stone-100'
+                      className={`rounded-xl border transition-colors ${
+                        isTradeChecked
+                          ? 'border-[#CA8A04]/70 bg-amber-50/40 dark:border-[#FACC15]/55 dark:bg-[#FACC15]/[0.06]'
+                          : 'border-stone-900/12 bg-white dark:border-white/12 dark:bg-white/[0.02]'
                       }`}
                     >
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-semibold sm:text-sm">
-                          {lang === 'en' ? trade.labelEn : trade.labelAm}
-                        </p>
-                        {preview && (
-                          <p className="mt-0.5 text-[11px] font-medium text-stone-500 tabular-nums dark:text-stone-400">
-                            {lang === 'en'
-                              ? `ETB ${formatEtb(preview.minPerSqm)}–${formatEtb(preview.maxPerSqm)} / m² · ${
-                                  preview.mode === 'per_day' ? 'Per Day' : 'Per m²'
-                                } · ${preview.days}d`
-                              : `ETB ${formatEtb(preview.minPerSqm)}–${formatEtb(preview.maxPerSqm)} / ካሬ · ${
-                                  preview.mode === 'per_day' ? 'በቀን' : 'በካሬ'
-                                } · ${preview.days} ቀን`}
-                          </p>
+                      {/* Trade Header Row */}
+                      <div className="flex items-center justify-between gap-2 p-3 sm:px-4">
+                        <button
+                          type="button"
+                          aria-pressed={isTradeChecked}
+                          onClick={() => toggleTrade(trade.id)}
+                          className="flex min-w-0 flex-1 items-center gap-3 text-left cursor-pointer"
+                        >
+                          <span
+                            className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
+                              isTradeChecked
+                                ? 'border-[#141413] bg-[#141413] text-white dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
+                                : 'border-stone-300 bg-white dark:border-stone-600 dark:bg-stone-900'
+                            }`}
+                          >
+                            {isTradeChecked && <Check className="h-3.5 w-3.5" />}
+                          </span>
+
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs font-semibold text-[#141413] sm:text-sm dark:text-white">
+                              <span className="mr-1.5 font-display text-[#A16207] tabular-nums dark:text-[#FACC15]">
+                                {numberCode}.
+                              </span>
+                              {lang === 'en' ? trade.labelEn : trade.labelAm}
+                            </p>
+                            <p className="mt-0.5 text-[11px] font-medium text-stone-500 tabular-nums dark:text-stone-400">
+                              {isTradeChecked && tradeBreakdown
+                                ? tradeBreakdown.minTotal > 0 || tradeBreakdown.maxTotal > 0
+                                  ? `ETB ${formatEtb(tradeBreakdown.minTotal)}–${formatEtb(tradeBreakdown.maxTotal)}${
+                                      tradeBreakdown.quotedItemCount > 0
+                                        ? lang === 'en'
+                                          ? ` · +${tradeBreakdown.quotedItemCount} quote item`
+                                          : ` · +${tradeBreakdown.quotedItemCount} በጥናት`
+                                        : ''
+                                    }`
+                                  : lang === 'en'
+                                    ? 'Depends on Material Quality · Quote'
+                                    : 'በእቃ ጥራት የሚወሰን · በጥናት'
+                                : activeItems.length > 0
+                                  ? lang === 'en'
+                                    ? `${activeItems.length} specification item${activeItems.length > 1 ? 's' : ''}`
+                                    : `${activeItems.length} ዝርዝር ስራዎች`
+                                  : lang === 'en'
+                                    ? 'Click to include in estimate'
+                                    : 'በግምቱ ውስጥ ለማካተት ይጫኑ'}
+                            </p>
+                          </div>
+                        </button>
+
+                        {isTradeChecked && activeItems.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedTrades((prev) => ({
+                                ...prev,
+                                [trade.id]: !isExpanded,
+                              }))
+                            }
+                            aria-label={
+                              isExpanded
+                                ? lang === 'en'
+                                  ? 'Collapse trade items'
+                                  : 'ዝርዝሩን ደብቅ'
+                                : lang === 'en'
+                                  ? 'Expand trade items'
+                                  : 'ዝርዝሩን ክፈት'
+                            }
+                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-stone-200 text-stone-600 transition-colors hover:border-[#0284C7] hover:text-[#0369A1] cursor-pointer dark:border-stone-700 dark:text-stone-300 dark:hover:border-[#FACC15] dark:hover:text-[#FACC15]"
+                          >
+                            {isExpanded ? (
+                              <ChevronUp className="h-4 w-4" />
+                            ) : (
+                              <ChevronDown className="h-4 w-4" />
+                            )}
+                          </button>
                         )}
                       </div>
-                      <span
-                        className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
-                          checked
-                            ? 'border-[#141413] bg-[#141413] text-white dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
-                            : 'border-stone-300 dark:border-stone-600'
-                        }`}
-                      >
-                        {checked && <Check className="h-3.5 w-3.5" />}
-                      </span>
-                    </button>
+
+                      {/* Itemized Lines for Selected Trade */}
+                      {isTradeChecked && isExpanded && activeItems.length > 0 && (
+                        <div className="divide-y divide-stone-200/80 border-t border-stone-200/80 px-3 sm:px-4 dark:divide-stone-800 dark:border-stone-800">
+                          {activeItems.map((item) => {
+                            const sel = itemSelections[item.id] ?? {
+                              selected: true,
+                              qty: Math.max(
+                                item.minQty || 1,
+                                Math.round((item.defaultQtyPer100Sqm * areaSqm) / 100),
+                              ),
+                              variantId: item.variants?.[0]?.id,
+                            };
+                            const lineCalc = tradeBreakdown?.itemLines.find(
+                              (l) => l.item.id === item.id,
+                            );
+                            const effective = computeEffectiveItemRates(item, sel.variantId);
+                            const unitShort = formatEstimatorUnitLabel(item.unitType, lang, true);
+                            const isQuote =
+                              item.pricingMode === 'quality_quote' || item.unitType === 'quote';
+                            const unitMin =
+                              (supplyMode === 'turnkey' ? effective.materialMin : 0) +
+                              effective.laborMin;
+                            const unitMax =
+                              (supplyMode === 'turnkey' ? effective.materialMax : 0) +
+                              effective.laborMax;
+
+                            return (
+                              <div key={item.id} className="py-3">
+                                <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
+                                  {/* Item checkbox & title */}
+                                  <div className="min-w-0 flex-1">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        updateItemEntry(item.id, {selected: !sel.selected})
+                                      }
+                                      className="flex items-start gap-2.5 text-left cursor-pointer"
+                                    >
+                                      <span
+                                        className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                                          sel.selected
+                                            ? 'border-[#0284C7] bg-[#0284C7] text-white dark:border-[#38BDF8] dark:bg-[#38BDF8] dark:text-[#0B0B0A]'
+                                            : 'border-stone-300 bg-white dark:border-stone-600 dark:bg-stone-900'
+                                        }`}
+                                      >
+                                        {sel.selected && <Check className="h-3 w-3" />}
+                                      </span>
+                                      <span
+                                        className={`text-xs font-semibold leading-snug ${
+                                          sel.selected
+                                            ? 'text-[#141413] dark:text-stone-100'
+                                            : 'text-stone-400 line-through dark:text-stone-500'
+                                        }`}
+                                      >
+                                        {item.sectionCode && (
+                                          <span className="mr-1.5 font-display text-[#A16207] tabular-nums dark:text-[#FACC15]">
+                                            {item.sectionCode}
+                                          </span>
+                                        )}
+                                        {lang === 'en' ? item.labelEn : item.labelAm}
+                                      </span>
+                                    </button>
+
+                                    {isQuote ? (
+                                      <div className="mt-1 pl-6.5">
+                                        <p className="text-[11px] font-semibold text-[#A16207] dark:text-[#FACC15]">
+                                          {lang === 'en'
+                                            ? 'Depends on Material Quality · Quote'
+                                            : 'በእቃ ጥራት የሚወሰን · በጥናት'}
+                                        </p>
+                                        {(item.qualityNotesEn || item.qualityNotesAm) && (
+                                          <p className="mt-0.5 text-[11px] text-stone-500 dark:text-stone-400">
+                                            {lang === 'en'
+                                              ? item.qualityNotesEn
+                                              : item.qualityNotesAm}
+                                          </p>
+                                        )}
+                                      </div>
+                                    ) : (
+                                      <p className="mt-1 pl-6.5 text-[11px] text-stone-500 tabular-nums dark:text-stone-400">
+                                        {formatEtb(unitMin)}–{formatEtb(unitMax)} ETB / {unitShort}
+                                        {sel.selected && lineCalc && (
+                                          <span className="font-semibold text-[#0369A1] dark:text-[#7DD3FC]">
+                                            {' '}
+                                            · {formatEtb(lineCalc.minTotal)}–
+                                            {formatEtb(lineCalc.maxTotal)} ETB
+                                          </span>
+                                        )}
+                                      </p>
+                                    )}
+
+                                    {/* Rectangular Variant Buttons (NO pills) */}
+                                    {sel.selected &&
+                                      Array.isArray(item.variants) &&
+                                      item.variants.length > 0 && (
+                                        <div className="mt-2 flex flex-wrap gap-1.5 pl-6.5">
+                                          {item.variants.map((variant) => {
+                                            const activeVariant =
+                                              (effective.variant?.id ?? item.variants![0].id) ===
+                                              variant.id;
+                                            return (
+                                              <button
+                                                key={variant.id}
+                                                type="button"
+                                                onClick={() =>
+                                                  updateItemEntry(item.id, {
+                                                    variantId: variant.id,
+                                                  })
+                                                }
+                                                className={`min-h-[32px] rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                                                  activeVariant
+                                                    ? 'border-[#141413] bg-[#141413] text-white dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
+                                                    : 'border-stone-200 bg-white text-stone-700 hover:border-[#0284C7] hover:text-[#0369A1] dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300 dark:hover:border-stone-500 dark:hover:text-white'
+                                                }`}
+                                              >
+                                                {lang === 'en' ? variant.labelEn : variant.labelAm}
+                                              </button>
+                                            );
+                                          })}
+                                        </div>
+                                      )}
+                                  </div>
+
+                                  {/* Unit Stepper */}
+                                  {sel.selected && item.unitType !== 'quote' && (
+                                    <div className="flex items-center gap-1 self-end pl-6.5 sm:self-start sm:pl-0">
+                                      <button
+                                        type="button"
+                                        aria-label={
+                                          lang === 'en' ? 'Decrease quantity' : 'ብዛት ቀንስ'
+                                        }
+                                        onClick={() =>
+                                          updateItemEntry(
+                                            item.id,
+                                            {qty: Math.max(item.minQty || 1, sel.qty - 1)},
+                                            true,
+                                          )
+                                        }
+                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-stone-300 bg-white text-stone-700 transition-colors hover:border-[#0284C7] hover:text-[#0369A1] cursor-pointer dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:border-[#FACC15]"
+                                      >
+                                        <Minus className="h-3.5 w-3.5" />
+                                      </button>
+                                      <input
+                                        type="number"
+                                        min={item.minQty || 1}
+                                        max={10000}
+                                        aria-label={lang === 'en' ? item.labelEn : item.labelAm}
+                                        value={sel.qty}
+                                        onChange={(e) =>
+                                          updateItemEntry(
+                                            item.id,
+                                            {
+                                              qty: Math.max(
+                                                item.minQty || 1,
+                                                Math.round(Number(e.target.value) || item.minQty || 1),
+                                              ),
+                                            },
+                                            true,
+                                          )
+                                        }
+                                        className="h-8 w-16 rounded-lg border border-stone-300 bg-white px-1.5 text-center text-xs font-semibold text-[#141413] tabular-nums dark:border-stone-700 dark:bg-stone-900 dark:text-white"
+                                      />
+                                      <button
+                                        type="button"
+                                        aria-label={
+                                          lang === 'en' ? 'Increase quantity' : 'ብዛት ጨምር'
+                                        }
+                                        onClick={() =>
+                                          updateItemEntry(
+                                            item.id,
+                                            {qty: Math.min(10000, sel.qty + 1)},
+                                            true,
+                                          )
+                                        }
+                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-stone-300 bg-white text-stone-700 transition-colors hover:border-[#0284C7] hover:text-[#0369A1] cursor-pointer dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:border-[#FACC15]"
+                                      >
+                                        <Plus className="h-3.5 w-3.5" />
+                                      </button>
+                                      <span className="ml-1 min-w-[2.5rem] text-[11px] font-medium text-stone-500 dark:text-stone-400">
+                                        {unitShort}
+                                      </span>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
                   );
                 })}
               </div>
@@ -473,7 +790,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                       : `ግምታዊ ወጪ · ${calculation.minDays}–${calculation.maxDays} ቀናት`}
                   </p>
                   <p className="mt-0.5 font-display text-base font-bold text-white tabular-nums">
-                    ETB {formatEtb(calculation.totalMin)} – {formatEtb(calculation.totalMax)}
+                    ETB {formatEtb(roundedTotalMin)} – {formatEtb(roundedTotalMax)}
                   </p>
                 </div>
                 <button
@@ -498,8 +815,8 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
               <div>
                 <p className="text-xs font-semibold tracking-wide text-[#7DD3FC]">
                   {lang === 'en'
-                    ? 'Live Database Cost Estimate'
-                    : 'ቀጥታ ከዳታቤዝ የተሰላ ግምት'}
+                    ? 'Live Itemized Cost Estimate'
+                    : 'ቀጥታ ከዝርዝር ስሌት የቀረበ ግምት'}
                 </p>
                 <p className="mt-1 text-xs text-stone-400">
                   {lang === 'en'
@@ -534,7 +851,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                 </p>
                 <p className="mt-1 text-xs text-stone-400">
                   {lang === 'en'
-                    ? 'Choose trades on the left to calculate an estimated ETB budget range and daily timeline.'
+                    ? 'Choose trades and units on the left to calculate an estimated ETB budget range and timeline.'
                     : 'ግምታዊ ወጪውን እና የቀናት ብዛቱን ለማየት ከግራ በኩል የስራ ዘርፎችን ይምረጡ።'}
                 </p>
               </div>
@@ -542,7 +859,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
               <>
                 <div className="mt-5 border-t border-b border-white/15 py-4 sm:mt-6 sm:py-5">
                   <p className="font-display text-xl font-bold tracking-tight text-white tabular-nums sm:text-3xl">
-                    ETB {formatEtb(calculation.totalMin)} – {formatEtb(calculation.totalMax)}
+                    ETB {formatEtb(roundedTotalMin)} – {formatEtb(roundedTotalMax)}
                   </p>
                   <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-stone-300 tabular-nums">
                     <span>
@@ -562,7 +879,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                   <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <div className="rounded-lg border border-[#38BDF8]/30 bg-[#38BDF8]/[0.10] px-3 py-2.5">
                       <p className="text-[11px] font-semibold text-[#7DD3FC]">
-                        {lang === 'en' ? 'Materials (DB Prices)' : 'ቁሳቁስ (የዳታቤዝ ዋጋ)'}
+                        {lang === 'en' ? 'Materials Subtotal' : 'የቁሳቁስ ድምር'}
                       </p>
                       <p className="mt-0.5 text-xs font-bold text-white tabular-nums">
                         {supplyMode === 'turnkey'
@@ -574,17 +891,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                     </div>
                     <div className="rounded-lg border border-[#FACC15]/25 bg-[#FACC15]/[0.06] px-3 py-2">
                       <p className="text-[11px] font-medium text-stone-300">
-                        {activeLaborSummaryMode === 'per_day'
-                          ? lang === 'en'
-                            ? 'Labor (Per-Day Rate)'
-                            : 'የእጅ ዋጋ (በቀን ተመን)'
-                          : activeLaborSummaryMode === 'per_sqm'
-                            ? lang === 'en'
-                              ? 'Labor (Per-m² Rate)'
-                              : 'የእጅ ዋጋ (በካሬ ተመን)'
-                            : lang === 'en'
-                              ? 'Labor (Per Day & Per m²)'
-                              : 'የእጅ ዋጋ (በቀን እና በካሬ)'}
+                        {lang === 'en' ? 'Workmanship / Labor' : 'የእጅ ዋጋ ድምር'}
                       </p>
                       <p className="mt-0.5 text-xs font-bold text-[#FACC15] tabular-nums">
                         ETB {formatEtb(calculation.laborSubtotalMin)} –{' '}
@@ -598,99 +905,152 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                 <div className="mt-4 divide-y divide-white/10">
                   {calculation.breakdown.map((item) => {
                     const sharePct =
-                      calculation.totalMax > 0
+                      calculation.totalMax > 0 && item.maxTotal > 0
                         ? Math.max(8, Math.round((item.maxTotal / calculation.totalMax) * 100))
                         : 0;
-                    const laborFormulaEn =
-                      item.effectiveLaborMode === 'per_sqm'
-                        ? `Labor (Per m²: ${formatEtb(item.trade.laborMinPerSqm)}–${formatEtb(item.trade.laborMaxPerSqm)}/m² × ${calculation.safeArea} m²)`
-                        : `Labor (Per Day: ${item.durationDays}d × ${item.crewSize} crew @ ${formatEtb(item.trade.laborMinPerDay)}–${formatEtb(item.trade.laborMaxPerDay)}/day)`;
-                    const laborFormulaAm =
-                      item.effectiveLaborMode === 'per_sqm'
-                        ? `እጅ ዋጋ (በካሬ: ${formatEtb(item.trade.laborMinPerSqm)}–${formatEtb(item.trade.laborMaxPerSqm)} × ${calculation.safeArea} ካሬ)`
-                        : `እጅ ዋጋ (በቀን: ${item.durationDays} ቀን × ${item.crewSize} ባለሙያ @ ${formatEtb(item.trade.laborMinPerDay)}–${formatEtb(item.trade.laborMaxPerDay)}/ቀን)`;
+                    const activeLines = item.itemLines.filter((l) => l.selected);
+
                     return (
                       <div key={item.trade.id} className="py-3">
                         <div className="flex items-center justify-between gap-3 text-xs">
                           <span className="font-medium text-stone-200">
+                            <span className="mr-1.5 text-[#FACC15] tabular-nums">
+                              {item.numberCode}.
+                            </span>
                             {lang === 'en' ? item.trade.labelEn : item.trade.labelAm}
                           </span>
-                          <span className="font-semibold text-white tabular-nums">
-                            {formatEtb(item.minTotal)} – {formatEtb(item.maxTotal)}
+                          <span className="shrink-0 font-semibold text-white tabular-nums">
+                            {item.minTotal > 0 || item.maxTotal > 0
+                              ? `${formatEtb(item.minTotal)} – ${formatEtb(item.maxTotal)}`
+                              : lang === 'en'
+                                ? 'Quote by Spec'
+                                : 'በጥናት'}
                           </span>
                         </div>
-                        <p className="mt-1 text-[11px] text-stone-400 tabular-nums">
-                          {supplyMode === 'turnkey'
-                            ? lang === 'en'
-                              ? `Mat: ${formatEtb(item.materialsTotalMin)}–${formatEtb(item.materialsTotalMax)} · ${laborFormulaEn}: ${formatEtb(item.laborTotalMin)}–${formatEtb(item.laborTotalMax)}`
-                              : `ቁሳቁስ: ${formatEtb(item.materialsTotalMin)}–${formatEtb(item.materialsTotalMax)} · ${laborFormulaAm}: ${formatEtb(item.laborTotalMin)}–${formatEtb(item.laborTotalMax)}`
-                            : lang === 'en'
-                              ? `${laborFormulaEn} = ${formatEtb(item.laborTotalMin)}–${formatEtb(item.laborTotalMax)}`
-                              : `${laborFormulaAm} = ${formatEtb(item.laborTotalMin)}–${formatEtb(item.laborTotalMax)}`}
-                        </p>
-                        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                          <div
-                            className="h-full rounded-full bg-gradient-to-r from-[#FACC15] to-[#38BDF8]"
-                            style={{width: `${sharePct}%`}}
-                          />
-                        </div>
+                        {activeLines.length > 0 && (
+                          <p className="mt-1 text-[11px] text-stone-400 tabular-nums">
+                            {activeLines
+                              .map((line) => {
+                                const code = line.item.sectionCode
+                                  ? `${line.item.sectionCode} `
+                                  : '';
+                                const u = formatEstimatorUnitLabel(line.item.unitType, lang, true);
+                                const vText = line.variant
+                                  ? ` (${lang === 'en' ? line.variant.labelEn : line.variant.labelAm})`
+                                  : '';
+                                return line.pricingMode === 'quality_quote'
+                                  ? `${code}${lang === 'en' ? line.item.labelEn : line.item.labelAm}: ${
+                                      lang === 'en' ? 'Quote' : 'በጥናት'
+                                    }`
+                                  : `${code}${lang === 'en' ? line.item.labelEn : line.item.labelAm}${vText}: ${line.qty} ${u}`;
+                              })
+                              .join(' · ')}
+                          </p>
+                        )}
+                        {sharePct > 0 && (
+                          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                            <div
+                              className="h-full rounded-full bg-gradient-to-r from-[#FACC15] to-[#38BDF8]"
+                              style={{width: `${sharePct}%`}}
+                            />
+                          </div>
+                        )}
                       </div>
                     );
                   })}
                 </div>
 
-                {/* Expandable Database Price Basis */}
-                {supplyMode === 'turnkey' && (
-                  <div className="mt-3 border-t border-white/10 pt-3">
-                    <button
-                      type="button"
-                      onClick={() => setShowMaterialBreakdown((prev) => !prev)}
-                      className="flex min-h-[42px] w-full items-center justify-between gap-2 py-2 text-left text-xs font-semibold text-[#7DD3FC] transition-colors hover:text-[#38BDF8] cursor-pointer"
-                    >
-                      <span>
-                        {lang === 'en'
-                          ? 'View live DB material rates used in formula'
-                          : 'በስሌቱ የተካተቱ የዳታቤዝ ቁሳቁስ ዋጋዎችን ይመልከቱ'}
-                      </span>
-                      {showMaterialBreakdown ? (
-                        <ChevronUp className="h-4 w-4 shrink-0" />
-                      ) : (
-                        <ChevronDown className="h-4 w-4 shrink-0" />
-                      )}
-                    </button>
+                {/* Quoted After Material Selection Section (for 4.3, 5.2, 10) */}
+                {calculation.quotedItems.length > 0 && (
+                  <div className="mt-4 rounded-xl border border-[#FACC15]/35 bg-[#FACC15]/[0.08] p-3.5">
+                    <p className="text-xs font-semibold text-[#FACC15]">
+                      {lang === 'en'
+                        ? 'Quoted After Material Selection'
+                        : 'ከእቃ ጥራት ምርጫ በኋላ የሚወሰኑ'}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-stone-300">
+                      {lang === 'en'
+                        ? 'Excluded from total ETB above until fixture & material quality are confirmed on site:'
+                        : 'የእቃዎቹ ጥራትና ብራንድ እስኪመረጥ ድረስ ከላይ ባለው ድምር ውስጥ አልተካተቱም፡'}
+                    </p>
+                    <ul className="mt-2 space-y-1 text-[11px] text-stone-200">
+                      {calculation.quotedItems.map((q) => (
+                        <li
+                          key={q.item.id}
+                          className="flex items-start justify-between gap-2 tabular-nums"
+                        >
+                          <span>
+                            {q.item.sectionCode ? `${q.item.sectionCode} ` : ''}
+                            {lang === 'en' ? q.item.labelEn : q.item.labelAm}
+                          </span>
+                          <span className="shrink-0 font-semibold text-[#FACC15]">
+                            {q.item.unitType !== 'quote'
+                              ? `${q.qty} ${formatEstimatorUnitLabel(q.item.unitType, lang, true)} · `
+                              : ''}
+                            {lang === 'en' ? 'Quote' : 'በጥናት'}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
-                    {showMaterialBreakdown && (
-                      <div className="mt-3 max-h-56 space-y-2.5 overflow-y-auto rounded-xl border border-white/10 bg-black/25 p-3">
-                        {calculation.breakdown.map((item) => (
-                          <div key={`${item.trade.id}-lines`}>
-                            <p className="text-[11px] font-semibold text-[#FACC15]">
-                              {lang === 'en' ? item.trade.labelEn : item.trade.labelAm}
-                            </p>
-                            <ul className="mt-1 space-y-1">
-                              {item.lines.map((line, idx) => (
+                {/* Expandable Itemized Rate Basis */}
+                <div className="mt-3 border-t border-white/10 pt-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowMaterialBreakdown((prev) => !prev)}
+                    className="flex min-h-[42px] w-full items-center justify-between gap-2 py-2 text-left text-xs font-semibold text-[#7DD3FC] transition-colors hover:text-[#38BDF8] cursor-pointer"
+                  >
+                    <span>
+                      {lang === 'en'
+                        ? 'View itemized unit rates & breakdown'
+                        : 'የእያንዳንዱን ስራ ነጠላ ዋጋ እና ዝርዝር ይመልከቱ'}
+                    </span>
+                    {showMaterialBreakdown ? (
+                      <ChevronUp className="h-4 w-4 shrink-0" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4 shrink-0" />
+                    )}
+                  </button>
+
+                  {showMaterialBreakdown && (
+                    <div className="mt-3 max-h-60 space-y-2.5 overflow-y-auto rounded-xl border border-white/10 bg-black/25 p-3">
+                      {calculation.breakdown.map((tb) => (
+                        <div key={`${tb.trade.id}-lines`}>
+                          <p className="text-[11px] font-semibold text-[#FACC15]">
+                            {tb.numberCode}. {lang === 'en' ? tb.trade.labelEn : tb.trade.labelAm}
+                          </p>
+                          <ul className="mt-1 space-y-1">
+                            {tb.itemLines
+                              .filter((l) => l.selected)
+                              .map((line) => (
                                 <li
-                                  key={`${item.trade.id}-${line.recipe.materialId}-${idx}`}
+                                  key={line.item.id}
                                   className="flex items-center justify-between gap-2 text-[11px] text-stone-300 tabular-nums"
                                 >
                                   <span className="truncate">
-                                    {lang === 'en' ? line.labelEn : line.labelAm} (
-                                    {line.recipe.unitsPerSqm}/{line.unitEn})
+                                    {line.item.sectionCode ? `${line.item.sectionCode} ` : ''}
+                                    {lang === 'en' ? line.item.labelEn : line.item.labelAm}
+                                    {line.variant
+                                      ? ` (${lang === 'en' ? line.variant.labelEn : line.variant.labelAm})`
+                                      : ''}
                                   </span>
                                   <span className="shrink-0 font-medium text-white">
-                                    ETB {formatEtb(line.minUnitPrice)}
-                                    {line.maxUnitPrice !== line.minUnitPrice
-                                      ? `–${formatEtb(line.maxUnitPrice)}`
-                                      : ''}
+                                    {line.pricingMode === 'quality_quote'
+                                      ? lang === 'en'
+                                        ? 'Quote by Spec'
+                                        : 'በጥናት'
+                                      : `${formatEtb(line.minTotal)}–${formatEtb(line.maxTotal)}`}
                                   </span>
                                 </li>
                               ))}
-                            </ul>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
 
                 <div className="mt-6 space-y-2.5">
                   <button
@@ -721,8 +1081,8 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
 
                 <p className="mt-4 text-[11px] leading-relaxed text-stone-400">
                   {lang === 'en'
-                    ? '* Calculated live from database supplier material prices and admin-configured labor rates (Per Day: ETB/day × crew × estimated days; Per Area: ETB/m² × area × multipliers). Exact unit rates are locked after on-site measurement and an itemized BoQ.'
-                    : '* ከዳታቤዝ የአቅራቢ ቁሳቁስ ዋጋዎች እና በአድሚን ከተመደቡ የእጅ ዋጋ ተመኖች (በቀን ወይም በካሬ ሜትር) በቀጥታ የተሰላ። ትክክለኛው ዋጋ ከቦታ ልኬት እና ከዝርዝር የBoQ ሰነድ በኋላ ይረጋገጣል።'}
+                    ? '* Quantified lines (01–09 except 4.3 & 5.2) calculate from Admin ETB ranges across your unit quantities. Items marked "Depends on Material Quality" are priced after physical sample selection and site inspection.'
+                    : '* ዋጋ የተመደበላቸው ስራዎች በመረጡት ብዛት መሰረት የተሰሉ ሲሆኑ "በእቃ ጥራት የሚወሰን" የተባሉት ከቦታ ጉብኝት እና ከናሙና ምርጫ በኋላ በBoQ ይወሰናሉ።'}
                 </p>
               </>
             )}

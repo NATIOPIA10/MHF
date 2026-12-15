@@ -763,13 +763,59 @@ async function loadPublicEstimatorConfig() {
   if (!tradeRows.length) return null;
 
   const trades = [];
-  for (const r of tradeRows) {
+  for (let idx = 0; idx < tradeRows.length; idx++) {
+    const r = tradeRows[idx];
+    const tid = Number(r.id);
     const recRows = await queryRows<RowDataPacket>(
       'SELECT etm.material_id, etm.category_fallback, etm.units_per_sqm, m.name_en AS material_name_en, m.name_am AS material_name_am FROM estimator_trade_materials etm LEFT JOIN materials m ON m.id = etm.material_id AND m.deleted_at IS NULL WHERE etm.estimator_trade_id = ? ORDER BY etm.sort_order ASC, etm.id ASC',
-      [Number(r.id)],
+      [tid],
     );
+
+    let itemRows: RowDataPacket[] = [];
+    try {
+      itemRows = await queryRows<RowDataPacket>(
+        'SELECT item_key, section_code, label_en, label_am, unit_type, default_qty_per_100_sqm, min_qty, pricing_mode, material_min_per_unit, material_max_per_unit, labor_min_per_unit, labor_max_per_unit, variants_json, quality_notes_en, quality_notes_am, sort_order, is_active FROM estimator_trade_items WHERE estimator_trade_id = ? AND is_active = 1 ORDER BY sort_order ASC, id ASC',
+        [tid],
+      );
+    } catch {
+      itemRows = [];
+    }
+
+    const items = itemRows.map((it, itemIdx) => {
+      let variants: unknown = undefined;
+      if (it.variants_json) {
+        try {
+          const parsed = JSON.parse(String(it.variants_json));
+          if (Array.isArray(parsed) && parsed.length > 0) variants = parsed;
+        } catch {
+          variants = undefined;
+        }
+      }
+      return {
+        id: String(it.item_key),
+        sectionCode: String(it.section_code ?? ''),
+        labelEn: String(it.label_en),
+        labelAm: String(it.label_am || it.label_en),
+        unitType: String(it.unit_type || 'sqm'),
+        defaultQtyPer100Sqm: Number(it.default_qty_per_100_sqm ?? 0),
+        minQty: Math.max(1, Number(it.min_qty ?? 1)),
+        pricingMode: String(it.pricing_mode) === 'quality_quote' ? 'quality_quote' : 'etb_range',
+        materialMinPerUnit: Number(it.material_min_per_unit ?? 0),
+        materialMaxPerUnit: Number(it.material_max_per_unit ?? 0),
+        laborMinPerUnit: Number(it.labor_min_per_unit ?? 0),
+        laborMaxPerUnit: Number(it.labor_max_per_unit ?? 0),
+        variants,
+        qualityNotesEn: it.quality_notes_en ? String(it.quality_notes_en) : undefined,
+        qualityNotesAm: it.quality_notes_am ? String(it.quality_notes_am) : undefined,
+        sortOrder: Number(it.sort_order ?? itemIdx + 1),
+        active: Number(it.is_active ?? 1) === 1,
+      };
+    });
+
+    const sortOrder = Number(r.sort_order || idx + 1);
     trades.push({
       id: String(r.trade_key),
+      numberCode: String(sortOrder).padStart(2, '0'),
       labelEn: String(r.label_en),
       labelAm: String(r.label_am || r.label_en),
       laborMinPerDay: Number(r.labor_min_per_day),
@@ -780,7 +826,7 @@ async function loadPublicEstimatorConfig() {
       laborMaxPerSqm: Number(r.labor_max_per_sqm),
       laborBillingMode: String(r.labor_billing_mode) === 'per_sqm' ? 'per_sqm' : 'per_day',
       active: Number(r.is_active) === 1,
-      sortOrder: Number(r.sort_order),
+      sortOrder,
       materials: recRows.map((mr) => ({
         materialId: mr.material_id !== null ? String(mr.material_id) : '',
         categoryFallback: normalizeSupplierCategory(String(mr.category_fallback ?? 'cement')),
@@ -788,6 +834,7 @@ async function loadPublicEstimatorConfig() {
         labelEn: String(mr.material_name_en ?? ''),
         labelAm: String(mr.material_name_am || mr.material_name_en || ''),
       })),
+      items,
     });
   }
 

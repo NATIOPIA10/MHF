@@ -93,8 +93,15 @@ function HomePage() {
     brand.officeAddressAm,
   ]);
 
-  const scrollToContact = (serviceTitle?: string) => {
-    requestQuote(serviceTitle ? {service: serviceTitle} : undefined);
+  const scrollToContact = (serviceTitle?: string, tradeId?: string) => {
+    requestQuote(
+      serviceTitle || tradeId
+        ? {
+            service: serviceTitle,
+            trades: tradeId ? [tradeId] : undefined,
+          }
+        : undefined,
+    );
     const el = document.getElementById('contact');
     el?.scrollIntoView({behavior: 'smooth'});
   };
@@ -363,7 +370,7 @@ function HomePage() {
 
           <ServicesSection
             lang={lang}
-            onSelectService={(serviceTitle) => scrollToContact(serviceTitle)}
+            onSelectService={(serviceTitle, tradeId) => scrollToContact(serviceTitle, tradeId)}
           />
 
           <BetweenSectionsBanner lang={lang} slotIndex={1} />

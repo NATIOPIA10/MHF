@@ -11,7 +11,11 @@ import {
   TIKTOK_REELS,
   type CompanyProfileContent,
   type EstimatorConfig,
+  type EstimatorItemVariant,
+  type EstimatorPricingMode,
   type EstimatorPropertyType,
+  type EstimatorWorkItemConfig,
+  type EstimatorWorkUnit,
   type FaqActionType,
   type FaqCategoryId,
   type FaqItem,
@@ -1166,45 +1170,121 @@ export async function fetchPublicSiteBootstrap({
         ? []
         : DEFAULT_FAQS;
 
+    const validUnits: EstimatorWorkUnit[] = ['sqm', 'meter', 'point', 'set', 'quote'];
+    const validModes: EstimatorPricingMode[] = ['etb_range', 'quality_quote'];
     const rawEstimator = raw.estimatorConfig;
     const estimatorConfig: EstimatorConfig =
       rawEstimator && Array.isArray(rawEstimator.trades) && rawEstimator.trades.length > 0
         ? {
             trades: rawEstimator.trades
               .filter((tr) => Boolean(tr?.id?.trim() && tr?.labelEn?.trim()))
-              .map((tr, idx) => ({
-                id: String(tr.id).trim(),
-                labelEn: String(tr.labelEn).trim(),
-                labelAm: String(tr.labelAm || tr.labelEn).trim(),
-                laborMinPerDay: Math.max(0, Number(tr.laborMinPerDay ?? 600) || 600),
-                laborMaxPerDay: Math.max(
-                  Math.max(0, Number(tr.laborMinPerDay ?? 600) || 600),
-                  Number(tr.laborMaxPerDay ?? 1000) || 1000,
-                ),
-                baseDays: Math.max(1, Math.round(Number(tr.baseDays ?? 10) || 10)),
-                crewSize: Math.max(1, Math.round(Number(tr.crewSize ?? 3) || 3)),
-                laborMinPerSqm: Math.max(0, Number(tr.laborMinPerSqm ?? 500) || 500),
-                laborMaxPerSqm: Math.max(
-                  Math.max(0, Number(tr.laborMinPerSqm ?? 500) || 500),
-                  Number(tr.laborMaxPerSqm ?? 800) || 800,
-                ),
-                laborBillingMode: (tr.laborBillingMode === 'per_sqm'
-                  ? 'per_sqm'
-                  : 'per_day') as LaborBillingMode,
-                active: tr.active !== false,
-                sortOrder: typeof tr.sortOrder === 'number' ? tr.sortOrder : idx + 1,
-                materials: Array.isArray(tr.materials)
-                  ? tr.materials
-                      .filter((mr) => Number(mr?.unitsPerSqm) > 0)
-                      .map((mr) => ({
-                        materialId: mr.materialId ? String(mr.materialId) : '',
-                        categoryFallback: normalizeSupplierCategory(mr.categoryFallback),
-                        unitsPerSqm: Number(mr.unitsPerSqm),
-                        labelEn: mr.labelEn ? String(mr.labelEn) : undefined,
-                        labelAm: mr.labelAm ? String(mr.labelAm) : undefined,
-                      }))
-                  : [],
-              }))
+              .map((tr, idx) => {
+                const sortOrder = typeof tr.sortOrder === 'number' ? tr.sortOrder : idx + 1;
+                const defaultTrade = DEFAULT_ESTIMATOR_CONFIG.trades.find(
+                  (d) => d.id === String(tr.id).trim(),
+                );
+                const normalizedItems: EstimatorWorkItemConfig[] = Array.isArray(tr.items)
+                  ? tr.items
+                      .filter((it) => Boolean(it?.id?.trim() && it?.labelEn?.trim()))
+                      .map((it, itemIdx) => {
+                        const unitType: EstimatorWorkUnit = validUnits.includes(
+                          it.unitType as EstimatorWorkUnit,
+                        )
+                          ? (it.unitType as EstimatorWorkUnit)
+                          : 'sqm';
+                        const pricingMode: EstimatorPricingMode = validModes.includes(
+                          it.pricingMode as EstimatorPricingMode,
+                        )
+                          ? (it.pricingMode as EstimatorPricingMode)
+                          : 'etb_range';
+                        const variants: EstimatorItemVariant[] | undefined = Array.isArray(
+                          it.variants,
+                        )
+                          ? it.variants
+                              .filter((v) => Boolean(v?.id?.trim() && v?.labelEn?.trim()))
+                              .map((v) => ({
+                                id: String(v.id).trim(),
+                                labelEn: String(v.labelEn).trim(),
+                                labelAm: String(v.labelAm || v.labelEn).trim(),
+                                materialMinOverride: Math.max(0, Number(v.materialMinOverride) || 0),
+                                materialMaxOverride: Math.max(
+                                  Math.max(0, Number(v.materialMinOverride) || 0),
+                                  Number(v.materialMaxOverride) || 0,
+                                ),
+                                laborMinOverride: Math.max(0, Number(v.laborMinOverride) || 0),
+                                laborMaxOverride: Math.max(
+                                  Math.max(0, Number(v.laborMinOverride) || 0),
+                                  Number(v.laborMaxOverride) || 0,
+                                ),
+                              }))
+                          : undefined;
+                        return {
+                          id: String(it.id).trim(),
+                          sectionCode: String(it.sectionCode || '').trim(),
+                          labelEn: String(it.labelEn).trim(),
+                          labelAm: String(it.labelAm || it.labelEn).trim(),
+                          unitType,
+                          defaultQtyPer100Sqm: Math.max(0, Number(it.defaultQtyPer100Sqm) || 0),
+                          minQty: Math.max(1, Number(it.minQty) || 1),
+                          pricingMode,
+                          materialMinPerUnit: Math.max(0, Number(it.materialMinPerUnit) || 0),
+                          materialMaxPerUnit: Math.max(
+                            Math.max(0, Number(it.materialMinPerUnit) || 0),
+                            Number(it.materialMaxPerUnit) || 0,
+                          ),
+                          laborMinPerUnit: Math.max(0, Number(it.laborMinPerUnit) || 0),
+                          laborMaxPerUnit: Math.max(
+                            Math.max(0, Number(it.laborMinPerUnit) || 0),
+                            Number(it.laborMaxPerUnit) || 0,
+                          ),
+                          variants: variants && variants.length > 0 ? variants : undefined,
+                          qualityNotesEn: it.qualityNotesEn ? String(it.qualityNotesEn) : undefined,
+                          qualityNotesAm: it.qualityNotesAm ? String(it.qualityNotesAm) : undefined,
+                          sortOrder: typeof it.sortOrder === 'number' ? it.sortOrder : itemIdx + 1,
+                          active: it.active !== false,
+                        };
+                      })
+                      .sort((a, b) => a.sortOrder - b.sortOrder)
+                  : defaultTrade?.items ?? [];
+
+                return {
+                  id: String(tr.id).trim(),
+                  numberCode: tr.numberCode
+                    ? String(tr.numberCode).trim()
+                    : defaultTrade?.numberCode || String(sortOrder).padStart(2, '0'),
+                  labelEn: String(tr.labelEn).trim(),
+                  labelAm: String(tr.labelAm || tr.labelEn).trim(),
+                  laborMinPerDay: Math.max(0, Number(tr.laborMinPerDay ?? 600) || 600),
+                  laborMaxPerDay: Math.max(
+                    Math.max(0, Number(tr.laborMinPerDay ?? 600) || 600),
+                    Number(tr.laborMaxPerDay ?? 1000) || 1000,
+                  ),
+                  baseDays: Math.max(1, Math.round(Number(tr.baseDays ?? 10) || 10)),
+                  crewSize: Math.max(1, Math.round(Number(tr.crewSize ?? 3) || 3)),
+                  laborMinPerSqm: Math.max(0, Number(tr.laborMinPerSqm ?? 500) || 500),
+                  laborMaxPerSqm: Math.max(
+                    Math.max(0, Number(tr.laborMinPerSqm ?? 500) || 500),
+                    Number(tr.laborMaxPerSqm ?? 800) || 800,
+                  ),
+                  laborBillingMode: (tr.laborBillingMode === 'per_sqm'
+                    ? 'per_sqm'
+                    : 'per_day') as LaborBillingMode,
+                  active: tr.active !== false,
+                  sortOrder,
+                  materials: Array.isArray(tr.materials)
+                    ? tr.materials
+                        .filter((mr) => Number(mr?.unitsPerSqm) > 0)
+                        .map((mr) => ({
+                          materialId: mr.materialId ? String(mr.materialId) : '',
+                          categoryFallback: normalizeSupplierCategory(mr.categoryFallback),
+                          unitsPerSqm: Number(mr.unitsPerSqm),
+                          labelEn: mr.labelEn ? String(mr.labelEn) : undefined,
+                          labelAm: mr.labelAm ? String(mr.labelAm) : undefined,
+                        }))
+                    : [],
+                  items: normalizedItems,
+                };
+              })
               .sort((a, b) => a.sortOrder - b.sortOrder),
             propertyMultipliers:
               Array.isArray(rawEstimator.propertyMultipliers) &&

@@ -1,15 +1,18 @@
 import {ArrowRight, Layers} from 'lucide-react';
 import {motion} from 'motion/react';
 import {useAppContext} from '../context/AppContext';
+import {formatEstimatorUnitLabel, formatEtb} from '../data/estimatorFormula';
+import type {EstimatorTradeConfig} from '../data/finishingData';
 
 interface ServicesSectionProps {
   lang: 'en' | 'am';
-  onSelectService: (serviceTitle: string) => void;
+  onSelectService: (serviceTitle: string, tradeId?: string) => void;
 }
 
 export function ServicesSection({lang, onSelectService}: ServicesSectionProps) {
   const {publicData, isLoadingPublicData, isPhpBackend} = useAppContext();
   const services = publicData.services;
+  const trades = publicData.estimatorConfig.trades;
   const brand = publicData.brand;
 
   const gmName = (lang === 'en' ? brand.generalManagerEn : brand.generalManagerAm).trim();
@@ -24,6 +27,17 @@ export function ServicesSection({lang, onSelectService}: ServicesSectionProps) {
 
   const countLabel =
     services.length > 0 ? ` · 01–${String(services.length).padStart(2, '0')}` : '';
+
+  const findMatchedTrade = (service: (typeof services)[number]): EstimatorTradeConfig | undefined => {
+    const key = service.key?.trim().toLowerCase();
+    const num = service.number?.trim().padStart(2, '0');
+    const titleLower = service.title.trim().toLowerCase();
+    return (
+      trades.find((tr) => key && tr.id.toLowerCase() === key) ??
+      trades.find((tr) => num && (tr.numberCode ?? String(tr.sortOrder).padStart(2, '0')) === num) ??
+      trades.find((tr) => tr.labelEn.trim().toLowerCase() === titleLower)
+    );
+  };
 
   return (
     <section
@@ -46,8 +60,8 @@ export function ServicesSection({lang, onSelectService}: ServicesSectionProps) {
             </h2>
             <p className="mt-4 text-sm leading-relaxed text-stone-600 sm:text-base dark:text-stone-300">
               {lang === 'en'
-                ? 'Complete finishing trades from structural metalwork, decorative paints, and gypsum ceilings to electrical, plumbing, and stone or ceramic tiling.'
-                : 'ከአልሙኒየምና ብረታ ብረት ሥራዎች፣ ዲኮሬቲቭ ቀለሞች እና የጂፕሰም ኮርኒሶች ጀምሮ እስከ ሙሉ ኤሌክትሪክ፣ ቧንቧ እና የወለል ንጣፍ ድረስ።'}
+                ? 'Ten specialized finishing trades from gypsum board & framing, chack, and ceramic tiling to electrical points, sanitary plumbing, aluminium, and decorative coatings.'
+                : 'ከጂፕሰም ቦርድና ፍሬም፣ ቻክ እና ሴራሚክ ንጣፍ ጀምሮ እስከ ኤሌክትሪክ፣ ቧንቧ፣ አልሙኒየም እና ልዩ ዲኮሬቲቭ ቀለሞች ድረስ 10 የተሟሉ የፊኒሺንግ ሥራዎች።'}
             </p>
           </div>
 
@@ -110,60 +124,159 @@ export function ServicesSection({lang, onSelectService}: ServicesSectionProps) {
               </p>
             </div>
           ) : (
-            services.map((service, index) => (
-              <motion.div
-                key={service.id ?? service.number}
-                initial={{opacity: 0, y: 14}}
-                whileInView={{opacity: 1, y: 0}}
-                viewport={{once: true, amount: 0.25}}
-                transition={{
-                  duration: 0.4,
-                  delay: index * 0.05,
-                  ease: [0.16, 1, 0.3, 1],
-                }}
-                className="group -mx-3 flex flex-col justify-between gap-4 rounded-xl px-3 py-6 transition-colors hover:bg-[#E0F2FE]/45 sm:flex-row sm:items-start sm:gap-8 dark:hover:bg-white/[0.03]"
-              >
-                <div className="flex items-start gap-4 sm:gap-6">
-                  <span className="font-display text-lg font-semibold text-[#A16207] tabular-nums transition-colors group-hover:text-[#0284C7] dark:text-[#FACC15] dark:group-hover:text-[#FACC15]">
-                    {service.number}.
-                  </span>
-                  <div>
-                    <h3 className="font-display text-xl font-semibold tracking-tight text-[#141413] transition-colors group-hover:text-[#0369A1] dark:text-white dark:group-hover:text-white">
-                      {lang === 'en' ? service.title : service.titleAm}
-                    </h3>
-                    {(service.description || service.descriptionAm) && (
-                      <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-stone-600 dark:text-stone-300">
-                        {lang === 'en' ? service.description : service.descriptionAm}
-                      </p>
-                    )}
-                    {service.deliverables.length > 0 && (
-                      <p className="mt-2.5 text-xs font-medium text-stone-500 dark:text-stone-400">
-                        {service.deliverables.join(' · ')}
-                      </p>
-                    )}
-                    {(service.priceFrom != null || service.priceTo != null) && (
-                      <p className="mt-2.5 inline-block rounded-lg border border-[#0284C7]/25 bg-[#0EA5E9]/10 px-2.5 py-1 text-xs font-semibold text-[#0369A1] tabular-nums dark:border-[#38BDF8]/30 dark:bg-[#38BDF8]/12 dark:text-[#7DD3FC]">
-                        {service.priceFrom != null && service.priceTo != null
-                          ? `${service.priceFrom.toLocaleString()} – ${service.priceTo.toLocaleString()} ETB`
-                          : service.priceFrom != null
-                            ? `${lang === 'en' ? 'From' : 'ከ'} ${service.priceFrom.toLocaleString()} ETB`
-                            : `${lang === 'en' ? 'Up to' : 'እስከ'} ${service.priceTo!.toLocaleString()} ETB`}
-                        {service.unit ? ` / ${service.unit}` : ''}
-                      </p>
-                    )}
-                  </div>
-                </div>
+            services.map((service, index) => {
+              const matchedTrade = findMatchedTrade(service);
+              const tradeItems = (matchedTrade?.items ?? [])
+                .filter((it) => it.active !== false)
+                .sort((a, b) => a.sortOrder - b.sortOrder);
 
-                <button
-                  type="button"
-                  onClick={() => onSelectService(service.title)}
-                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 self-start rounded-xl border border-stone-900/20 bg-white/80 px-4 py-2 text-xs font-semibold text-[#141413] backdrop-blur-md transition-all duration-150 hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white whitespace-nowrap shrink-0 sm:mt-1 sm:min-h-0 sm:w-auto sm:rounded-lg sm:px-3.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/20 dark:bg-white/[0.05] dark:text-stone-100 dark:hover:border-[#FACC15] dark:hover:bg-[#FACC15] dark:hover:text-[#141413]"
+              return (
+                <motion.div
+                  key={service.id ?? service.number}
+                  initial={{opacity: 0, y: 14}}
+                  whileInView={{opacity: 1, y: 0}}
+                  viewport={{once: true, amount: 0.25}}
+                  transition={{
+                    duration: 0.4,
+                    delay: index * 0.04,
+                    ease: [0.16, 1, 0.3, 1],
+                  }}
+                  className="group -mx-3 flex flex-col justify-between gap-4 rounded-xl px-3 py-6 transition-colors hover:bg-[#E0F2FE]/45 sm:flex-row sm:items-start sm:gap-8 dark:hover:bg-white/[0.03]"
                 >
-                  <span>{lang === 'en' ? 'Inquire' : 'ይጠይቁ'}</span>
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
-                </button>
-              </motion.div>
-            ))
+                  <div className="flex min-w-0 flex-1 items-start gap-4 sm:gap-6">
+                    <span className="font-display text-lg font-semibold text-[#A16207] tabular-nums transition-colors group-hover:text-[#0284C7] dark:text-[#FACC15] dark:group-hover:text-[#FACC15]">
+                      {service.number}.
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="font-display text-xl font-semibold tracking-tight text-[#141413] transition-colors group-hover:text-[#0369A1] dark:text-white dark:group-hover:text-white">
+                        {lang === 'en' ? service.title : service.titleAm}
+                      </h3>
+                      {(service.description || service.descriptionAm) && (
+                        <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-stone-600 dark:text-stone-300">
+                          {lang === 'en' ? service.description : service.descriptionAm}
+                        </p>
+                      )}
+
+                      {tradeItems.length > 0 ? (
+                        <div className="mt-3.5 divide-y divide-stone-200/80 border-t border-stone-200/80 dark:divide-stone-800 dark:border-stone-800">
+                          {tradeItems.map((item) => {
+                            const unitShort = formatEstimatorUnitLabel(item.unitType, lang, true);
+                            const isQuote =
+                              item.pricingMode === 'quality_quote' || item.unitType === 'quote';
+                            const totalMin = item.materialMinPerUnit + item.laborMinPerUnit;
+                            const totalMax = item.materialMaxPerUnit + item.laborMaxPerUnit;
+                            const hasVariants =
+                              Array.isArray(item.variants) && item.variants.length > 0;
+
+                            return (
+                              <div key={item.id} className="py-2.5 first:pt-2.5 last:pb-0">
+                                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs">
+                                  <div className="font-medium text-stone-800 dark:text-stone-200">
+                                    {item.sectionCode && (
+                                      <span className="mr-1.5 font-semibold text-[#A16207] tabular-nums dark:text-[#FACC15]">
+                                        {item.sectionCode}
+                                      </span>
+                                    )}
+                                    <span>{lang === 'en' ? item.labelEn : item.labelAm}</span>
+                                  </div>
+
+                                  {isQuote ? (
+                                    <span className="font-semibold text-[#A16207] dark:text-[#FACC15]">
+                                      {lang === 'en'
+                                        ? 'Depends on Material Quality · Quote'
+                                        : 'በእቃ ጥራት የሚወሰን · በጥናት'}
+                                    </span>
+                                  ) : (
+                                    !hasVariants && (
+                                      <span className="font-semibold text-[#0369A1] tabular-nums dark:text-[#7DD3FC]">
+                                        {formatEtb(totalMin)}–{formatEtb(totalMax)} ETB / {unitShort}
+                                      </span>
+                                    )
+                                  )}
+                                </div>
+
+                                {isQuote && (item.qualityNotesEn || item.qualityNotesAm) && (
+                                  <p className="mt-0.5 text-[11px] text-stone-500 dark:text-stone-400">
+                                    {lang === 'en' ? item.qualityNotesEn : item.qualityNotesAm}
+                                  </p>
+                                )}
+
+                                {hasVariants && (
+                                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-stone-600 tabular-nums dark:text-stone-400">
+                                    {item.variants!.map((variant, vIdx) => {
+                                      const vMin =
+                                        variant.materialMinOverride + variant.laborMinOverride;
+                                      const vMax =
+                                        variant.materialMaxOverride + variant.laborMaxOverride;
+                                      return (
+                                        <span
+                                          key={variant.id}
+                                          className="inline-flex items-center gap-1.5"
+                                        >
+                                          {vIdx > 0 && (
+                                            <span
+                                              aria-hidden="true"
+                                              className="text-stone-400 dark:text-stone-600"
+                                            >
+                                              ·
+                                            </span>
+                                          )}
+                                          <span className="font-medium text-stone-700 dark:text-stone-300">
+                                            {lang === 'en' ? variant.labelEn : variant.labelAm}:
+                                          </span>
+                                          <span className="font-semibold text-[#0369A1] dark:text-[#7DD3FC]">
+                                            {formatEtb(vMin)}–{formatEtb(vMax)}/{unitShort}
+                                          </span>
+                                        </span>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <>
+                          {service.deliverables.length > 0 && (
+                            <p className="mt-2.5 text-xs font-medium text-stone-500 dark:text-stone-400">
+                              {service.deliverables.join(' · ')}
+                            </p>
+                          )}
+                          {service.priceFrom != null || service.priceTo != null ? (
+                            <p className="mt-2.5 inline-block text-xs font-semibold text-[#0369A1] tabular-nums dark:text-[#7DD3FC]">
+                              {service.priceFrom != null && service.priceTo != null
+                                ? `${service.priceFrom.toLocaleString()} – ${service.priceTo.toLocaleString()} ETB`
+                                : service.priceFrom != null
+                                  ? `${lang === 'en' ? 'From' : 'ከ'} ${service.priceFrom.toLocaleString()} ETB`
+                                  : `${lang === 'en' ? 'Up to' : 'እስከ'} ${service.priceTo!.toLocaleString()} ETB`}
+                              {service.unit ? ` / ${service.unit}` : ''}
+                            </p>
+                          ) : (
+                            service.unit === 'quote' && (
+                              <p className="mt-2.5 text-xs font-semibold text-[#A16207] dark:text-[#FACC15]">
+                                {lang === 'en'
+                                  ? 'Depends on Material Quality · Quote'
+                                  : 'በእቃ ጥራት የሚወሰን · በጥናት'}
+                              </p>
+                            )
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => onSelectService(service.title, matchedTrade?.id)}
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 self-start rounded-xl border border-stone-900/20 bg-white/80 px-4 py-2 text-xs font-semibold text-[#141413] backdrop-blur-md transition-all duration-150 hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white whitespace-nowrap shrink-0 sm:mt-1 sm:min-h-0 sm:w-auto sm:rounded-lg sm:px-3.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/20 dark:bg-white/[0.05] dark:text-stone-100 dark:hover:border-[#FACC15] dark:hover:bg-[#FACC15] dark:hover:text-[#141413]"
+                  >
+                    <span>{lang === 'en' ? 'Get Quote' : 'ዋጋ ይጠይቁ'}</span>
+                    <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
+                  </button>
+                </motion.div>
+              );
+            })
           )}
         </div>
       </div>

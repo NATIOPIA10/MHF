@@ -7,7 +7,13 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import {adminApi, detectPhpBackend, isPhpBackendActive} from '../api/mockApi';
+import {
+  adminApi,
+  detectBackendKind,
+  getBackendKind,
+  isPhpBackendActive,
+  type BackendKind,
+} from '../api/mockApi';
 import {fetchPhpSessionMe} from '../api/phpApi';
 import {
   getLoginRateLimit,
@@ -26,6 +32,7 @@ interface AdminAuthContextValue {
   user: PublicAdminUser | null;
   isAuthenticated: boolean;
   isPhpBackend: boolean;
+  backendKind: BackendKind;
   adminLang: 'en' | 'am';
   setAdminLang: (lang: 'en' | 'am') => void;
   rateLimit: LoginRateLimitState;
@@ -61,6 +68,7 @@ function loadStoredSession(): AdminSession | null {
 }
 
 export function AdminAuthProvider({children}: {children: ReactNode}) {
+  const [backendKind, setBackendKind] = useState<BackendKind>(() => getBackendKind());
   const [isPhpBackend, setIsPhpBackend] = useState<boolean>(() => isPhpBackendActive());
   const [session, setSession] = useState<AdminSession | null>(() =>
     import.meta.env.VITE_USE_PHP_API === 'false' ? loadStoredSession() : null,
@@ -98,34 +106,35 @@ export function AdminAuthProvider({children}: {children: ReactNode}) {
     if (import.meta.env.VITE_USE_PHP_API === 'false') return;
     let active = true;
 
-    void detectPhpBackend()
-      .then(async (phpActive) => {
-        if (!active) return;
-        setIsPhpBackend(phpActive);
-        if (phpActive) {
-          try {
-            const serverUser = await fetchPhpSessionMe();
-            if (!active) return;
-            if (serverUser) {
-              const now = Date.now();
-              saveSession({user: serverUser, issuedAt: now, lastActiveAt: now}, true);
-            } else {
-              saveSession(null, true);
-            }
-          } catch {
-            if (active) saveSession(null, true);
+    void detectBackendKind().then(async (kind) => {
+      if (!active) return;
+      setBackendKind(kind);
+      setIsPhpBackend(kind !== 'none');
+
+      if (kind === 'php') {
+        try {
+          const serverUser = await fetchPhpSessionMe();
+          if (!active) return;
+          if (serverUser) {
+            const now = Date.now();
+            saveSession({user: serverUser, issuedAt: now, lastActiveAt: now}, true);
+          } else {
+            saveSession(null, true);
           }
-        } else {
-          const local = loadStoredSession();
-          if (local) {
-            lastActivityRef.current = local.lastActiveAt;
-            setSession(local);
-          }
+        } catch {
+          if (active) saveSession(null, true);
+        } finally {
+          if (active) setAuthReady(true);
         }
-      })
-      .finally(() => {
-        if (active) setAuthReady(true);
-      });
+      } else {
+        const local = loadStoredSession();
+        if (local) {
+          lastActivityRef.current = local.lastActiveAt;
+          setSession(local);
+        }
+        setAuthReady(true);
+      }
+    });
 
     return () => {
       active = false;
@@ -276,6 +285,7 @@ export function AdminAuthProvider({children}: {children: ReactNode}) {
         user: session?.user ?? null,
         isAuthenticated: Boolean(session?.user),
         isPhpBackend,
+        backendKind,
         adminLang,
         setAdminLang,
         rateLimit,

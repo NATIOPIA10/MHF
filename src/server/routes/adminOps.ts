@@ -64,9 +64,13 @@ async function hydrateInquiry(row: RowDataPacket, conn?: PoolConnection) {
     customerName: String(row.customer_name),
     phone: String(row.phone),
     email: String(row.email ?? ''),
+    siteLocation: row.site_location !== null && row.site_location !== undefined ? String(row.site_location) : null,
     trades: tradeRows.map((t) => String(t.trade)),
     propertyType: String(row.property_type ?? ''),
+    propertyCategory:
+      row.property_category !== null && row.property_category !== undefined ? String(row.property_category) : null,
     areaSqm: row.area_sqm !== null && row.area_sqm !== undefined ? String(row.area_sqm) : null,
+    desiredStyle: row.desired_style !== null && row.desired_style !== undefined ? String(row.desired_style) : null,
     message: String(row.message),
     materialId: row.material_id !== null && row.material_id !== undefined ? String(row.material_id) : null,
     materialName,
@@ -414,15 +418,18 @@ export async function handleAdminOpsRoute(
           .digest('hex');
 
         const res = await execSql(
-          'INSERT INTO inquiries (reference_code, type, status, is_read, customer_name, phone, email, property_type, area_sqm, message, material_id, supplier_id, quoted_price, property_id, source_page, ip_address, user_agent_hash, created_by, updated_by) VALUES (?, ?, "new", 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          'INSERT INTO inquiries (reference_code, type, status, is_read, customer_name, phone, email, site_location, property_type, property_category, area_sqm, desired_style, message, material_id, supplier_id, quoted_price, property_id, source_page, ip_address, user_agent_hash, created_by, updated_by) VALUES (?, ?, "new", 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
           [
             refCode,
             type,
             customerName.slice(0, 160),
             phone.slice(0, 40),
             email ? email.slice(0, 191) : null,
+            body.siteLocation ? String(body.siteLocation).trim().slice(0, 191) || null : null,
             body.propertyType ? String(body.propertyType).trim().slice(0, 80) : null,
+            body.propertyCategory ? String(body.propertyCategory).trim().slice(0, 40) || null : null,
             body.areaSqm ? String(body.areaSqm).trim().slice(0, 40) : null,
+            body.desiredStyle ? String(body.desiredStyle).trim().slice(0, 60) || null : null,
             message || 'Quote inquiry submitted via website.',
             materialId,
             supplierId,
@@ -856,6 +863,7 @@ export async function handleAdminOpsRoute(
         'faqs',
         'estimator_trades',
         'estimator_trade_materials',
+        'estimator_trade_items',
         'inquiries',
         'inquiry_trades',
         'inquiry_notes',
@@ -1174,6 +1182,7 @@ export async function handleAdminOpsRoute(
           'inquiry_notes',
           'inquiry_trades',
           'inquiries',
+          'estimator_trade_items',
           'estimator_trade_materials',
           'estimator_trades',
           'price_history',
@@ -1310,6 +1319,7 @@ export async function handleAdminOpsRoute(
           'inquiry_notes',
           'inquiry_trades',
           'inquiries',
+          'estimator_trade_items',
           'estimator_trade_materials',
           'estimator_trades',
           'price_history',
@@ -2156,6 +2166,44 @@ export async function handleAdminOpsRoute(
         }
         restoredCounts.estimator_trade_materials = etmRows.length;
 
+        // 22b. estimator_trade_items
+        const etiRows = getRows('estimator_trade_items');
+        for (const r of etiRows) {
+          const id = Number(r.id ?? 0);
+          const tid = Number(r.estimator_trade_id ?? 0);
+          if (id <= 0 || !estTradeIds.has(tid)) {
+            apiError(400, 'Backup contains an estimator work item referencing a missing trade.');
+          }
+          await execSql(
+            'INSERT INTO estimator_trade_items (id, estimator_trade_id, item_key, section_code, label_en, label_am, unit_type, default_qty_per_100_sqm, min_qty, pricing_mode, material_min_per_unit, material_max_per_unit, labor_min_per_unit, labor_max_per_unit, variants_json, quality_notes_en, quality_notes_am, sort_order, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+              id,
+              tid,
+              trunc(r.item_key ?? `item-${id}`, 100),
+              trunc(r.section_code ?? '', 20),
+              trunc(r.label_en ?? '', 191),
+              trunc(r.label_am ?? r.label_en ?? '', 191),
+              ['sqm', 'meter', 'point', 'set', 'quote'].includes(String(r.unit_type)) ? String(r.unit_type) : 'sqm',
+              Math.max(0, Number(r.default_qty_per_100_sqm ?? 100)),
+              Math.max(1, Number(r.min_qty ?? 1)),
+              String(r.pricing_mode) === 'quality_quote' ? 'quality_quote' : 'etb_range',
+              Math.max(0, Number(r.material_min_per_unit ?? 0)),
+              Math.max(0, Number(r.material_max_per_unit ?? 0)),
+              Math.max(0, Number(r.labor_min_per_unit ?? 0)),
+              Math.max(0, Number(r.labor_max_per_unit ?? 0)),
+              r.variants_json !== null && r.variants_json !== undefined ? String(r.variants_json) : null,
+              r.quality_notes_en !== null && r.quality_notes_en !== undefined ? trunc(r.quality_notes_en, 500) : null,
+              r.quality_notes_am !== null && r.quality_notes_am !== undefined ? trunc(r.quality_notes_am, 500) : null,
+              Number(r.sort_order ?? 1),
+              r.is_active === undefined ? 1 : r.is_active ? 1 : 0,
+              toTs(r.created_at, nowSql),
+              toTs(r.updated_at, nowSql),
+            ],
+            conn,
+          );
+        }
+        restoredCounts.estimator_trade_items = etiRows.length;
+
         // 23. inquiries
         const inqRows = getRows('inquiries');
         for (const r of inqRows) {
@@ -2167,7 +2215,7 @@ export async function handleAdminOpsRoute(
           const sid = r.supplier_id !== null && r.supplier_id !== undefined && supplierIds.has(Number(r.supplier_id)) ? Number(r.supplier_id) : null;
           const pid = r.property_id !== null && r.property_id !== undefined && propertyIds.has(Number(r.property_id)) ? Number(r.property_id) : null;
           await execSql(
-            'INSERT INTO inquiries (id, reference_code, type, status, is_read, customer_name, phone, email, property_type, area_sqm, message, material_id, supplier_id, quoted_price, property_id, source_page, assigned_to, created_at, updated_at, created_by, updated_by, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            'INSERT INTO inquiries (id, reference_code, type, status, is_read, customer_name, phone, email, site_location, property_type, property_category, area_sqm, desired_style, message, material_id, supplier_id, quoted_price, property_id, source_page, assigned_to, created_at, updated_at, created_by, updated_by, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [
               id,
               trunc(r.reference_code ?? `MF-RESTORE-${id}`, 32),
@@ -2177,8 +2225,11 @@ export async function handleAdminOpsRoute(
               trunc(r.customer_name ?? '', 160),
               trunc(r.phone ?? '', 40),
               r.email !== null && r.email !== undefined ? trunc(r.email, 191) : null,
+              r.site_location !== null && r.site_location !== undefined ? trunc(r.site_location, 191) : null,
               r.property_type !== null && r.property_type !== undefined ? trunc(r.property_type, 80) : null,
+              r.property_category !== null && r.property_category !== undefined ? trunc(r.property_category, 40) : null,
               r.area_sqm !== null && r.area_sqm !== undefined ? trunc(r.area_sqm, 40) : null,
+              r.desired_style !== null && r.desired_style !== undefined ? trunc(r.desired_style, 60) : null,
               String(r.message ?? ''),
               mid,
               sid,

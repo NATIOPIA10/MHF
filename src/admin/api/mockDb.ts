@@ -29,6 +29,9 @@ export function loadDb(): AdminDatabase {
                 typeof tr.baseDays !== 'number' ||
                 typeof tr.laborMinPerSqm !== 'number' ||
                 !tr.laborBillingMode,
+            ) ||
+            !parsed.estimatorConfig.trades.some(
+              (tr) => Array.isArray(tr.items) && tr.items.length > 0,
             )
           ) {
             parsed.estimatorConfig = createSeedDatabase().estimatorConfig;

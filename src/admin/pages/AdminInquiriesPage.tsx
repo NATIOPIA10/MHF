@@ -31,6 +31,11 @@ export default function AdminInquiriesPage() {
   const [newCustomer, setNewCustomer] = useState('');
   const [newPhone, setNewPhone] = useState('');
   const [newType, setNewType] = useState<InquiryType>('quote');
+  const [newSiteLocation, setNewSiteLocation] = useState('');
+  const [newPropertyType, setNewPropertyType] = useState('Villa');
+  const [newPropertyCategory, setNewPropertyCategory] = useState('Residential');
+  const [newAreaSqm, setNewAreaSqm] = useState('');
+  const [newDesiredStyle, setNewDesiredStyle] = useState('Medium / Standard');
   const [newMessage, setNewMessage] = useState('');
   const [creating, setCreating] = useState(false);
 
@@ -94,8 +99,12 @@ export default function AdminInquiriesPage() {
         customerName: newCustomer.trim(),
         phone: newPhone.trim(),
         email: '',
+        siteLocation: newSiteLocation.trim() || undefined,
         trades: [],
-        propertyType: 'Villa / Residence',
+        propertyType: newPropertyType,
+        propertyCategory: newPropertyCategory,
+        areaSqm: newAreaSqm.trim() || undefined,
+        desiredStyle: newDesiredStyle,
         message: newMessage.trim(),
       });
       setInquiries((prev) => [created, ...prev]);
@@ -103,6 +112,11 @@ export default function AdminInquiriesPage() {
       setCreateOpen(false);
       setNewCustomer('');
       setNewPhone('');
+      setNewSiteLocation('');
+      setNewPropertyType('Villa');
+      setNewPropertyCategory('Residential');
+      setNewAreaSqm('');
+      setNewDesiredStyle('Medium / Standard');
       setNewMessage('');
       showToast('Inquiry added & simulated email notification logged.');
     } catch (err) {
@@ -139,17 +153,30 @@ export default function AdminInquiriesPage() {
     },
     {
       key: 'summary',
-      header: 'Summary',
-      render: (r) => (
-        <div className="max-w-xs">
-          <p className="truncate text-xs text-stone-700 dark:text-stone-300">{r.message}</p>
-          {(r.materialName || r.propertyTitle) && (
-            <p className="mt-0.5 truncate text-xs font-medium text-[#CA8A04] dark:text-[#FACC15]">
-              {r.materialName ?? r.propertyTitle}
-            </p>
-          )}
-        </div>
-      ),
+      header: 'Project / Summary',
+      render: (r) => {
+        const metaParts = [
+          r.siteLocation,
+          r.propertyType ? `${r.propertyType}${r.propertyCategory ? ` (${r.propertyCategory})` : ''}` : '',
+          r.areaSqm ? `${r.areaSqm} m²` : '',
+          r.desiredStyle,
+        ].filter(Boolean);
+        return (
+          <div className="max-w-xs">
+            {metaParts.length > 0 && (
+              <p className="truncate text-[11px] font-semibold text-stone-900 dark:text-stone-100">
+                {metaParts.join(' · ')}
+              </p>
+            )}
+            <p className="truncate text-xs text-stone-600 dark:text-stone-300">{r.message}</p>
+            {(r.materialName || r.propertyTitle) && (
+              <p className="mt-0.5 truncate text-xs font-medium text-[#CA8A04] dark:text-[#FACC15]">
+                {r.materialName ?? r.propertyTitle}
+              </p>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: 'status',
@@ -195,9 +222,19 @@ export default function AdminInquiriesPage() {
         data={filtered}
         columns={columns}
         loading={loading}
-        searchPlaceholder="Search customer, phone, message..."
+        searchPlaceholder="Search customer, phone, location, style..."
         searchFilter={(r, q) =>
-          [r.customerName, r.phone, r.message, r.materialName ?? '', r.propertyTitle ?? '']
+          [
+            r.customerName,
+            r.phone,
+            r.siteLocation ?? '',
+            r.propertyType,
+            r.propertyCategory ?? '',
+            r.desiredStyle ?? '',
+            r.message,
+            r.materialName ?? '',
+            r.propertyTitle ?? '',
+          ]
             .join(' ')
             .toLowerCase()
             .includes(q)
@@ -371,8 +408,88 @@ export default function AdminInquiriesPage() {
             </select>
           </div>
           <div>
+            <label htmlFor="inq-location" className="mb-1 block text-xs font-semibold">
+              Site Location
+            </label>
+            <input
+              id="inq-location"
+              type="text"
+              placeholder="e.g. Addis Ababa — Lebu, Adama, Dire Dawa"
+              value={newSiteLocation}
+              onChange={(e) => setNewSiteLocation(e.target.value)}
+              className="min-h-[44px] w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base sm:min-h-[38px] sm:text-sm dark:border-stone-700 dark:bg-stone-900"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-2.5">
+            <div>
+              <label htmlFor="inq-ptype" className="mb-1 block text-xs font-semibold">
+                Property Type
+              </label>
+              <select
+                id="inq-ptype"
+                value={newPropertyType}
+                onChange={(e) => setNewPropertyType(e.target.value)}
+                className="min-h-[44px] w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base sm:min-h-[38px] sm:text-sm dark:border-stone-700 dark:bg-stone-900"
+              >
+                <option value="Condominium">Condominium</option>
+                <option value="Apartment">Apartment</option>
+                <option value="Villa">Villa</option>
+                <option value="G+1 / G+2">G+1 / G+2</option>
+                <option value="G+3+">G+3+</option>
+                <option value="Commercial">Commercial</option>
+                <option value="Renovation">Renovation</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="inq-pcat" className="mb-1 block text-xs font-semibold">
+                Usage
+              </label>
+              <select
+                id="inq-pcat"
+                value={newPropertyCategory}
+                onChange={(e) => setNewPropertyCategory(e.target.value)}
+                className="min-h-[44px] w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base sm:min-h-[38px] sm:text-sm dark:border-stone-700 dark:bg-stone-900"
+              >
+                <option value="Residential">Residential</option>
+                <option value="Commercial">Commercial</option>
+                <option value="Mixed-Use">Mixed-Use</option>
+              </select>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5">
+            <div>
+              <label htmlFor="inq-area" className="mb-1 block text-xs font-semibold">
+                Footprint Area (m²)
+              </label>
+              <input
+                id="inq-area"
+                type="text"
+                inputMode="decimal"
+                placeholder="e.g. 140"
+                value={newAreaSqm}
+                onChange={(e) => setNewAreaSqm(e.target.value)}
+                className="min-h-[44px] w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base sm:min-h-[38px] sm:text-sm dark:border-stone-700 dark:bg-stone-900"
+              />
+            </div>
+            <div>
+              <label htmlFor="inq-style" className="mb-1 block text-xs font-semibold">
+                Desired Style
+              </label>
+              <select
+                id="inq-style"
+                value={newDesiredStyle}
+                onChange={(e) => setNewDesiredStyle(e.target.value)}
+                className="min-h-[44px] w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base sm:min-h-[38px] sm:text-sm dark:border-stone-700 dark:bg-stone-900"
+              >
+                <option value="Medium / Standard">Medium / Standard</option>
+                <option value="Classic">Classic</option>
+                <option value="Luxury">Luxury</option>
+              </select>
+            </div>
+          </div>
+          <div>
             <label htmlFor="inq-msg" className="mb-1 block text-xs font-semibold">
-              Message / Details
+              Scope of Work / Message
             </label>
             <textarea
               id="inq-msg"

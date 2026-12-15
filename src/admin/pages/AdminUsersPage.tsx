@@ -16,7 +16,7 @@ import {
 } from '../ui';
 
 export default function AdminUsersPage() {
-  const {user} = useAdminAuth();
+  const {user, backendKind} = useAdminAuth();
   const {showToast} = useToast();
 
   const [users, setUsers] = useState<PublicAdminUser[]>([]);
@@ -89,7 +89,13 @@ export default function AdminUsersPage() {
         });
         showToast('Admin user updated.');
       } else {
-        await adminApi.users.create(user, {name, email, role, active, password});
+        await adminApi.users.create(user, {
+          name,
+          email,
+          role,
+          active,
+          password,
+        });
         showToast('Admin user created.');
       }
       setModalOpen(false);
@@ -172,7 +178,11 @@ export default function AdminUsersPage() {
     <div className="space-y-5">
       <PageHeader
         title="Admin Users & Roles"
-        subtitle="Manage Owner and Editor accounts (Owner only). Passwords are hashed locally with SHA-256 in demo mode."
+        subtitle={
+          backendKind === 'php'
+            ? 'Manage Owner and Editor accounts stored in MySQL (Owner only).'
+            : 'Manage Owner and Editor accounts (Owner only). Passwords are hashed locally with SHA-256 in demo mode.'
+        }
         actions={
           <button
             type="button"

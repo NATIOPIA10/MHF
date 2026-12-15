@@ -808,6 +808,10 @@ export function createMockAdminOpsApi(): Omit<
           social_posts: snapshot.socialPosts.length,
           faqs: snapshot.faqs.length,
           estimator_trades: snapshot.estimatorConfig.trades.length,
+          estimator_trade_items: snapshot.estimatorConfig.trades.reduce(
+            (sum, tr) => sum + (tr.items?.length ?? 0),
+            0,
+          ),
           notification_log: snapshot.notifications.length,
           activity_log: snapshot.activityLog.length,
         };

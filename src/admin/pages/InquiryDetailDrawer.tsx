@@ -177,14 +177,34 @@ export function InquiryDetailDrawer({
             </div>
             <div>
               <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
-                Property / Space
+                Site Location
               </p>
               <p className="mt-0.5 text-sm font-medium text-stone-900 dark:text-stone-100">
-                {inquiry.propertyType || '—'} {inquiry.areaSqm ? `(${inquiry.areaSqm} sqm)` : ''}
+                {inquiry.siteLocation || 'Not specified'}
               </p>
             </div>
             <div>
-              <p className="text-xs font-medium text-stone-500 dark:text-stone-400">Trades</p>
+              <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
+                Property Type &amp; Footprint
+              </p>
+              <p className="mt-0.5 text-sm font-medium text-stone-900 dark:text-stone-100">
+                {inquiry.propertyType || '—'}
+                {inquiry.propertyCategory ? ` · ${inquiry.propertyCategory}` : ''}
+                {inquiry.areaSqm ? ` (${inquiry.areaSqm} m²)` : ''}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
+                Desired Style
+              </p>
+              <p className="mt-0.5 text-sm font-medium text-stone-900 dark:text-stone-100">
+                {inquiry.desiredStyle || '—'}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
+                Scope of Work Required
+              </p>
               <p className="mt-0.5 text-sm text-stone-800 dark:text-stone-200">
                 {inquiry.trades.length > 0 ? inquiry.trades.join(', ') : '—'}
               </p>

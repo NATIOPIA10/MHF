@@ -16,7 +16,7 @@ interface DemoAccountPreview {
 
 export default function AdminLoginPage() {
   const {theme, toggleTheme} = useAppContext();
-  const {isAuthenticated, isPhpBackend, login, loginDemoAccount, rateLimit} = useAdminAuth();
+  const {isAuthenticated, isPhpBackend, backendKind, login, loginDemoAccount, rateLimit} = useAdminAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const redirectTarget =
@@ -113,7 +113,7 @@ export default function AdminLoginPage() {
           </div>
         </div>
 
-        {isPhpBackend ? (
+        {backendKind === 'php' ? (
           <div className="mt-4 rounded-xl border border-emerald-300/70 bg-emerald-50 p-3 text-xs text-emerald-950 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-200">
             Connected to MySQL database: sign in with your owner or editor account.
           </div>
@@ -121,82 +121,82 @@ export default function AdminLoginPage() {
           <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-300/70 bg-amber-50 p-3 text-xs text-amber-950 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
             <span>
-              Prototype Demo Mode: credentials are verified locally against SHA-256 digests in browser storage. Connect PHP + MySQL for live database storage.
+              Prototype Demo Mode: credentials are verified locally against SHA-256 digests in browser storage. Connect MySQL (Laragon, Node, or Ethio Telecom hosting) for live database storage.
             </span>
           </div>
         )}
 
         <form onSubmit={(e) => void handleSubmit(e)} className="mt-5 space-y-4">
-          <div>
-            <label
-              htmlFor="admin-login-email"
-              className="mb-1 block text-xs font-semibold text-stone-700 dark:text-stone-300"
-            >
-              Email address
-            </label>
-            <div className="relative">
-              <Mail className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-stone-400" />
-              <input
-                id="admin-login-email"
-                type="email"
-                required
-                autoComplete="username"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder={isPhpBackend ? 'you@example.com' : 'owner@mhf-demo.local'}
-                className="min-h-[46px] w-full rounded-lg border border-stone-300 bg-white py-2.5 pr-3 pl-9 text-base text-stone-900 focus:border-[#CA8A04] focus:outline-none focus:ring-2 focus:ring-[#CA8A04]/25 sm:min-h-[42px] sm:text-sm dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:focus:border-[#FACC15]"
-              />
+            <div>
+              <label
+                htmlFor="admin-login-email"
+                className="mb-1 block text-xs font-semibold text-stone-700 dark:text-stone-300"
+              >
+                Email address
+              </label>
+              <div className="relative">
+                <Mail className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-stone-400" />
+                <input
+                  id="admin-login-email"
+                  type="email"
+                  required
+                  autoComplete="username"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder={backendKind === 'php' ? 'you@example.com' : 'owner@mhf-demo.local'}
+                  className="min-h-[46px] w-full rounded-lg border border-stone-300 bg-white py-2.5 pr-3 pl-9 text-base text-stone-900 focus:border-[#CA8A04] focus:outline-none focus:ring-2 focus:ring-[#CA8A04]/25 sm:min-h-[42px] sm:text-sm dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:focus:border-[#FACC15]"
+                />
+              </div>
             </div>
-          </div>
 
-          <div>
-            <label
-              htmlFor="admin-login-password"
-              className="mb-1 block text-xs font-semibold text-stone-700 dark:text-stone-300"
-            >
-              Password
-            </label>
-            <div className="relative">
-              <Lock className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-stone-400" />
-              <input
-                id="admin-login-password"
-                type="password"
-                required
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
-                className="min-h-[46px] w-full rounded-lg border border-stone-300 bg-white py-2.5 pr-3 pl-9 text-base text-stone-900 focus:border-[#CA8A04] focus:outline-none focus:ring-2 focus:ring-[#CA8A04]/25 sm:min-h-[42px] sm:text-sm dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:focus:border-[#FACC15]"
-              />
+            <div>
+              <label
+                htmlFor="admin-login-password"
+                className="mb-1 block text-xs font-semibold text-stone-700 dark:text-stone-300"
+              >
+                Password
+              </label>
+              <div className="relative">
+                <Lock className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-stone-400" />
+                <input
+                  id="admin-login-password"
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  className="min-h-[46px] w-full rounded-lg border border-stone-300 bg-white py-2.5 pr-3 pl-9 text-base text-stone-900 focus:border-[#CA8A04] focus:outline-none focus:ring-2 focus:ring-[#CA8A04]/25 sm:min-h-[42px] sm:text-sm dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:focus:border-[#FACC15]"
+                />
+              </div>
             </div>
-          </div>
 
-          {error && (
-            <p
-              role="alert"
-              className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300"
+            {error && (
+              <p
+                role="alert"
+                className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300"
+              >
+                {error}
+              </p>
+            )}
+
+            {lockSecondsLeft > 0 && (
+              <p
+                role="alert"
+                className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200"
+              >
+                Too many failed attempts. Login locked for {lockSecondsLeft}s.
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={submitting || lockSecondsLeft > 0}
+              className="min-h-[46px] w-full rounded-lg bg-[#141413] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0284C7] disabled:opacity-50 sm:min-h-[42px] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
             >
-              {error}
-            </p>
-          )}
-
-          {lockSecondsLeft > 0 && (
-            <p
-              role="alert"
-              className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200"
-            >
-              Too many failed attempts. Login locked for {lockSecondsLeft}s.
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={submitting || lockSecondsLeft > 0}
-            className="min-h-[46px] w-full rounded-lg bg-[#141413] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0284C7] disabled:opacity-50 sm:min-h-[42px] dark:bg-[#FACC15] dark:text-stone-950 dark:hover:bg-yellow-300"
-          >
-            {submitting ? 'Signing in...' : 'Sign in'}
-          </button>
-        </form>
+              {submitting ? 'Signing in...' : 'Sign in'}
+            </button>
+          </form>
 
         {/* Collapsible Demo Accounts (prototype only) */}
         {!isPhpBackend && (

@@ -28,6 +28,8 @@ const MIGRATION_FILES = [
   '016_official_email.sql',
   '017_direct_videos.sql',
   '018_current_projects.sql',
+  '019_finishing_work_items.sql',
+  '020_construction_inquiry_fields.sql',
 ];
 
 export function resolveDbConfig(): DbConfig | null {
@@ -164,7 +166,10 @@ export function sanitizeSqlForTargetDb(sql: string): string {
     .replace(/USE\s+`?mhf_db`?\s*;/gi, '');
 }
 
-export async function runDatabaseMigrations(cfg?: DbConfig): Promise<{applied: string[]}> {
+export async function runDatabaseMigrations(
+  cfg?: DbConfig,
+  filesOverride?: string[],
+): Promise<{applied: string[]}> {
   const resolved = cfg ?? resolveDbConfig();
   if (!resolved) {
     throw new Error('No MySQL database configuration found in environment variables.');
@@ -183,10 +188,11 @@ export async function runDatabaseMigrations(cfg?: DbConfig): Promise<{applied: s
   });
 
   const dbDir = path.resolve(process.cwd(), 'database');
+  const filesToRun = filesOverride ?? MIGRATION_FILES;
   const applied: string[] = [];
 
   try {
-    for (const file of MIGRATION_FILES) {
+    for (const file of filesToRun) {
       const fullPath = path.join(dbDir, file);
       if (!fs.existsSync(fullPath)) continue;
       const rawSql = fs.readFileSync(fullPath, 'utf8');
@@ -238,16 +244,32 @@ export async function ensureSchemaAndSeed(): Promise<void> {
 
     const [usersTables] = await p.query<RowDataPacket[]>("SHOW TABLES LIKE 'users'");
     const [estTables] = await p.query<RowDataPacket[]>("SHOW TABLES LIKE 'estimator_trades'");
+    const [estItemTables] = await p.query<RowDataPacket[]>("SHOW TABLES LIKE 'estimator_trade_items'");
     let hasWorkStatus = false;
+    let hasDesiredStyle = false;
     if (usersTables.length > 0) {
       const [cols] = await p.query<RowDataPacket[]>("SHOW COLUMNS FROM `projects` LIKE 'work_status'");
       hasWorkStatus = cols.length > 0;
+      const [inqCols] = await p.query<RowDataPacket[]>("SHOW COLUMNS FROM `inquiries` LIKE 'desired_style'");
+      hasDesiredStyle = inqCols.length > 0;
     }
 
-    const needsMigration = usersTables.length === 0 || estTables.length === 0 || !hasWorkStatus;
-    if ((needsMigration && process.env.MHF_AUTO_MIGRATE !== 'false') || process.env.MHF_AUTO_MIGRATE === 'force') {
+    const incrementalFiles: string[] = [];
+    if (usersTables.length > 0) {
+      if (estTables.length === 0) incrementalFiles.push('015_estimator_rates.sql');
+      if (!hasWorkStatus) incrementalFiles.push('018_current_projects.sql');
+      if (estItemTables.length === 0) incrementalFiles.push('019_finishing_work_items.sql');
+      if (!hasDesiredStyle) incrementalFiles.push('020_construction_inquiry_fields.sql');
+    }
+
+    const forceAll = process.env.MHF_AUTO_MIGRATE === 'force';
+    const autoEnabled = process.env.MHF_AUTO_MIGRATE !== 'false';
+    if (forceAll || (autoEnabled && usersTables.length === 0)) {
       const {applied} = await runDatabaseMigrations();
       console.log(`[MHF] Applied ${applied.length} database SQL files.`);
+    } else if (autoEnabled && incrementalFiles.length > 0) {
+      const {applied} = await runDatabaseMigrations(undefined, incrementalFiles);
+      console.log(`[MHF] Applied incremental database migrations: ${applied.join(', ')}`);
     }
 
     await p.query(`

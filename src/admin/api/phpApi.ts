@@ -31,10 +31,11 @@ import type {
 } from '../types';
 import type {AdminApi, LoginCredentials, StalePriceItem} from './AdminApi';
 import {buildPriceImportPreview} from './csvParser';
+import {getBackendKind} from './mockApi';
 
 const API_BASE = ((import.meta.env.VITE_API_BASE as string | undefined) || '/api').replace(/\/$/, '');
 
-// CSRF token stays in JS memory only (never localStorage or sessionStorage).
+// CSRF token stays in JS memory only for PHP cookie sessions (never localStorage or sessionStorage).
 let inMemoryCsrfToken = '';
 
 function buildApiUrl(route: string, query?: Record<string, string | number | boolean | undefined>): string {
@@ -66,7 +67,7 @@ function parseSafeApiJson(text: string, status?: number): unknown {
   if (!trimmed) return {};
   if (trimmed.startsWith('<?php')) {
     throw new Error(
-      'PHP is not executing /api/index.php on this server (received raw PHP source). Open the site via your Laragon web server (e.g. http://localhost:8080).',
+      'PHP is not executing /api/index.php on this server (received raw PHP source). Open the site via your Laragon web server or Node server.',
     );
   }
   if (trimmed.startsWith('<')) {
@@ -83,8 +84,8 @@ function parseSafeApiJson(text: string, status?: number): unknown {
   } catch {
     throw new Error(
       status
-        ? `Invalid JSON response returned by PHP API (HTTP ${status}).`
-        : 'Invalid JSON response returned by PHP API.',
+        ? `Invalid JSON response returned by API (HTTP ${status}).`
+        : 'Invalid JSON response returned by API.',
     );
   }
 }
@@ -113,10 +114,14 @@ async function apiRequest<T>(
   options?: {
     query?: Record<string, string | number | boolean | undefined>;
     body?: unknown;
+    bearerToken?: string | null;
     skipCsrf?: boolean;
   },
 ): Promise<T> {
-  if (method !== 'GET' && !options?.skipCsrf) {
+  const kind = getBackendKind();
+  const isPhpSession = kind === 'php';
+
+  if (isPhpSession && method !== 'GET' && !options?.skipCsrf) {
     await ensureCsrfToken();
   }
 
@@ -124,7 +129,8 @@ async function apiRequest<T>(
   if (options?.body !== undefined) {
     headers['Content-Type'] = 'application/json';
   }
-  if (method !== 'GET' && inMemoryCsrfToken && !options?.skipCsrf) {
+
+  if (isPhpSession && method !== 'GET' && inMemoryCsrfToken && !options?.skipCsrf) {
     headers['X-CSRF-Token'] = inMemoryCsrfToken;
   }
 
@@ -147,10 +153,15 @@ async function apiRequest<T>(
 }
 
 async function apiUploadFormData<T>(route: string, formData: FormData): Promise<T> {
-  await ensureCsrfToken();
+  const kind = getBackendKind();
+  const isPhpSession = kind === 'php';
+
+  if (isPhpSession) {
+    await ensureCsrfToken();
+  }
 
   const headers: Record<string, string> = {};
-  if (inMemoryCsrfToken) {
+  if (isPhpSession && inMemoryCsrfToken) {
     headers['X-CSRF-Token'] = inMemoryCsrfToken;
   }
 
@@ -172,8 +183,10 @@ async function apiUploadFormData<T>(route: string, formData: FormData): Promise<
   return parsed as T;
 }
 
-export async function fetchPhpSessionMe(): Promise<PublicAdminUser | null> {
-  const data = await apiRequest<{user: PublicAdminUser | null; csrfToken?: string}>('GET', '/auth/me');
+export async function fetchPhpSessionMe(overrideToken?: string): Promise<PublicAdminUser | null> {
+  const data = await apiRequest<{user: PublicAdminUser | null; csrfToken?: string}>('GET', '/auth/me', {
+    bearerToken: overrideToken,
+  });
   if (data.csrfToken) {
     inMemoryCsrfToken = data.csrfToken;
   }
@@ -186,9 +199,12 @@ export interface PublicInquirySubmission {
   customerName: string;
   phone: string;
   email?: string;
+  siteLocation?: string;
   trades: string[];
   propertyType: string;
+  propertyCategory?: string;
   areaSqm?: string;
+  desiredStyle?: string;
   message: string;
   sourcePage?: string;
 }
@@ -219,10 +235,14 @@ export function createPhpApi(): AdminApi {
         return res.user;
       },
       async loginDemoAccount(): Promise<PublicAdminUser> {
-        throw new Error('Demo quick sign-in is disabled when connected to the live PHP/MySQL backend.');
+        throw new Error('Demo quick sign-in is disabled when connected to a live database.');
       },
       async logout(): Promise<void> {
-        await apiRequest<{ok: boolean}>('POST', '/auth/logout');
+        try {
+          await apiRequest<{ok: boolean}>('POST', '/auth/logout');
+        } catch {
+          // Ignore server errors when signing out client session
+        }
         inMemoryCsrfToken = '';
       },
     },
@@ -625,7 +645,7 @@ export function createPhpApi(): AdminApi {
     },
 
     async resetDemoData(): Promise<void> {
-      throw new Error('Use System Reset in Site Settings when connected to MySQL.');
+      throw new Error('Use System Reset in Site Settings when connected to a live database.');
     },
   };
 }

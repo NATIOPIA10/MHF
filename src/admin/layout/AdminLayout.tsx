@@ -324,7 +324,7 @@ export function AdminLayout() {
           >
             <ShieldAlert className="h-4 w-4 shrink-0 text-[#CA8A04] dark:text-[#FACC15]" />
             <span>
-              Demo mode: data is stored in this browser only. Connect PHP + MySQL for live database storage.
+              Demo mode: data is stored in this browser only. Connect Cloud SQL for live database storage.
             </span>
           </div>
         )}

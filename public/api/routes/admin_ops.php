@@ -86,11 +86,14 @@ function hydrateInquiry(PDO $pdo, array $row): array
         'read'           => ((int) $row['is_read']) === 1,
         'customerName'   => (string) $row['customer_name'],
         'phone'          => (string) $row['phone'],
-        'email'          => (string) ($row['email'] ?? ''),
-        'trades'         => $trades,
-        'propertyType'   => (string) ($row['property_type'] ?? ''),
-        'areaSqm'        => $row['area_sqm'] !== null ? (string) $row['area_sqm'] : null,
-        'message'        => (string) $row['message'],
+        'email'            => (string) ($row['email'] ?? ''),
+        'siteLocation'     => isset($row['site_location']) && $row['site_location'] !== null ? (string) $row['site_location'] : null,
+        'trades'           => $trades,
+        'propertyType'     => (string) ($row['property_type'] ?? ''),
+        'propertyCategory' => isset($row['property_category']) && $row['property_category'] !== null ? (string) $row['property_category'] : null,
+        'areaSqm'          => $row['area_sqm'] !== null ? (string) $row['area_sqm'] : null,
+        'desiredStyle'     => isset($row['desired_style']) && $row['desired_style'] !== null ? (string) $row['desired_style'] : null,
+        'message'          => (string) $row['message'],
         'materialId'     => $row['material_id'] !== null ? (string) $row['material_id'] : null,
         'materialName'   => $matName,
         'supplierId'     => $row['supplier_id'] !== null ? (string) $row['supplier_id'] : null,
@@ -533,19 +536,25 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                 $refCode = generateReferenceCode($pdo);
                 $ins = $pdo->prepare(
                     'INSERT INTO inquiries (reference_code, type, status, is_read, customer_name, phone, email, '
-                    . 'property_type, area_sqm, message, material_id, supplier_id, quoted_price, property_id, '
-                    . 'source_page, ip_address, user_agent_hash, created_by, updated_by) '
-                    . 'VALUES (:ref, :type, "new", 0, :name, :phone, :email, :ptype, :area, :msg, '
+                    . 'site_location, property_type, property_category, area_sqm, desired_style, message, '
+                    . 'material_id, supplier_id, quoted_price, property_id, source_page, ip_address, user_agent_hash, created_by, updated_by) '
+                    . 'VALUES (:ref, :type, "new", 0, :name, :phone, :email, :sloc, :ptype, :pcat, :area, :style, :msg, '
                     . ':mid, :sid, :qprice, :pid, :src, :ip, :uahash, :cby, :uby)'
                 );
+                $siteLocVal = isset($body['siteLocation']) ? trim((string) $body['siteLocation']) : '';
+                $propCatVal = isset($body['propertyCategory']) ? trim((string) $body['propertyCategory']) : '';
+                $styleVal = isset($body['desiredStyle']) ? trim((string) $body['desiredStyle']) : '';
                 $ins->execute([
                     ':ref'    => $refCode,
                     ':type'   => $type,
                     ':name'   => mb_substr($customerName, 0, 160, 'UTF-8'),
                     ':phone'  => mb_substr($phone, 0, 40, 'UTF-8'),
                     ':email'  => $email !== '' ? mb_substr($email, 0, 191, 'UTF-8') : null,
+                    ':sloc'   => $siteLocVal !== '' ? mb_substr($siteLocVal, 0, 191, 'UTF-8') : null,
                     ':ptype'  => isset($body['propertyType']) ? mb_substr(trim((string) $body['propertyType']), 0, 80, 'UTF-8') : null,
+                    ':pcat'   => $propCatVal !== '' ? mb_substr($propCatVal, 0, 40, 'UTF-8') : null,
                     ':area'   => isset($body['areaSqm']) ? mb_substr(trim((string) $body['areaSqm']), 0, 40, 'UTF-8') : null,
+                    ':style'  => $styleVal !== '' ? mb_substr($styleVal, 0, 60, 'UTF-8') : null,
                     ':msg'    => $message !== '' ? $message : 'Quote inquiry submitted via website.',
                     ':mid'    => $materialId,
                     ':sid'    => $supplierId,
@@ -1078,7 +1087,7 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
         $action = $segments[1] ?? '';
 
         $hasTable = static function (string $table) use ($pdo): bool {
-            $allowed = ['faqs', 'estimator_trades', 'estimator_trade_materials'];
+            $allowed = ['faqs', 'estimator_trades', 'estimator_trade_materials', 'estimator_trade_items'];
             if (!in_array($table, $allowed, true)) {
                 return true;
             }
@@ -1106,13 +1115,16 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
             return $ts !== false ? gmdate('Y-m-d H:i:s', $ts) : $fallback;
         };
 
-        $deleteContentTablesInOrder = static function (bool $hasFaqs, bool $hasEstTrades, bool $hasEstMats) use ($pdo): void {
+        $deleteContentTablesInOrder = static function (bool $hasFaqs, bool $hasEstTrades, bool $hasEstMats, bool $hasEstItems = false) use ($pdo): void {
             $tables = [
                 'notification_log',
                 'inquiry_notes',
                 'inquiry_trades',
                 'inquiries',
             ];
+            if ($hasEstItems) {
+                $tables[] = 'estimator_trade_items';
+            }
             if ($hasEstMats) {
                 $tables[] = 'estimator_trade_materials';
             }
@@ -1158,6 +1170,7 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
             $hasFaqs = $hasTable('faqs');
             $hasEstTrades = $hasTable('estimator_trades');
             $hasEstMats = $hasTable('estimator_trade_materials');
+            $hasEstItems = $hasTable('estimator_trade_items');
 
             $queries = [
                 'media' => 'SELECT id, original_name, stored_name, mime_type, size_bytes, width, height, alt_en, alt_am, uploaded_by, created_at, updated_at, deleted_at FROM media ORDER BY id ASC',
@@ -1198,8 +1211,11 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
             if ($hasEstMats) {
                 $queries['estimator_trade_materials'] = 'SELECT id, estimator_trade_id, material_id, category_fallback, units_per_sqm, sort_order, created_at, updated_at FROM estimator_trade_materials ORDER BY id ASC';
             }
+            if ($hasEstItems) {
+                $queries['estimator_trade_items'] = 'SELECT id, estimator_trade_id, item_key, section_code, label_en, label_am, unit_type, default_qty_per_100_sqm, min_qty, pricing_mode, material_min_per_unit, material_max_per_unit, labor_min_per_unit, labor_max_per_unit, variants_json, quality_notes_en, quality_notes_am, sort_order, is_active, created_at, updated_at FROM estimator_trade_items ORDER BY id ASC';
+            }
             // Omit IP/user-agent hashes from inquiries & activity_log; never export users or credentials.
-            $queries['inquiries'] = 'SELECT id, reference_code, type, status, is_read, customer_name, phone, email, property_type, area_sqm, message, material_id, supplier_id, quoted_price, property_id, source_page, assigned_to, created_at, updated_at, created_by, updated_by, deleted_at FROM inquiries ORDER BY id ASC';
+            $queries['inquiries'] = 'SELECT id, reference_code, type, status, is_read, customer_name, phone, email, site_location, property_type, property_category, area_sqm, desired_style, message, material_id, supplier_id, quoted_price, property_id, source_page, assigned_to, created_at, updated_at, created_by, updated_by, deleted_at FROM inquiries ORDER BY id ASC';
             $queries['inquiry_trades'] = 'SELECT id, inquiry_id, trade, created_at FROM inquiry_trades ORDER BY id ASC';
             $queries['inquiry_notes'] = 'SELECT id, inquiry_id, user_id, note, created_at FROM inquiry_notes ORDER BY id ASC';
             $queries['notification_log'] = 'SELECT id, inquiry_id, to_email, subject, status, error, created_at FROM notification_log ORDER BY id ASC';
@@ -1223,6 +1239,10 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
             if (!$hasEstMats) {
                 $tablesData['estimator_trade_materials'] = [];
                 $counts['estimator_trade_materials'] = 0;
+            }
+            if (!$hasEstItems) {
+                $tablesData['estimator_trade_items'] = [];
+                $counts['estimator_trade_items'] = 0;
             }
 
             $mediaBlobs = [];
@@ -1324,6 +1344,7 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
             $hasFaqs = $hasTable('faqs');
             $hasEstTrades = $hasTable('estimator_trades');
             $hasEstMats = $hasTable('estimator_trade_materials');
+            $hasEstItems = $hasTable('estimator_trade_items');
 
             $validUserIds = [];
             foreach ($pdo->query('SELECT id FROM users')->fetchAll() as $uRow) {
@@ -1351,6 +1372,9 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
             $nowSql = gmdate('Y-m-d H:i:s');
             $restoredCounts = [];
             $mediaIds = [];
+            $skippedMediaIds = [];
+            $mediaIdRemap = [];
+            $seenStoredNames = [];
             $catIds = [];
             $supplierIds = [];
             $partnerIds = [];
@@ -1360,9 +1384,45 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
             $estTradeIds = [];
             $inquiryIds = [];
 
+            $normalizeBackupMediaUrl = static function (string $raw): string {
+                $s = trim($raw);
+                if ($s === '') {
+                    return '';
+                }
+                if (preg_match('#^https?://(?:localhost|127\.0\.0\.1|\[::1\]|[^/]+\.(?:local|test))(?::\d+)?(/.*)$#i', $s, $m)) {
+                    $pathPart = $m[1];
+                    if (preg_match('#(/(?:uploads|src/assets|assets)/.+)$#i', $pathPart, $pm)) {
+                        $s = $pm[1];
+                    } else {
+                        $s = $pathPart;
+                    }
+                }
+                if (str_starts_with($s, '/')) {
+                    $s = stripAppBasePath($s);
+                } elseif (preg_match('#^(?:uploads|src/assets|assets)/.+#i', $s)) {
+                    $s = '/' . ltrim($s, '/');
+                }
+                if (str_starts_with($s, '/') && !str_starts_with($s, '//')) {
+                    $s = str_replace(' ', '%20', $s);
+                }
+                return $s;
+            };
+
+            $resolveMediaId = static function (mixed $rawMid) use (&$mediaIds, &$mediaIdRemap): ?int {
+                if ($rawMid === null || $rawMid === '') {
+                    return null;
+                }
+                $mid = (int) $rawMid;
+                if ($mid <= 0) {
+                    return null;
+                }
+                $mapped = $mediaIdRemap[$mid] ?? $mid;
+                return isset($mediaIds[$mapped]) ? $mapped : null;
+            };
+
             $pdo->beginTransaction();
             try {
-                $deleteContentTablesInOrder($hasFaqs, $hasEstTrades, $hasEstMats);
+                $deleteContentTablesInOrder($hasFaqs, $hasEstTrades, $hasEstMats, $hasEstItems);
 
                 // 1. media
                 $mediaRows = $getRows('media');
@@ -1370,23 +1430,68 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                     'INSERT INTO media (id, original_name, stored_name, mime_type, size_bytes, width, height, alt_en, alt_am, uploaded_by, created_at, updated_at, deleted_at) '
                     . 'VALUES (:id, :orig, :stored, :mime, :sz, :w, :h, :aen, :aam, :uby, :ca, :ua, :da)'
                 );
+                $restoredMediaCount = 0;
                 foreach ($mediaRows as $r) {
                     if (!is_array($r)) {
                         throw new RuntimeException('Invalid media row in backup.');
                     }
                     $id = (int) ($r['id'] ?? 0);
-                    $stored = trim((string) ($r['stored_name'] ?? ''));
-                    if ($id <= 0 || $stored === '' || strlen($stored) > 191 || !isSafeLinkUrl($stored, false)) {
-                        throw new RuntimeException('Backup contains an invalid or unsafe media reference.');
+                    if ($id <= 0) {
+                        throw new RuntimeException('Invalid media row ID in backup.');
                     }
+                    $rawStored = trim((string) ($r['stored_name'] ?? ''));
+                    $isDeleted = !empty($r['deleted_at']);
+                    $origName = (string) ($r['original_name'] ?? 'media.jpg');
+                    $mimeType = (string) ($r['mime_type'] ?? 'image/jpeg');
+                    $sizeBytes = max(0, (int) ($r['size_bytes'] ?? 0));
+                    $width = isset($r['width']) && $r['width'] !== null ? max(0, (int) $r['width']) : null;
+                    $height = isset($r['height']) && $r['height'] !== null ? max(0, (int) $r['height']) : null;
+                    $stored = '';
+
+                    if (str_starts_with(strtolower($rawStored), 'data:image/')) {
+                        if (isValidStoredMediaRef($rawStored)) {
+                            try {
+                                $uploaded = storeBase64ImageUpload($rawStored);
+                                $stored = $uploaded['stored'];
+                                $origName = $uploaded['orig'];
+                                $mimeType = $uploaded['mime'];
+                                $sizeBytes = $uploaded['size'];
+                                $width = $uploaded['width'];
+                                $height = $uploaded['height'];
+                            } catch (Throwable) {
+                                $skippedMediaIds[$id] = true;
+                                continue;
+                            }
+                        } else {
+                            // Skip truncated/corrupted legacy base64 rows (cleaned by 007_clean_broken_media.sql)
+                            $skippedMediaIds[$id] = true;
+                            continue;
+                        }
+                    } else {
+                        $stored = $normalizeBackupMediaUrl($rawStored);
+                        if ($stored === '' || str_starts_with($stored, '#') || strlen($stored) > 191 || !isSafeLinkUrl($stored, true)) {
+                            if ($isDeleted || $stored === '') {
+                                $skippedMediaIds[$id] = true;
+                                continue;
+                            }
+                            throw new RuntimeException('Backup contains an invalid or unsafe media reference.');
+                        }
+                    }
+
+                    if (isset($seenStoredNames[$stored])) {
+                        $mediaIdRemap[$id] = $seenStoredNames[$stored];
+                        continue;
+                    }
+                    $seenStoredNames[$stored] = $id;
+
                     $stmtMedia->execute([
                         ':id'     => $id,
-                        ':orig'   => mhfTruncate((string) ($r['original_name'] ?? 'media.jpg'), 255),
+                        ':orig'   => mhfTruncate($origName, 255),
                         ':stored' => $stored,
-                        ':mime'   => mhfTruncate((string) ($r['mime_type'] ?? 'image/jpeg'), 80),
-                        ':sz'     => max(0, (int) ($r['size_bytes'] ?? 0)),
-                        ':w'      => isset($r['width']) && $r['width'] !== null ? max(0, (int) $r['width']) : null,
-                        ':h'      => isset($r['height']) && $r['height'] !== null ? max(0, (int) $r['height']) : null,
+                        ':mime'   => mhfTruncate($mimeType, 80),
+                        ':sz'     => $sizeBytes,
+                        ':w'      => $width,
+                        ':h'      => $height,
                         ':aen'    => isset($r['alt_en']) && $r['alt_en'] !== null ? mhfTruncate((string) $r['alt_en'], 255) : null,
                         ':aam'    => isset($r['alt_am']) && $r['alt_am'] !== null ? mhfTruncate((string) $r['alt_am'], 255) : null,
                         ':uby'    => $resolveUser($r['uploaded_by'] ?? null),
@@ -1395,8 +1500,9 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                         ':da'     => $toMysqlTs($r['deleted_at'] ?? null, null),
                     ]);
                     $mediaIds[$id] = true;
+                    $restoredMediaCount++;
                 }
-                $restoredCounts['media'] = count($mediaRows);
+                $restoredCounts['media'] = $restoredMediaCount;
 
                 if (isset($body['mediaBlobs']) && is_array($body['mediaBlobs'])) {
                     $uploadBaseDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'uploads';
@@ -1445,8 +1551,25 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                         throw new RuntimeException('Backup contains an invalid setting key.');
                     }
                     $val = $r['setting_value'] !== null ? (string) $r['setting_value'] : null;
-                    if ($key === 'brand_logo' && $val !== null && trim($val) !== '' && !isValidStoredMediaRef($val)) {
-                        throw new RuntimeException('Backup contains an unsafe brand logo path.');
+                    if ($key === 'brand_logo' && $val !== null && trim($val) !== '') {
+                        $trimmedLogo = trim($val);
+                        if (str_starts_with(strtolower($trimmedLogo), 'data:image/')) {
+                            if (isValidStoredMediaRef($trimmedLogo)) {
+                                try {
+                                    $uploadedLogo = storeBase64ImageUpload($trimmedLogo);
+                                    $val = $uploadedLogo['stored'];
+                                } catch (Throwable) {
+                                    $val = '';
+                                }
+                            } else {
+                                $val = '';
+                            }
+                        } else {
+                            $val = $normalizeBackupMediaUrl($trimmedLogo);
+                            if ($val !== '' && !isSafeLinkUrl($val, true)) {
+                                throw new RuntimeException('Backup contains an unsafe brand logo path.');
+                            }
+                        }
                     }
                     if (preg_match('/^social_[a-z]+_url$/', $key) && $val !== null && trim($val) !== '' && !isSafeLinkUrl($val, true)) {
                         throw new RuntimeException("Backup contains an unsafe social URL for {$key}.");
@@ -1476,10 +1599,7 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                     if ($id <= 0) {
                         throw new RuntimeException('Invalid company_profile ID in backup.');
                     }
-                    $lmid = isset($r['logo_media_id']) && $r['logo_media_id'] !== null ? (int) $r['logo_media_id'] : null;
-                    if ($lmid !== null && !isset($mediaIds[$lmid])) {
-                        $lmid = null;
-                    }
+                    $lmid = $resolveMediaId($r['logo_media_id'] ?? null);
                     $stmtCp->execute([
                         ':id'   => $id,
                         ':sen'  => (string) ($r['story_en'] ?? ''),
@@ -1512,10 +1632,7 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                     if ($id <= 0) {
                         throw new RuntimeException('Invalid team_members ID in backup.');
                     }
-                    $pid = isset($r['photo_id']) && $r['photo_id'] !== null ? (int) $r['photo_id'] : null;
-                    if ($pid !== null && !isset($mediaIds[$pid])) {
-                        $pid = null;
-                    }
+                    $pid = $resolveMediaId($r['photo_id'] ?? null);
                     $stmtTm->execute([
                         ':id'   => $id,
                         ':name' => mhfTruncate((string) ($r['name'] ?? ''), 120),
@@ -1610,10 +1727,7 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                     if ($web !== '' && !isSafeLinkUrl($web, true)) {
                         throw new RuntimeException('Backup contains an unsafe supplier website URL.');
                     }
-                    $lmid = isset($r['logo_media_id']) && $r['logo_media_id'] !== null ? (int) $r['logo_media_id'] : null;
-                    if ($lmid !== null && !isset($mediaIds[$lmid])) {
-                        $lmid = null;
-                    }
+                    $lmid = $resolveMediaId($r['logo_media_id'] ?? null);
                     $since = isset($r['linked_since']) && $r['linked_since'] !== null && (int) $r['linked_since'] >= 1901 && (int) $r['linked_since'] <= 2155
                         ? (int) $r['linked_since']
                         : null;
@@ -1662,10 +1776,7 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                     if ($web !== '' && !isSafeLinkUrl($web, true)) {
                         throw new RuntimeException('Backup contains an unsafe partner website URL.');
                     }
-                    $lmid = isset($r['logo_media_id']) && $r['logo_media_id'] !== null ? (int) $r['logo_media_id'] : null;
-                    if ($lmid !== null && !isset($mediaIds[$lmid])) {
-                        $lmid = null;
-                    }
+                    $lmid = $resolveMediaId($r['logo_media_id'] ?? null);
                     $since = isset($r['linked_since']) && $r['linked_since'] !== null && (int) $r['linked_since'] >= 1901 && (int) $r['linked_since'] <= 2155
                         ? (int) $r['linked_since']
                         : null;
@@ -1711,10 +1822,7 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                     if ($id <= 0 || !isset($catIds[$cid])) {
                         throw new RuntimeException('Backup contains a material referencing a missing category.');
                     }
-                    $imid = isset($r['image_media_id']) && $r['image_media_id'] !== null ? (int) $r['image_media_id'] : null;
-                    if ($imid !== null && !isset($mediaIds[$imid])) {
-                        $imid = null;
-                    }
+                    $imid = $resolveMediaId($r['image_media_id'] ?? null);
                     $st = ($r['status'] ?? 'published') === 'draft' ? 'draft' : 'published';
                     $stmtMat->execute([
                         ':id'   => $id,
@@ -1835,10 +1943,7 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                     if ($id <= 0) {
                         throw new RuntimeException('Invalid projects ID in backup.');
                     }
-                    $cmid = isset($r['cover_media_id']) && $r['cover_media_id'] !== null ? (int) $r['cover_media_id'] : null;
-                    if ($cmid !== null && !isset($mediaIds[$cmid])) {
-                        $cmid = null;
-                    }
+                    $cmid = $resolveMediaId($r['cover_media_id'] ?? null);
                     $st = ($r['status'] ?? 'draft') === 'published' ? 'published' : 'draft';
                     $stmtPrj->execute([
                         ':id'   => $id,
@@ -1869,13 +1974,27 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                 $stmtPimg = $pdo->prepare(
                     'INSERT INTO project_images (id, project_id, media_id, sort_order, created_at) VALUES (:id, :pid, :mid, :ord, :ca)'
                 );
+                $seenProjectMedia = [];
+                $restoredProjectImagesCount = 0;
                 foreach ($pimgRows as $r) {
                     $id = (int) ($r['id'] ?? 0);
                     $pid = (int) ($r['project_id'] ?? 0);
-                    $mid = (int) ($r['media_id'] ?? 0);
-                    if ($id <= 0 || !isset($projectIds[$pid]) || !isset($mediaIds[$mid])) {
-                        throw new RuntimeException('Backup contains a project image referencing a missing project or media record.');
+                    $rawMid = (int) ($r['media_id'] ?? 0);
+                    if ($id <= 0 || !isset($projectIds[$pid])) {
+                        throw new RuntimeException('Backup contains a project image referencing a missing project.');
                     }
+                    $mid = $resolveMediaId($rawMid);
+                    if ($mid === null) {
+                        if (isset($skippedMediaIds[$rawMid])) {
+                            continue;
+                        }
+                        throw new RuntimeException('Backup contains a project image referencing a missing media record.');
+                    }
+                    $pairKey = $pid . ':' . $mid;
+                    if (isset($seenProjectMedia[$pairKey])) {
+                        continue;
+                    }
+                    $seenProjectMedia[$pairKey] = true;
                     $stmtPimg->execute([
                         ':id'  => $id,
                         ':pid' => $pid,
@@ -1883,8 +2002,9 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                         ':ord' => max(0, (int) ($r['sort_order'] ?? 0)),
                         ':ca'  => $toMysqlTs($r['created_at'] ?? null, $nowSql),
                     ]);
+                    $restoredProjectImagesCount++;
                 }
-                $restoredCounts['project_images'] = count($pimgRows);
+                $restoredCounts['project_images'] = $restoredProjectImagesCount;
 
                 // 15. properties
                 $propRows = $getRows('properties');
@@ -1969,13 +2089,27 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                 $stmtPropImg = $pdo->prepare(
                     'INSERT INTO property_images (id, property_id, media_id, sort_order, created_at) VALUES (:id, :pid, :mid, :ord, :ca)'
                 );
+                $seenPropertyMedia = [];
+                $restoredPropImagesCount = 0;
                 foreach ($propImgRows as $r) {
                     $id = (int) ($r['id'] ?? 0);
                     $pid = (int) ($r['property_id'] ?? 0);
-                    $mid = (int) ($r['media_id'] ?? 0);
-                    if ($id <= 0 || !isset($propertyIds[$pid]) || !isset($mediaIds[$mid])) {
-                        throw new RuntimeException('Backup contains a property image referencing a missing property or media record.');
+                    $rawMid = (int) ($r['media_id'] ?? 0);
+                    if ($id <= 0 || !isset($propertyIds[$pid])) {
+                        throw new RuntimeException('Backup contains a property image referencing a missing property.');
                     }
+                    $mid = $resolveMediaId($rawMid);
+                    if ($mid === null) {
+                        if (isset($skippedMediaIds[$rawMid])) {
+                            continue;
+                        }
+                        throw new RuntimeException('Backup contains a property image referencing a missing media record.');
+                    }
+                    $pairKey = $pid . ':' . $mid;
+                    if (isset($seenPropertyMedia[$pairKey])) {
+                        continue;
+                    }
+                    $seenPropertyMedia[$pairKey] = true;
                     $stmtPropImg->execute([
                         ':id'  => $id,
                         ':pid' => $pid,
@@ -1983,8 +2117,9 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                         ':ord' => max(0, (int) ($r['sort_order'] ?? 0)),
                         ':ca'  => $toMysqlTs($r['created_at'] ?? null, $nowSql),
                     ]);
+                    $restoredPropImagesCount++;
                 }
-                $restoredCounts['property_images'] = count($propImgRows);
+                $restoredCounts['property_images'] = $restoredPropImagesCount;
 
                 // 18. ads
                 $adRows = $getRows('ads');
@@ -1998,13 +2133,10 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                         throw new RuntimeException('Invalid ads ID in backup.');
                     }
                     $url = trim((string) ($r['link_url'] ?? ''));
-                    if ($url !== '' && !isSafeLinkUrl($url, false)) {
+                    if ($url !== '' && !isSafeLinkUrl($url, true)) {
                         throw new RuntimeException('Backup contains an unsafe promotion link URL.');
                     }
-                    $imid = isset($r['image_media_id']) && $r['image_media_id'] !== null ? (int) $r['image_media_id'] : null;
-                    if ($imid !== null && !isset($mediaIds[$imid])) {
-                        $imid = null;
-                    }
+                    $imid = $resolveMediaId($r['image_media_id'] ?? null);
                     $pl = in_array($r['placement'] ?? '', ['home_banner', 'materials_page', 'between_sections'], true)
                         ? (string) $r['placement']
                         : 'home_banner';
@@ -2055,7 +2187,8 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                         : 'tiktok';
                     $url = trim((string) ($r['url'] ?? ''));
                     if ($plt === 'direct') {
-                        if ($url === '' || !isSafeLinkUrl($url, false)) {
+                        $url = $normalizeBackupMediaUrl($url);
+                        if ($url === '' || str_starts_with($url, '#') || !isSafeLinkUrl($url, true)) {
                             throw new RuntimeException('Backup contains an invalid direct video URL.');
                         }
                     } elseif ($url === '' || !str_starts_with(strtolower($url), 'https://') || !isSafeLinkUrl($url, false)) {
@@ -2079,7 +2212,7 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                         ':da'   => $toMysqlTs($r['deleted_at'] ?? null, null),
                     ];
                     if ($hasPosterCol) {
-                        $socParams[':pmid'] = $resolveMedia($r['poster_media_id'] ?? null);
+                        $socParams[':pmid'] = $resolveMediaId($r['poster_media_id'] ?? null);
                     }
                     $stmtSoc->execute($socParams);
                 }
@@ -2190,11 +2323,54 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                     $restoredCounts['estimator_trade_materials'] = count($etmRows);
                 }
 
+                // 22b. estimator_trade_items
+                if ($hasEstItems && $hasEstTrades) {
+                    $etiRows = $getRows('estimator_trade_items');
+                    $stmtEti = $pdo->prepare(
+                        'INSERT INTO estimator_trade_items (id, estimator_trade_id, item_key, section_code, label_en, label_am, unit_type, default_qty_per_100_sqm, min_qty, pricing_mode, material_min_per_unit, material_max_per_unit, labor_min_per_unit, labor_max_per_unit, variants_json, quality_notes_en, quality_notes_am, sort_order, is_active, created_at, updated_at) '
+                        . 'VALUES (:id, :tid, :ik, :sc, :len, :lam, :ut, :dq, :mq, :pm, :mmin, :mmax, :lmin, :lmax, :vj, :qen, :qam, :ord, :act, :ca, :ua)'
+                    );
+                    foreach ($etiRows as $r) {
+                        $id = (int) ($r['id'] ?? 0);
+                        $tid = (int) ($r['estimator_trade_id'] ?? 0);
+                        if ($id <= 0 || !isset($estTradeIds[$tid])) {
+                            throw new RuntimeException('Backup contains an estimator work item referencing a missing trade.');
+                        }
+                        $utRaw = (string) ($r['unit_type'] ?? 'sqm');
+                        $ut = in_array($utRaw, ['sqm', 'meter', 'point', 'set', 'quote'], true) ? $utRaw : 'sqm';
+                        $pm = ((string) ($r['pricing_mode'] ?? 'etb_range')) === 'quality_quote' ? 'quality_quote' : 'etb_range';
+                        $stmtEti->execute([
+                            ':id'   => $id,
+                            ':tid'  => $tid,
+                            ':ik'   => mhfTruncate((string) ($r['item_key'] ?? ('item-' . $id)), 100),
+                            ':sc'   => mhfTruncate((string) ($r['section_code'] ?? ''), 20),
+                            ':len'  => mhfTruncate((string) ($r['label_en'] ?? ''), 191),
+                            ':lam'  => mhfTruncate((string) ($r['label_am'] ?? ($r['label_en'] ?? '')), 191),
+                            ':ut'   => $ut,
+                            ':dq'   => max(0.0, (float) ($r['default_qty_per_100_sqm'] ?? 100)),
+                            ':mq'   => max(1.0, (float) ($r['min_qty'] ?? 1)),
+                            ':pm'   => $pm,
+                            ':mmin' => max(0.0, (float) ($r['material_min_per_unit'] ?? 0)),
+                            ':mmax' => max(0.0, (float) ($r['material_max_per_unit'] ?? 0)),
+                            ':lmin' => max(0.0, (float) ($r['labor_min_per_unit'] ?? 0)),
+                            ':lmax' => max(0.0, (float) ($r['labor_max_per_unit'] ?? 0)),
+                            ':vj'   => isset($r['variants_json']) && $r['variants_json'] !== null ? (string) $r['variants_json'] : null,
+                            ':qen'  => isset($r['quality_notes_en']) && $r['quality_notes_en'] !== null ? mhfTruncate((string) $r['quality_notes_en'], 500) : null,
+                            ':qam'  => isset($r['quality_notes_am']) && $r['quality_notes_am'] !== null ? mhfTruncate((string) $r['quality_notes_am'], 500) : null,
+                            ':ord'  => (int) ($r['sort_order'] ?? 1),
+                            ':act'  => array_key_exists('is_active', $r) ? (!empty($r['is_active']) ? 1 : 0) : 1,
+                            ':ca'   => $toMysqlTs($r['created_at'] ?? null, $nowSql),
+                            ':ua'   => $toMysqlTs($r['updated_at'] ?? null, $nowSql),
+                        ]);
+                    }
+                    $restoredCounts['estimator_trade_items'] = count($etiRows);
+                }
+
                 // 23. inquiries
                 $inqRows = $getRows('inquiries');
                 $stmtInq = $pdo->prepare(
-                    'INSERT INTO inquiries (id, reference_code, type, status, is_read, customer_name, phone, email, property_type, area_sqm, message, material_id, supplier_id, quoted_price, property_id, source_page, assigned_to, created_at, updated_at, created_by, updated_by, deleted_at) '
-                    . 'VALUES (:id, :ref, :tp, :st, :rd, :cname, :ph, :em, :ptp, :asqm, :msg, :mid, :sid, :qp, :pid, :srcp, :asg, :ca, :ua, :cby, :uby, :da)'
+                    'INSERT INTO inquiries (id, reference_code, type, status, is_read, customer_name, phone, email, site_location, property_type, property_category, area_sqm, desired_style, message, material_id, supplier_id, quoted_price, property_id, source_page, assigned_to, created_at, updated_at, created_by, updated_by, deleted_at) '
+                    . 'VALUES (:id, :ref, :tp, :st, :rd, :cname, :ph, :em, :sloc, :ptp, :pcat, :asqm, :dstyle, :msg, :mid, :sid, :qp, :pid, :srcp, :asg, :ca, :ua, :cby, :uby, :da)'
                 );
                 foreach ($inqRows as $r) {
                     $id = (int) ($r['id'] ?? 0);
@@ -2217,28 +2393,31 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                     }
 
                     $stmtInq->execute([
-                        ':id'    => $id,
-                        ':ref'   => mhfTruncate((string) ($r['reference_code'] ?? ('MF-RESTORE-' . $id)), 32),
-                        ':tp'    => $tp,
-                        ':st'    => $st,
-                        ':rd'    => !empty($r['is_read']) ? 1 : 0,
-                        ':cname' => mhfTruncate((string) ($r['customer_name'] ?? ''), 160),
-                        ':ph'    => mhfTruncate((string) ($r['phone'] ?? ''), 40),
-                        ':em'    => $r['email'] !== null ? mhfTruncate((string) $r['email'], 191) : null,
-                        ':ptp'   => $r['property_type'] !== null ? mhfTruncate((string) $r['property_type'], 80) : null,
-                        ':asqm'  => $r['area_sqm'] !== null ? mhfTruncate((string) $r['area_sqm'], 40) : null,
-                        ':msg'   => (string) ($r['message'] ?? ''),
-                        ':mid'   => $mid,
-                        ':sid'   => $sid,
-                        ':qp'    => $r['quoted_price'] !== null && $r['quoted_price'] !== '' ? (float) $r['quoted_price'] : null,
-                        ':pid'   => $pid,
-                        ':srcp'  => $r['source_page'] !== null ? mhfTruncate((string) $r['source_page'], 191) : null,
-                        ':asg'   => $resolveUser($r['assigned_to'] ?? null),
-                        ':ca'    => $toMysqlTs($r['created_at'] ?? null, $nowSql),
-                        ':ua'    => $toMysqlTs($r['updated_at'] ?? null, $nowSql),
-                        ':cby'   => $resolveUser($r['created_by'] ?? null),
-                        ':uby'   => $resolveUser($r['updated_by'] ?? null),
-                        ':da'    => $toMysqlTs($r['deleted_at'] ?? null, null),
+                        ':id'     => $id,
+                        ':ref'    => mhfTruncate((string) ($r['reference_code'] ?? ('MF-RESTORE-' . $id)), 32),
+                        ':tp'     => $tp,
+                        ':st'     => $st,
+                        ':rd'     => !empty($r['is_read']) ? 1 : 0,
+                        ':cname'  => mhfTruncate((string) ($r['customer_name'] ?? ''), 160),
+                        ':ph'     => mhfTruncate((string) ($r['phone'] ?? ''), 40),
+                        ':em'     => $r['email'] !== null ? mhfTruncate((string) $r['email'], 191) : null,
+                        ':sloc'   => isset($r['site_location']) && $r['site_location'] !== null ? mhfTruncate((string) $r['site_location'], 191) : null,
+                        ':ptp'    => $r['property_type'] !== null ? mhfTruncate((string) $r['property_type'], 80) : null,
+                        ':pcat'   => isset($r['property_category']) && $r['property_category'] !== null ? mhfTruncate((string) $r['property_category'], 40) : null,
+                        ':asqm'   => $r['area_sqm'] !== null ? mhfTruncate((string) $r['area_sqm'], 40) : null,
+                        ':dstyle' => isset($r['desired_style']) && $r['desired_style'] !== null ? mhfTruncate((string) $r['desired_style'], 60) : null,
+                        ':msg'    => (string) ($r['message'] ?? ''),
+                        ':mid'    => $mid,
+                        ':sid'    => $sid,
+                        ':qp'     => $r['quoted_price'] !== null && $r['quoted_price'] !== '' ? (float) $r['quoted_price'] : null,
+                        ':pid'    => $pid,
+                        ':srcp'   => $r['source_page'] !== null ? mhfTruncate((string) $r['source_page'], 191) : null,
+                        ':asg'    => $resolveUser($r['assigned_to'] ?? null),
+                        ':ca'     => $toMysqlTs($r['created_at'] ?? null, $nowSql),
+                        ':ua'     => $toMysqlTs($r['updated_at'] ?? null, $nowSql),
+                        ':cby'    => $resolveUser($r['created_by'] ?? null),
+                        ':uby'    => $resolveUser($r['updated_by'] ?? null),
+                        ':da'     => $toMysqlTs($r['deleted_at'] ?? null, null),
                     ]);
                     $inquiryIds[$id] = true;
                 }
@@ -2362,11 +2541,12 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
             $hasFaqs = $hasTable('faqs');
             $hasEstTrades = $hasTable('estimator_trades');
             $hasEstMats = $hasTable('estimator_trade_materials');
+            $hasEstItems = $hasTable('estimator_trade_items');
             $actorId = (int) $actor['id'];
 
             $pdo->beginTransaction();
             try {
-                $deleteContentTablesInOrder($hasFaqs, $hasEstTrades, $hasEstMats);
+                $deleteContentTablesInOrder($hasFaqs, $hasEstTrades, $hasEstMats, $hasEstItems);
 
                 // Always seed the 8 standard finishing material categories so Materials & Estimator remain functional.
                 $catIns = $pdo->prepare(
@@ -2507,18 +2687,22 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                     ]);
 
                     $svcIns = $pdo->prepare(
-                        'INSERT INTO services (id, slug, title_en, title_am, description_en, description_am, is_published, sort_order, created_by, updated_by) '
-                        . 'VALUES (:id, :slug, :ten, :tam, :den, :dam, 1, :ord, :cby, :uby)'
+                        'INSERT INTO services (id, slug, title_en, title_am, description_en, description_am, price_from, price_to, unit, is_published, sort_order, created_by, updated_by) '
+                        . 'VALUES (:id, :slug, :ten, :tam, :den, :dam, :pf, :pt, :unit, 1, :ord, :cby, :uby)'
                     );
                     $officialServices = [
-                        [1, 'aluminum-metal-works',             'Aluminum and Metal Works',             'የአልሙኒየም እና የብረታ ብረት ሥራዎች', 'Modern Aluminum Windows and Doors; Various Metal Works and Security-Related Installations.', 'ዘመናዊ የአልሙኒየም መስኮቶችና በሮች እንዲሁም የተለያዩ የብረታ ብረት እና የደህንነት ሥራዎች።', 1],
-                        [2, 'painting-decorative-works',        'Painting and Decorative Works',        'የቀለም እና የማስዋቢያ ሥራዎች',        'Interior Paints: Turkish and Italian decorative paints. Exterior Paints: Contextra, Jotun, Granite Finish & Quartz Paint.', 'የውስጥ ቀለሞች (የቱርክና የጣሊያን ዲኮሬቲቭ) እና የውጭ ቀለሞች (ኮንቴክስትራ፣ ጆቱን፣ ግራናይት ፊኒሽ እና ኳርትዝ)።', 2],
-                        [3, 'cornice-gypsum-works',             'Cornice and Gypsum Works',             'የኮርኒስ እና የጂፕሰም ሥራዎች',       'Installation and finishing of modern gypsum designs; works involving integrated lighting.', 'ዘመናዊ የጂፕሰም ዲዛይኖችን እና ኮርኒሶችን ከተቀናጀ መብራት ጋር መግጠምና ማጠናቀቅ።', 3],
-                        [4, 'electrical-lighting-installation', 'Electrical and Lighting Installation', 'የኤሌክትሪክ እና የመብራት ገጠማ',       'Complete electrical wiring; spotlights, LED strips, and chandeliers installation.', 'ሙሉ የኤሌክትሪክ ዝርጋታ፣ ስፖትላይቶች፣ የኤልኢዲ ስትሪፖች እና ቻንድለር መብራቶች ገጠማ።', 4],
-                        [5, 'plumbing-water-line-works',        'Plumbing and Water Line Works',        'የቧንቧ እና የውሃ መስመር ሥራዎች',      'Plumbing installation for modern bathrooms and kitchens; installation and repair of sanitary fixtures.', 'ለዘመናዊ መታጠቢያ ቤቶች እና ኩሽናዎች የቧንቧ ዝርጋታ እና የሳኒተሪ ዕቃዎች ገጠማና ጥገና።', 5],
-                        [6, 'floor-wall-tiling',                'Floor and Wall Tiling',                'የወለል እና የግድግዳ ንጣፍ ሥራዎች',    'Ceramic and Granite Tiling Works; Parquet Flooring Works.', 'የሴራሚክ እና የግራናይት ንጣፍ ሥራዎች እንዲሁም የፓርኬ ወለል ንጣፍ ሥራዎች።', 6],
+                        [1, 'gypsum-board', 'Gypsum Board', 'የጂፕሰም ቦርድ ሥራዎች', 'China Board, Local Board, and Gypsum Frame (ፍሬም) ceiling and wall partitions.', 'የቻይና ጂፕሰም ቦርድ፣ የሀገር ውስጥ ጂፕሰም ቦርድ እና የጂፕሰም ፍሬም ሥራዎች።', 600.0, 2300.0, 'm2 / m', 1],
+                        [2, 'gypsum-chack', 'Gypsum Chack (Wall & Cornice)', 'ጂፕሰም ቻክ (ግድግዳ እና ኮርኒስ)', 'Smooth gypsum chack leveling and cornice finishing for interior walls and ceilings.', 'ለውስጥ ግድግዳ እና ኮርኒስ የሚሰራ የጂፕሰም ቻክ ማስተካከያ እና ፊኒሺንግ ሥራ።', 580.0, 940.0, 'm2', 2],
+                        [3, 'ceramic-skirting', 'Ceramic Works with Skirting', 'የሴራሚክ እና ስከርቲንግ ሥራዎች', 'Floor and wall tiling with matching skirting in Local, Indian, or China ceramic grades.', 'የሀገር ውስጥ፣ የህንድ እና የቻይና ሴራሚክ ወለል/ግድግዳ ንጣፍ ከስከርቲንግ ጋር።', 2100.0, 5350.0, 'm2', 3],
+                        [4, 'electrical-fitting', 'Electrical Installation & Fitting', 'የኤሌክትሪክ ዝርጋታ እና ገጠማ', '4.1 Wire points (socket/switch/light); 4.2 Gypsum magnetic, aluminium, spot & shadow lights; 4.3 Main light, socket, switch & breaker fitting (depends on material quality).', '4.1 የሽቦ ዝርጋታ፣ 4.2 ለጂፕሰም ቦርድ ማግኔቲክ/አልሙኒየም/ስፖት/ሻዶው መብራቶች፣ 4.3 ዋና መብራትና ብሬከር ገጠማ (በእቃ ጥራት የሚወሰን)።', 800.0, 3900.0, 'point / m', 4],
+                        [5, 'sanitary-work', 'Sanitary Work (ቧንቧ ስራ)', 'የቧንቧ እና ሳኒተሪ ሥራዎች', '5.1 PPR water line installation; 5.2 Sanitary fittings (WC, HW, FD, shower & accessories — depends on material quality).', '5.1 የPPR ቧንቧ መስመር ዝርጋታ፣ 5.2 የWC፣ HW፣ FD፣ ሻወር እና መለዋወጫዎች ገጠማ (በእቃ ጥራት የሚወሰን)።', 1050.0, 1850.0, 'm / set', 5],
+                        [6, 'aluminium-window-door', 'Aluminium Window & Door', 'የአልሙኒየም መስኮት እና በር', 'Custom fabricated sliding and casement aluminium windows & doors in Silver, Black, or Brown profiles.', 'በሲልቨር፣ በጥቁር እና በቡናማ አልሙኒየም የሚዘጋጁ ዘመናዊ መስኮቶች እና በሮች።', 9000.0, 14000.0, 'm2', 6],
+                        [7, 'internal-painting', 'Internal Painting', 'የውስጥ ቀለም ሥራዎች', 'Washable and durable interior wall & ceiling painting using Jotun, SILCOT, or Local products.', 'በጆቱን፣ በሲልኮት ወይም በሀገር ውስጥ ምርቶች የሚሰራ የውስጥ ግድግዳ እና ጣሪያ ቀለም።', 460.0, 1200.0, 'm2', 7],
+                        [8, 'external-painting', 'External Painting', 'የውጭ ቀለም ሥራዎች', 'Weather-resistant exterior facade painting and textured coatings using Jotun Exterior, Contextra, or Quartz.', 'በጆቱን፣ በኮንቴክስትራ እና በኳርትዝ የሚሰራ የውጭ ግድግዳ መከላከያ ቀለም።', 970.0, 1850.0, 'm2', 8],
+                        [9, 'special-painting', 'Special Painting', 'ልዩ ዲኮሬቲቭ ቀለሞች', 'Signature imported decorative wall textures including SILCOT (Turkey) and ADOLIS (Italy).', 'ልዩ የቱርክ ሲልኮት (SILCOT Turkey) እና የጣሊያን አዶሊስ (ADOLIS Italy) ዲኮሬቲቭ ቀለሞች።', 1900.0, 3900.0, 'm2', 9],
+                        [10, 'other-decoration', 'Other Decoration Work', 'ሌሎች የማስዋቢያ ሥራዎች', 'Bespoke architectural wall accents, TV units, timber slatting, and custom finishing details quoted by specification.', 'ልዩ የግድግዳ ማስዋቢያዎች፣ የቲቪ ፓኔሎች እና በዲዛይን ጥራት የሚወሰኑ ሥራዎች።', null, null, 'quote', 10],
                     ];
-                    foreach ($officialServices as [$sid, $slug, $ten, $tam, $den, $dam, $ord]) {
+                    foreach ($officialServices as [$sid, $slug, $ten, $tam, $den, $dam, $pf, $pt, $unit, $ord]) {
                         $svcIns->execute([
                             ':id'   => $sid,
                             ':slug' => $slug,
@@ -2526,6 +2710,9 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                             ':tam'  => $tam,
                             ':den'  => $den,
                             ':dam'  => $dam,
+                            ':pf'   => $pf,
+                            ':pt'   => $pt,
+                            ':unit' => $unit,
                             ':ord'  => $ord,
                             ':cby'  => $actorId,
                             ':uby'  => $actorId,

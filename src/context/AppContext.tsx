@@ -321,14 +321,20 @@ export interface QuoteRequestOptions {
   inquiryType?: 'quote' | 'property';
   propertyId?: string;
   propertyType?: string;
+  propertyCategory?: string;
+  siteLocation?: string;
   areaSqm?: string;
+  desiredStyle?: string;
 }
 
 export interface PrefilledInquiryMeta {
   inquiryType: 'quote' | 'property';
   propertyId?: string;
   propertyType?: string;
+  propertyCategory?: string;
+  siteLocation?: string;
   areaSqm?: string;
+  desiredStyle?: string;
   trades?: string[];
 }
 
@@ -448,13 +454,26 @@ export function AppProvider({children}: {children: ReactNode}) {
         inquiryType: 'property',
         propertyId: options.propertyId,
         propertyType: options.propertyType,
+        propertyCategory: options.propertyCategory,
+        siteLocation: options.siteLocation,
         areaSqm: options.areaSqm,
+        desiredStyle: options.desiredStyle,
       });
-    } else if (options?.propertyType || options?.areaSqm || options?.trades?.length) {
+    } else if (
+      options?.propertyType ||
+      options?.propertyCategory ||
+      options?.siteLocation ||
+      options?.areaSqm ||
+      options?.desiredStyle ||
+      options?.trades?.length
+    ) {
       setPrefilledInquiryMeta({
         inquiryType: 'quote',
         propertyType: options.propertyType,
+        propertyCategory: options.propertyCategory,
+        siteLocation: options.siteLocation,
         areaSqm: options.areaSqm,
+        desiredStyle: options.desiredStyle,
         trades: options.trades,
       });
     } else {

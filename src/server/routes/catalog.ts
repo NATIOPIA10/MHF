@@ -1507,21 +1507,103 @@ export async function handleCatalogRoute(
 
   // Estimator Config
   if (root === 'estimator-config') {
+    const ensureEstimatorTradeItemsTable = async () => {
+      try {
+        await execSql(
+          'CREATE TABLE IF NOT EXISTS estimator_trade_items ('
+            + 'id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,'
+            + 'estimator_trade_id BIGINT UNSIGNED NOT NULL,'
+            + 'item_key VARCHAR(100) NOT NULL,'
+            + "section_code VARCHAR(20) NOT NULL DEFAULT '',"
+            + 'label_en VARCHAR(191) NOT NULL,'
+            + 'label_am VARCHAR(191) NOT NULL,'
+            + "unit_type VARCHAR(20) NOT NULL DEFAULT 'sqm',"
+            + 'default_qty_per_100_sqm DECIMAL(10,2) NOT NULL DEFAULT 100.00,'
+            + 'min_qty DECIMAL(10,2) NOT NULL DEFAULT 1.00,'
+            + "pricing_mode VARCHAR(24) NOT NULL DEFAULT 'etb_range',"
+            + 'material_min_per_unit DECIMAL(12,2) NOT NULL DEFAULT 0.00,'
+            + 'material_max_per_unit DECIMAL(12,2) NOT NULL DEFAULT 0.00,'
+            + 'labor_min_per_unit DECIMAL(12,2) NOT NULL DEFAULT 0.00,'
+            + 'labor_max_per_unit DECIMAL(12,2) NOT NULL DEFAULT 0.00,'
+            + 'variants_json LONGTEXT NULL,'
+            + 'quality_notes_en VARCHAR(500) NULL DEFAULT NULL,'
+            + 'quality_notes_am VARCHAR(500) NULL DEFAULT NULL,'
+            + 'sort_order INT NOT NULL DEFAULT 1,'
+            + 'is_active TINYINT(1) NOT NULL DEFAULT 1,'
+            + 'created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,'
+            + 'updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,'
+            + 'PRIMARY KEY (id),'
+            + 'UNIQUE KEY uk_eti_trade_item (estimator_trade_id, item_key),'
+            + 'KEY idx_eti_trade_sort (estimator_trade_id, sort_order),'
+            + 'CONSTRAINT fk_eti_trade FOREIGN KEY (estimator_trade_id) REFERENCES estimator_trades (id) ON DELETE CASCADE'
+            + ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci',
+        );
+      } catch {
+        // Ignore if database permissions prevent runtime DDL
+      }
+    };
+
     const readFullEstimator = async () => {
       const tradeRows = await queryRows<RowDataPacket>(
         'SELECT * FROM estimator_trades WHERE deleted_at IS NULL ORDER BY sort_order ASC, id ASC',
       );
       let latestUpdate: string | null = null;
       const trades = [];
-      for (const r of tradeRows) {
+      for (let idx = 0; idx < tradeRows.length; idx++) {
+        const r = tradeRows[idx];
         const u = String(r.updated_at ?? '');
         if (!latestUpdate || u > latestUpdate) latestUpdate = u;
+        const tid = Number(r.id);
         const recRows = await queryRows<RowDataPacket>(
           'SELECT etm.material_id, etm.category_fallback, etm.units_per_sqm, m.name_en AS material_name_en, m.name_am AS material_name_am FROM estimator_trade_materials etm LEFT JOIN materials m ON m.id = etm.material_id AND m.deleted_at IS NULL WHERE etm.estimator_trade_id = ? ORDER BY etm.sort_order ASC, etm.id ASC',
-          [Number(r.id)],
+          [tid],
         );
+
+        let itemRows: RowDataPacket[] = [];
+        try {
+          itemRows = await queryRows<RowDataPacket>(
+            'SELECT item_key, section_code, label_en, label_am, unit_type, default_qty_per_100_sqm, min_qty, pricing_mode, material_min_per_unit, material_max_per_unit, labor_min_per_unit, labor_max_per_unit, variants_json, quality_notes_en, quality_notes_am, sort_order, is_active FROM estimator_trade_items WHERE estimator_trade_id = ? ORDER BY sort_order ASC, id ASC',
+            [tid],
+          );
+        } catch {
+          itemRows = [];
+        }
+
+        const items = itemRows.map((it, itemIdx) => {
+          let variants: unknown = undefined;
+          if (it.variants_json) {
+            try {
+              const parsed = JSON.parse(String(it.variants_json));
+              if (Array.isArray(parsed) && parsed.length > 0) variants = parsed;
+            } catch {
+              variants = undefined;
+            }
+          }
+          return {
+            id: String(it.item_key),
+            sectionCode: String(it.section_code ?? ''),
+            labelEn: String(it.label_en),
+            labelAm: String(it.label_am || it.label_en),
+            unitType: String(it.unit_type || 'sqm'),
+            defaultQtyPer100Sqm: Number(it.default_qty_per_100_sqm ?? 0),
+            minQty: Math.max(1, Number(it.min_qty ?? 1)),
+            pricingMode: String(it.pricing_mode) === 'quality_quote' ? 'quality_quote' : 'etb_range',
+            materialMinPerUnit: Number(it.material_min_per_unit ?? 0),
+            materialMaxPerUnit: Number(it.material_max_per_unit ?? 0),
+            laborMinPerUnit: Number(it.labor_min_per_unit ?? 0),
+            laborMaxPerUnit: Number(it.labor_max_per_unit ?? 0),
+            variants,
+            qualityNotesEn: it.quality_notes_en ? String(it.quality_notes_en) : undefined,
+            qualityNotesAm: it.quality_notes_am ? String(it.quality_notes_am) : undefined,
+            sortOrder: Number(it.sort_order ?? itemIdx + 1),
+            active: Number(it.is_active ?? 1) === 1,
+          };
+        });
+
+        const sortOrder = Number(r.sort_order || idx + 1);
         trades.push({
           id: String(r.trade_key),
+          numberCode: String(sortOrder).padStart(2, '0'),
           labelEn: String(r.label_en),
           labelAm: String(r.label_am || r.label_en),
           laborMinPerDay: Number(r.labor_min_per_day),
@@ -1532,7 +1614,7 @@ export async function handleCatalogRoute(
           laborMaxPerSqm: Number(r.labor_max_per_sqm),
           laborBillingMode: String(r.labor_billing_mode) === 'per_sqm' ? 'per_sqm' : 'per_day',
           active: Number(r.is_active) === 1,
-          sortOrder: Number(r.sort_order),
+          sortOrder,
           materials: recRows.map((mr) => ({
             materialId: mr.material_id !== null ? String(mr.material_id) : '',
             categoryFallback: String(mr.category_fallback ?? 'cement'),
@@ -1540,6 +1622,7 @@ export async function handleCatalogRoute(
             labelEn: String(mr.material_name_en ?? ''),
             labelAm: String(mr.material_name_am || mr.material_name_en || ''),
           })),
+          items,
         });
       }
 
@@ -1570,13 +1653,21 @@ export async function handleCatalogRoute(
       const tradesInput: Array<Record<string, any>> = Array.isArray(b.trades) ? b.trades : [];
       if (!tradesInput.length) apiError(400, 'At least one estimator trade configuration is required.');
 
+      // Ensure table exists before opening transaction (DDL causes implicit commit in MySQL)
+      await ensureEstimatorTradeItemsTable();
+
+      const validUnits = new Set(['sqm', 'meter', 'point', 'set', 'quote']);
+
       await withTransaction(async (conn) => {
+        const savedTradeKeys: string[] = [];
+
         for (let idx = 0; idx < tradesInput.length; idx++) {
           const t = tradesInput[idx];
           const tradeKey = String(t.id ?? '').trim().slice(0, 100);
           const labelEn = String(t.labelEn ?? tradeKey).trim().slice(0, 160);
           const labelAm = String(t.labelAm ?? labelEn).trim().slice(0, 160) || labelEn;
           if (!tradeKey || !labelEn) apiError(400, 'Every estimator trade must have an ID and English label.');
+          savedTradeKeys.push(tradeKey);
 
           const lMinD = Math.max(0, Number(t.laborMinPerDay ?? 600));
           const lMaxD = Math.max(lMinD, Number(t.laborMaxPerDay ?? Math.max(lMinD, 1000)));
@@ -1622,6 +1713,71 @@ export async function handleCatalogRoute(
               conn,
             );
           }
+
+          if (Array.isArray(t.items)) {
+            await execSql('DELETE FROM estimator_trade_items WHERE estimator_trade_id = ?', [tid], conn);
+            const seenItemKeys = new Set<string>();
+            for (let iIdx = 0; iIdx < t.items.length; iIdx++) {
+              const it = t.items[iIdx];
+              const rawItemKey = String(it?.id ?? `item-${iIdx + 1}`).trim().slice(0, 100);
+              const itemEn = String(it?.labelEn ?? rawItemKey).trim().slice(0, 191);
+              if (!rawItemKey || !itemEn || seenItemKeys.has(rawItemKey)) continue;
+              seenItemKeys.add(rawItemKey);
+              const itemAm = String(it?.labelAm ?? itemEn).trim().slice(0, 191) || itemEn;
+              const secCode = String(it?.sectionCode ?? '').trim().slice(0, 20);
+              const unitType = validUnits.has(String(it?.unitType)) ? String(it.unitType) : 'sqm';
+              const defQty = Math.max(0, Number(it?.defaultQtyPer100Sqm ?? 100));
+              const minQty = Math.max(1, Number(it?.minQty ?? 1));
+              const pricingMode = String(it?.pricingMode) === 'quality_quote' ? 'quality_quote' : 'etb_range';
+              const mMin = Math.max(0, Number(it?.materialMinPerUnit ?? 0));
+              const mMax = Math.max(mMin, Number(it?.materialMaxPerUnit ?? mMin));
+              const lMin = Math.max(0, Number(it?.laborMinPerUnit ?? 0));
+              const lMax = Math.max(lMin, Number(it?.laborMaxPerUnit ?? lMin));
+              const iSort = it?.sortOrder !== undefined ? Number(it.sortOrder) : iIdx + 1;
+              const iActive = 'active' in it ? (it.active ? 1 : 0) : 1;
+              const qNotesEn = it?.qualityNotesEn ? String(it.qualityNotesEn).trim().slice(0, 500) : null;
+              const qNotesAm = it?.qualityNotesAm ? String(it.qualityNotesAm).trim().slice(0, 500) : null;
+
+              let variantsJson: string | null = null;
+              if (Array.isArray(it?.variants) && it.variants.length > 0) {
+                const cleanVariants = it.variants
+                  .filter((v: any) => Boolean(v?.id && v?.labelEn))
+                  .map((v: any) => {
+                    const vmMin = Math.max(0, Number(v.materialMinOverride ?? 0));
+                    const vmMax = Math.max(vmMin, Number(v.materialMaxOverride ?? vmMin));
+                    const vlMin = Math.max(0, Number(v.laborMinOverride ?? 0));
+                    const vlMax = Math.max(vlMin, Number(v.laborMaxOverride ?? vlMin));
+                    return {
+                      id: String(v.id).trim().slice(0, 80),
+                      labelEn: String(v.labelEn).trim().slice(0, 120),
+                      labelAm: String(v.labelAm || v.labelEn).trim().slice(0, 120),
+                      materialMinOverride: vmMin,
+                      materialMaxOverride: vmMax,
+                      laborMinOverride: vlMin,
+                      laborMaxOverride: vlMax,
+                    };
+                  });
+                if (cleanVariants.length > 0) {
+                  variantsJson = JSON.stringify(cleanVariants);
+                }
+              }
+
+              await execSql(
+                'INSERT INTO estimator_trade_items (estimator_trade_id, item_key, section_code, label_en, label_am, unit_type, default_qty_per_100_sqm, min_qty, pricing_mode, material_min_per_unit, material_max_per_unit, labor_min_per_unit, labor_max_per_unit, variants_json, quality_notes_en, quality_notes_am, sort_order, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                [tid, rawItemKey, secCode, itemEn, itemAm, unitType, defQty, minQty, pricingMode, mMin, mMax, lMin, lMax, variantsJson, qNotesEn, qNotesAm, iSort, iActive],
+                conn,
+              );
+            }
+          }
+        }
+
+        if (savedTradeKeys.length > 0) {
+          const placeholders = savedTradeKeys.map(() => '?').join(', ');
+          await execSql(
+            `UPDATE estimator_trades SET deleted_at = NOW(), is_active = 0, updated_by = ? WHERE deleted_at IS NULL AND trade_key NOT IN (${placeholders})`,
+            [uid, ...savedTradeKeys],
+            conn,
+          );
         }
 
         if (Array.isArray(b.propertyMultipliers)) {
@@ -1661,7 +1817,7 @@ export async function handleCatalogRoute(
             );
           }
         }
-        await logActivity(req, uid, 'setting', 'estimator', 'estimator-config', 'Updated estimator labor base rates and material recipes', conn);
+        await logActivity(req, uid, 'setting', 'estimator', 'estimator-config', 'Updated estimator trades, itemized work rates, and multipliers', conn);
       });
 
       return {status: 200, body: await readFullEstimator()};

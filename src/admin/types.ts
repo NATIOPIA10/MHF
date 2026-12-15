@@ -92,9 +92,12 @@ export interface Inquiry extends BaseRecord {
   customerName: string;
   phone: string;
   email: string;
+  siteLocation?: string;
   trades: string[];
   propertyType: string;
+  propertyCategory?: string;
   areaSqm?: string;
+  desiredStyle?: string;
   message: string;
   materialId?: string;
   materialName?: string;
@@ -437,7 +440,7 @@ export type SystemResetMode = 'clean_slate' | 'company_baseline';
 
 export interface SystemBackupEnvelope {
   format: 'mhf-backup-v1';
-  source: 'mysql' | 'preview';
+  source: 'postgresql' | 'mysql' | 'preview';
   exportedAt: string;
   exportedBy: {
     id: string;

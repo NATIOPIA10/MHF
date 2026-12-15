@@ -3,20 +3,28 @@ import {createMockAdminOpsApi} from './mockAdminOpsApi';
 import {createMockCatalogApi} from './mockCatalogApi';
 import {createPhpApi} from './phpApi';
 
+export type BackendKind = 'none' | 'php';
+
 const EXPLICIT_PHP_FLAG = import.meta.env.VITE_USE_PHP_API as string | undefined;
 const API_BASE = ((import.meta.env.VITE_API_BASE as string | undefined) || '/api').replace(/\/$/, '');
 
-let runtimePhpDetected: boolean | null = EXPLICIT_PHP_FLAG === 'false' ? false : null;
-let probePromise: Promise<boolean> | null = null;
+let runtimeBackendKind: BackendKind | null = EXPLICIT_PHP_FLAG === 'false' ? 'none' : null;
+let probePromise: Promise<BackendKind> | null = null;
 
 /**
- * Returns whether the live PHP + MySQL backend is active right now.
- * Automatically detects whether `/api/index.php?route=/health` is executing PHP
- * (vs returning static `<?php` source text on Vite/static preview hosts).
+ * Returns the detected live backend kind ('php' for PHP/Node + MySQL,
+ * or 'none' for browser demo mode).
+ */
+export function getBackendKind(): BackendKind {
+  if (EXPLICIT_PHP_FLAG === 'false') return 'none';
+  return runtimeBackendKind ?? 'none';
+}
+
+/**
+ * Returns whether any live database backend (PHP+MySQL or Cloud SQL) is active right now.
  */
 export function isPhpBackendActive(): boolean {
-  if (EXPLICIT_PHP_FLAG === 'false') return false;
-  return runtimePhpDetected === true;
+  return getBackendKind() !== 'none';
 }
 
 /**
@@ -25,21 +33,22 @@ export function isPhpBackendActive(): boolean {
 export const isPhpApiEnabled = EXPLICIT_PHP_FLAG === 'true';
 
 /**
- * Probes the PHP + MySQL API once per page session to confirm PHP is actually executing.
+ * Probes `/api/index.php?route=/health` once per page session to detect
+ * PHP + MySQL (Laragon/Plesk) vs Node + Cloud SQL PostgreSQL vs static preview.
  */
-export async function detectPhpBackend(): Promise<boolean> {
+export async function detectBackendKind(): Promise<BackendKind> {
   if (EXPLICIT_PHP_FLAG === 'false') {
-    runtimePhpDetected = false;
-    return false;
+    runtimeBackendKind = 'none';
+    return 'none';
   }
-  if (runtimePhpDetected !== null) {
-    return runtimePhpDetected;
+  if (runtimeBackendKind !== null) {
+    return runtimeBackendKind;
   }
   if (probePromise) {
     return probePromise;
   }
 
-  probePromise = (async () => {
+  probePromise = (async (): Promise<BackendKind> => {
     try {
       const response = await fetch(`${API_BASE}/index.php?route=/health`, {
         method: 'GET',
@@ -50,23 +59,35 @@ export async function detectPhpBackend(): Promise<boolean> {
       const text = await response.text();
       const trimmed = text.trim();
       if (!trimmed || trimmed.startsWith('<')) {
-        runtimePhpDetected = false;
-        return false;
+        runtimeBackendKind = 'none';
+        return 'none';
       }
       const parsed = JSON.parse(trimmed) as Record<string, unknown>;
-      const isPhpJson =
-        typeof parsed === 'object' &&
-        parsed !== null &&
-        ('ok' in parsed || 'database' in parsed || 'error' in parsed);
-      runtimePhpDetected = isPhpJson;
-      return isPhpJson;
+      if (typeof parsed !== 'object' || parsed === null) {
+        runtimeBackendKind = 'none';
+        return 'none';
+      }
+      if ('ok' in parsed || 'database' in parsed || 'error' in parsed) {
+        runtimeBackendKind = 'php';
+        return 'php';
+      }
+      runtimeBackendKind = 'none';
+      return 'none';
     } catch {
-      runtimePhpDetected = false;
-      return false;
+      runtimeBackendKind = 'none';
+      return 'none';
     }
   })();
 
   return probePromise;
+}
+
+/**
+ * Probes the live API once per page session and returns true when PHP+MySQL or Cloud SQL is active.
+ */
+export async function detectPhpBackend(): Promise<boolean> {
+  const kind = await detectBackendKind();
+  return kind !== 'none';
 }
 
 let phpApiInstance: AdminApi | null = null;

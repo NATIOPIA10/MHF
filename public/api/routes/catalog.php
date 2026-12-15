@@ -2521,33 +2521,220 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
             apiError(500, 'Estimator trade materials table is missing or inaccessible. Please run database/015_estimator_rates.sql.');
         }
 
-        $seedEstimatorIfEmpty = static function () use ($pdo): void {
-            $count = (int) $pdo->query('SELECT COUNT(*) FROM estimator_trades WHERE deleted_at IS NULL')->fetchColumn();
-            if ($count > 0) {
+        $estimatorItemsReady = false;
+        try {
+            $pdo->query('SELECT 1 FROM `estimator_trade_items` LIMIT 1');
+            $estimatorItemsReady = true;
+        } catch (Throwable) {
+            try {
+                $pdo->exec(
+                    'CREATE TABLE IF NOT EXISTS `estimator_trade_items` ('
+                    . '  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,'
+                    . '  `estimator_trade_id` BIGINT UNSIGNED NOT NULL,'
+                    . '  `item_key` VARCHAR(100) NOT NULL,'
+                    . "  `section_code` VARCHAR(20) NOT NULL DEFAULT '',"
+                    . '  `label_en` VARCHAR(191) NOT NULL,'
+                    . '  `label_am` VARCHAR(191) NOT NULL,'
+                    . "  `unit_type` VARCHAR(20) NOT NULL DEFAULT 'sqm',"
+                    . '  `default_qty_per_100_sqm` DECIMAL(10,2) NOT NULL DEFAULT 100.00,'
+                    . '  `min_qty` DECIMAL(10,2) NOT NULL DEFAULT 1.00,'
+                    . "  `pricing_mode` VARCHAR(24) NOT NULL DEFAULT 'etb_range',"
+                    . '  `material_min_per_unit` DECIMAL(12,2) NOT NULL DEFAULT 0.00,'
+                    . '  `material_max_per_unit` DECIMAL(12,2) NOT NULL DEFAULT 0.00,'
+                    . '  `labor_min_per_unit` DECIMAL(12,2) NOT NULL DEFAULT 0.00,'
+                    . '  `labor_max_per_unit` DECIMAL(12,2) NOT NULL DEFAULT 0.00,'
+                    . '  `variants_json` LONGTEXT NULL,'
+                    . '  `quality_notes_en` VARCHAR(500) NULL DEFAULT NULL,'
+                    . '  `quality_notes_am` VARCHAR(500) NULL DEFAULT NULL,'
+                    . '  `sort_order` INT NOT NULL DEFAULT 1,'
+                    . '  `is_active` TINYINT(1) NOT NULL DEFAULT 1,'
+                    . '  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,'
+                    . '  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,'
+                    . '  PRIMARY KEY (`id`),'
+                    . '  UNIQUE KEY `uk_eti_trade_item` (`estimator_trade_id`, `item_key`),'
+                    . '  KEY `idx_eti_trade_sort` (`estimator_trade_id`, `sort_order`),'
+                    . '  CONSTRAINT `fk_eti_trade` FOREIGN KEY (`estimator_trade_id`) REFERENCES `estimator_trades` (`id`) ON DELETE CASCADE'
+                    . ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+                );
+                $estimatorItemsReady = true;
+            } catch (Throwable $ddlErr) {
+                error_log('Estimator trade items table check/create failed: ' . $ddlErr->getMessage());
+            }
+        }
+
+        $seedEstimatorIfEmpty = static function () use ($pdo, $estimatorItemsReady): void {
+            $activeKeys = $pdo->query('SELECT trade_key FROM estimator_trades WHERE deleted_at IS NULL')->fetchAll(PDO::FETCH_COLUMN);
+            $itemCount = $estimatorItemsReady
+                ? (int) $pdo->query('SELECT COUNT(*) FROM estimator_trade_items')->fetchColumn()
+                : 0;
+
+            $legacyKeys = [
+                'Cornice & Gypsum Works',
+                'Painting & Decorative Works',
+                'Floor & Wall Tiling',
+                'Electrical & Lighting',
+                'Plumbing & Water Line',
+                'Aluminum & Metal Works',
+            ];
+            $onlyLegacyActive = !empty($activeKeys) && empty(array_diff($activeKeys, $legacyKeys));
+
+            if (!empty($activeKeys) && ($itemCount > 0 || !$onlyLegacyActive)) {
                 return;
             }
+
+            if ($onlyLegacyActive) {
+                $pdo->exec(
+                    "UPDATE estimator_trades SET deleted_at = NOW(), is_active = 0 WHERE trade_key IN ("
+                    . "'Cornice & Gypsum Works','Painting & Decorative Works','Floor & Wall Tiling',"
+                    . "'Electrical & Lighting','Plumbing & Water Line','Aluminum & Metal Works')"
+                );
+            }
+
             $defaults = [
-                ['Cornice & Gypsum Works', 'Cornice & Gypsum', 'ኮርኒስና ጂፕሰም', 600.0, 1000.0, 11, 4, 600.0, 900.0, 'per_sqm', 1, [['gypsum', 0.38], ['gypsum', 0.85]]],
-                ['Painting & Decorative Works', 'Painting & Decorative', 'ቀለምና ማስዋቢያ', 600.0, 1000.0, 10, 3, 380.0, 620.0, 'per_sqm', 2, [['paint', 0.05], ['paint', 0.09]]],
-                ['Floor & Wall Tiling', 'Floor & Wall Tiling', 'የወለልና ግድግዳ ንጣፍ', 600.0, 1000.0, 14, 4, 750.0, 1100.0, 'per_sqm', 3, [['tiles', 1.05], ['cement', 0.22], ['cement', 0.14]]],
-                ['Electrical & Lighting', 'Electrical & Lighting', 'ኤሌክትሪክና መብራት', 600.0, 1000.0, 9, 3, 450.0, 680.0, 'per_day', 4, [['electrical', 0.025], ['electrical', 0.30]]],
-                ['Plumbing & Water Line', 'Plumbing & Water Line', 'ቧንቧና የውሃ መስመር', 600.0, 1000.0, 8, 3, 420.0, 650.0, 'per_day', 5, [['plumbing', 0.28], ['plumbing', 0.02]]],
-                ['Aluminum & Metal Works', 'Aluminum & Metal', 'አልሙኒየምና ብረታ ብረት', 600.0, 1000.0, 10, 4, 520.0, 820.0, 'per_sqm', 6, [['wood', 0.05], ['hardware', 0.12]]],
+                [
+                    'gypsum-board', 'Gypsum Board', 'ጂፕሰም ቦርድ', 600.0, 1000.0, 9, 4, 550.0, 850.0, 'per_sqm', 1,
+                    [['gypsum', 0.38], ['gypsum', 0.85]],
+                    [
+                        ['gypsum-china-board', '1', 'Gypsum Board (China Board)', 'ጂፕሰም ቦርድ (የቻይና ቦርድ)', 'sqm', 100, 1, 'etb_range', 1050, 1450, 600, 850, null, null, null, 1],
+                        ['gypsum-local-board', '1.1', 'Gypsum Board (Local Board)', 'ጂፕሰም ቦርድ (የሀገር ውስጥ ቦርድ)', 'sqm', 100, 1, 'etb_range', 780, 1100, 550, 800, null, null, null, 2],
+                        ['gypsum-frame', '1.2', 'Gypsum Frame (ፍሬም)', 'የጂፕሰም ፍሬም (ፍሬም)', 'meter', 90, 1, 'etb_range', 350, 550, 250, 450, null, null, null, 3],
+                    ],
+                ],
+                [
+                    'gypsum-chack', 'Gypsum Chack (Wall & Cornice)', 'ጂፕሰም ቻክ (ግድግዳ እና ኮርኒስ)', 600.0, 1000.0, 7, 3, 320.0, 520.0, 'per_sqm', 2,
+                    [['gypsum', 0.22]],
+                    [
+                        ['gypsum-chack-wall-cornice', '2', 'Gypsum Chack (Wall & Cornice)', 'ጂፕሰም ቻክ (ግድግዳ እና ኮርኒስ)', 'sqm', 120, 1, 'etb_range', 260, 420, 320, 520, null, null, null, 1],
+                    ],
+                ],
+                [
+                    'ceramic-skirting', 'Ceramic Works with Skirting', 'የሴራሚክ እና ስከርቲንግ ሥራ', 600.0, 1000.0, 12, 4, 700.0, 1100.0, 'per_sqm', 3,
+                    [['tiles', 1.05], ['cement', 0.22], ['cement', 0.14]],
+                    [
+                        [
+                            'ceramic-with-skirting', '3', 'Ceramic Works with Skirting', 'የሴራሚክ እና ስከርቲንግ ንጣፍ', 'sqm', 100, 1, 'etb_range', 1400, 2100, 700, 1050,
+                            [
+                                ['id' => 'local-ceramic', 'labelEn' => 'Local Ceramic', 'labelAm' => 'የሀገር ውስጥ ሴራሚክ', 'materialMinOverride' => 1400, 'materialMaxOverride' => 2100, 'laborMinOverride' => 700, 'laborMaxOverride' => 1050],
+                                ['id' => 'indian-ceramic', 'labelEn' => 'Indian Ceramic', 'labelAm' => 'የህንድ ሴራሚክ', 'materialMinOverride' => 2200, 'materialMaxOverride' => 3400, 'laborMinOverride' => 750, 'laborMaxOverride' => 1100],
+                                ['id' => 'china-ceramic', 'labelEn' => 'China Ceramic', 'labelAm' => 'የቻይና ሴራሚክ', 'materialMinOverride' => 2500, 'materialMaxOverride' => 4200, 'laborMinOverride' => 800, 'laborMaxOverride' => 1150],
+                            ],
+                            null, null, 1,
+                        ],
+                    ],
+                ],
+                [
+                    'electrical-fitting', 'Electrical Installation & Fitting', 'የኤሌክትሪክ ዝርጋታ እና ገጠማ', 600.0, 1000.0, 9, 3, 450.0, 700.0, 'per_day', 4,
+                    [['electrical', 0.025], ['electrical', 0.30]],
+                    [
+                        ['wire-installation-points', '4.1', 'Wire Installation (Socket, Switch & Lighting)', 'የሽቦ ዝርጋታ (ሶኬት፣ ስዊች እና መብራት)', 'point', 32, 1, 'etb_range', 650, 1100, 450, 750, null, null, null, 1],
+                        ['gypsum-magnetic-light', '4.2', 'Gypsum Magnetic Light', 'ማግኔቲክ መብራት (ለጂፕሰም ቦርድ)', 'meter', 18, 1, 'etb_range', 1800, 3200, 450, 700, null, null, null, 2],
+                        ['gypsum-aluminium-light', '4.2', 'Gypsum Aluminium Profile Light', 'አልሙኒየም ፕሮፋይል መብራት', 'meter', 22, 1, 'etb_range', 1100, 2000, 350, 600, null, null, null, 3],
+                        ['gypsum-spot-light', '4.2', 'Spot Light (Single)', 'ነጠላ ስፖት ላይት', 'point', 24, 1, 'etb_range', 550, 1150, 250, 450, null, null, null, 4],
+                        ['gypsum-shadow-light', '4.2', 'Shadow Light (Concealed Cove)', 'ሻዶው መብራት (የተደበቀ)', 'meter', 28, 1, 'etb_range', 750, 1450, 300, 550, null, null, null, 5],
+                        ['main-lighting-socket-breaker', '4.3', 'Main Light, Socket, Switch & Breaker Fitting', 'ዋና መብራት፣ ሶኬት፣ ስዊች እና ብሬከር ገጠማ', 'set', 1, 1, 'quality_quote', 0, 0, 0, 0, null, 'Depends on Material Quality (chandeliers, sockets, switches & breaker brand selection)', 'በሚመረጠው የእቃ ጥራት (ዋና መብራት፣ ሶኬት፣ ስዊች እና ብሬከር) ይወሰናል', 6],
+                    ],
+                ],
+                [
+                    'sanitary-work', 'Sanitary Work (Plumbing & Fitting)', 'ሳኒተሪ (ቧንቧ ሥራ)', 600.0, 1000.0, 8, 3, 420.0, 650.0, 'per_day', 5,
+                    [['plumbing', 0.28], ['plumbing', 0.02]],
+                    [
+                        ['ppr-line-installation', '5.1', 'PPR Water Line Installation', 'የPPR ቧንቧ መስመር ዝርጋታ', 'meter', 45, 1, 'etb_range', 600, 1100, 450, 750, null, null, null, 1],
+                        ['sanitary-fixture-fitting', '5.2', 'Sanitary Fitting (WC, HW, FD, Shower & Accessories)', 'የሳኒተሪ እቃዎች ገጠማ (WC, HW, FD, ሻወር እና መለዋወጫዎች)', 'set', 2, 1, 'quality_quote', 0, 0, 0, 0, null, 'Depends on Material Quality (WC, Hand Washbasin, Floor Drain, Shower & Accessories)', 'በሚመረጠው የሳኒተሪ እቃ ጥራት (WC፣ መታጠቢያ፣ ሻወር እና መለዋወጫዎች) ይወሰናል', 2],
+                    ],
+                ],
+                [
+                    'aluminium-window-door', 'Aluminium Window & Door', 'የአልሙኒየም መስኮት እና በር', 600.0, 1000.0, 8, 3, 1800.0, 2800.0, 'per_sqm', 6,
+                    [['hardware', 0.12]],
+                    [
+                        [
+                            'aluminium-window-door-work', '6', 'Aluminium Window & Door', 'የአልሙኒየም መስኮት እና በር', 'sqm', 22, 1, 'etb_range', 7200, 9500, 1800, 2600,
+                            [
+                                ['id' => 'silver', 'labelEn' => 'Silver Profile', 'labelAm' => 'ሲልቨር አልሙኒየም', 'materialMinOverride' => 7200, 'materialMaxOverride' => 9500, 'laborMinOverride' => 1800, 'laborMaxOverride' => 2600],
+                                ['id' => 'black', 'labelEn' => 'Black Profile', 'labelAm' => 'ጥቁር አልሙኒየም', 'materialMinOverride' => 8400, 'materialMaxOverride' => 11200, 'laborMinOverride' => 2000, 'laborMaxOverride' => 2800],
+                                ['id' => 'brown', 'labelEn' => 'Brown Profile', 'labelAm' => 'ቡናማ አልሙኒየም', 'materialMinOverride' => 8000, 'materialMaxOverride' => 10600, 'laborMinOverride' => 1900, 'laborMaxOverride' => 2700],
+                            ],
+                            null, null, 1,
+                        ],
+                    ],
+                ],
+                [
+                    'internal-painting', 'Internal Painting', 'የውስጥ ቀለም ሥራ', 600.0, 1000.0, 8, 3, 240.0, 420.0, 'per_sqm', 7,
+                    [['paint', 0.05], ['paint', 0.09]],
+                    [
+                        [
+                            'internal-painting-work', '7', 'Internal Wall & Ceiling Painting', 'የውስጥ ግድግዳ እና ጣሪያ ቀለም', 'sqm', 280, 1, 'etb_range', 480, 780, 260, 420,
+                            [
+                                ['id' => 'jotun', 'labelEn' => 'Jotun', 'labelAm' => 'ጆቱን (Jotun)', 'materialMinOverride' => 480, 'materialMaxOverride' => 780, 'laborMinOverride' => 260, 'laborMaxOverride' => 420],
+                                ['id' => 'silcot', 'labelEn' => 'SILCOT', 'labelAm' => 'ሲልኮት (SILCOT)', 'materialMinOverride' => 440, 'materialMaxOverride' => 720, 'laborMinOverride' => 250, 'laborMaxOverride' => 400],
+                                ['id' => 'local', 'labelEn' => 'Local Product', 'labelAm' => 'የሀገር ውስጥ ቀለም', 'materialMinOverride' => 240, 'materialMaxOverride' => 420, 'laborMinOverride' => 220, 'laborMaxOverride' => 360],
+                            ],
+                            null, null, 1,
+                        ],
+                    ],
+                ],
+                [
+                    'external-painting', 'External Painting', 'የውጭ ቀለም ሥራ', 600.0, 1000.0, 9, 3, 350.0, 620.0, 'per_sqm', 8,
+                    [['paint', 0.06]],
+                    [
+                        [
+                            'external-painting-work', '8', 'External Facade Painting', 'የውጭ ግድግዳ ቀለም', 'sqm', 160, 1, 'etb_range', 620, 950, 350, 550,
+                            [
+                                ['id' => 'jotun-ext', 'labelEn' => 'Jotun Exterior', 'labelAm' => 'ጆቱን (Jotun)', 'materialMinOverride' => 620, 'materialMaxOverride' => 950, 'laborMinOverride' => 350, 'laborMaxOverride' => 550],
+                                ['id' => 'contextra', 'labelEn' => 'Contextra', 'labelAm' => 'ኮንቴክስትራ (Contextra)', 'materialMinOverride' => 680, 'materialMaxOverride' => 1050, 'laborMinOverride' => 380, 'laborMaxOverride' => 580],
+                                ['id' => 'quartz', 'labelEn' => 'Quartz', 'labelAm' => 'ኳርትዝ (Quartz)', 'materialMinOverride' => 750, 'materialMaxOverride' => 1200, 'laborMinOverride' => 420, 'laborMaxOverride' => 650],
+                            ],
+                            null, null, 1,
+                        ],
+                    ],
+                ],
+                [
+                    'special-painting', 'Special Decorative Painting', 'ልዩ ዲኮሬቲቭ ቀለም', 600.0, 1000.0, 6, 2, 650.0, 1250.0, 'per_sqm', 9,
+                    [['paint', 0.05]],
+                    [
+                        [
+                            'special-painting-work', '9', 'Special Decorative Painting', 'ልዩ ዲኮሬቲቭ ቀለም', 'sqm', 45, 1, 'etb_range', 1250, 1950, 650, 980,
+                            [
+                                ['id' => 'silcot-turkey', 'labelEn' => 'SILCOT (Turkey)', 'labelAm' => 'ሲልኮት ቱርክ (SILCOT Turkey)', 'materialMinOverride' => 1250, 'materialMaxOverride' => 1950, 'laborMinOverride' => 650, 'laborMaxOverride' => 980],
+                                ['id' => 'adolis-italy', 'labelEn' => 'ADOLIS (Italy)', 'labelAm' => 'አዶሊስ ጣሊያን (ADOLIS Italy)', 'materialMinOverride' => 1650, 'materialMaxOverride' => 2650, 'laborMinOverride' => 800, 'laborMaxOverride' => 1250],
+                            ],
+                            null, null, 1,
+                        ],
+                    ],
+                ],
+                [
+                    'other-decoration', 'Other Decoration Work', 'ሌሎች የማስዋቢያ ሥራዎች', 600.0, 1000.0, 5, 2, 0.0, 0.0, 'per_day', 10,
+                    [['wood', 0.05]],
+                    [
+                        ['other-decoration-work', '10', 'Other Decoration Work (Custom Design & Features)', 'ሌሎች የማስዋቢያ ሥራዎች', 'quote', 1, 1, 'quality_quote', 0, 0, 0, 0, null, 'Depends on custom design, CNC/timber cladding, TV wall panels & material quality', 'በተመረጠው ዲዛይን፣ የእንጨት/ብረት ማስዋቢያ እና የእቃ ጥራት መሰረት ዋጋው ይወሰናል', 1],
+                    ],
+                ],
             ];
+
             $tStmt = $pdo->prepare(
-                'INSERT INTO estimator_trades (trade_key, label_en, label_am, labor_min_per_day, labor_max_per_day, base_days, crew_size, labor_min_per_sqm, labor_max_per_sqm, labor_billing_mode, sort_order, is_active) '
-                . 'VALUES (:tk, :len, :lam, :lmin_d, :lmax_d, :bd, :cs, :lmin_s, :lmax_s, :lbm, :ord, 1) '
-                . 'ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)'
+                'INSERT INTO estimator_trades (trade_key, label_en, label_am, labor_min_per_day, labor_max_per_day, base_days, crew_size, labor_min_per_sqm, labor_max_per_sqm, labor_billing_mode, sort_order, is_active, deleted_at) '
+                . 'VALUES (:tk, :len, :lam, :lmin_d, :lmax_d, :bd, :cs, :lmin_s, :lmax_s, :lbm, :ord, 1, NULL) '
+                . 'ON DUPLICATE KEY UPDATE label_en = VALUES(label_en), label_am = VALUES(label_am), sort_order = VALUES(sort_order), is_active = 1, deleted_at = NULL, id = LAST_INSERT_ID(id)'
             );
             $findMat = $pdo->prepare(
                 'SELECT m.id FROM materials m INNER JOIN material_categories mc ON mc.id = m.category_id '
                 . 'WHERE m.deleted_at IS NULL AND mc.slug = :slug ORDER BY m.id ASC LIMIT 1 OFFSET :off'
             );
+            $delRecipes = $pdo->prepare('DELETE FROM estimator_trade_materials WHERE estimator_trade_id = :tid');
             $rStmt = $pdo->prepare(
                 'INSERT INTO estimator_trade_materials (estimator_trade_id, material_id, category_fallback, units_per_sqm, sort_order) '
                 . 'VALUES (:tid, :mid, :cat, :ups, :ord)'
             );
-            foreach ($defaults as [$tKey, $lEn, $lAm, $lMinD, $lMaxD, $bd, $cs, $lMinS, $lMaxS, $lbm, $ord, $recipes]) {
+            $delItems = $estimatorItemsReady
+                ? $pdo->prepare('DELETE FROM estimator_trade_items WHERE estimator_trade_id = :tid')
+                : null;
+            $iStmt = $estimatorItemsReady
+                ? $pdo->prepare(
+                    'INSERT INTO estimator_trade_items (estimator_trade_id, item_key, section_code, label_en, label_am, unit_type, default_qty_per_100_sqm, min_qty, pricing_mode, material_min_per_unit, material_max_per_unit, labor_min_per_unit, labor_max_per_unit, variants_json, quality_notes_en, quality_notes_am, sort_order, is_active) '
+                    . 'VALUES (:tid, :ik, :sc, :len, :lam, :ut, :dq, :mq, :pm, :mmin, :mmax, :lmin, :lmax, :vj, :qen, :qam, :ord, 1)'
+                )
+                : null;
+
+            foreach ($defaults as [$tKey, $lEn, $lAm, $lMinD, $lMaxD, $bd, $cs, $lMinS, $lMaxS, $lbm, $ord, $recipes, $items]) {
                 $tStmt->execute([
                     ':tk'     => $tKey,
                     ':len'    => $lEn,
@@ -2562,6 +2749,7 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
                     ':ord'    => $ord,
                 ]);
                 $tid = (int) $pdo->lastInsertId();
+                $delRecipes->execute([':tid' => $tid]);
                 $catCounts = [];
                 foreach ($recipes as $rIdx => [$catSlug, $ups]) {
                     $offset = $catCounts[$catSlug] ?? 0;
@@ -2578,10 +2766,35 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
                         ':ord' => $rIdx + 1,
                     ]);
                 }
+
+                if ($delItems !== null && $iStmt !== null) {
+                    $delItems->execute([':tid' => $tid]);
+                    foreach ($items as [$ik, $sc, $iEn, $iAm, $ut, $dq, $mq, $pm, $mMin, $mMax, $lMin, $lMax, $vars, $qEn, $qAm, $iOrd]) {
+                        $iStmt->execute([
+                            ':tid'  => $tid,
+                            ':ik'   => $ik,
+                            ':sc'   => $sc,
+                            ':len'  => $iEn,
+                            ':lam'  => $iAm,
+                            ':ut'   => $ut,
+                            ':dq'   => $dq,
+                            ':mq'   => $mq,
+                            ':pm'   => $pm,
+                            ':mmin' => $mMin,
+                            ':mmax' => $mMax,
+                            ':lmin' => $lMin,
+                            ':lmax' => $lMax,
+                            ':vj'   => is_array($vars) ? json_encode($vars, JSON_UNESCAPED_UNICODE) : null,
+                            ':qen'  => $qEn,
+                            ':qam'  => $qAm,
+                            ':ord'  => $iOrd,
+                        ]);
+                    }
+                }
             }
         };
 
-        $readFullEstimatorConfig = static function () use ($pdo): array {
+        $readFullEstimatorConfig = static function () use ($pdo, $estimatorItemsReady): array {
             $tradeRows = $pdo->query(
                 'SELECT id, trade_key, label_en, label_am, labor_min_per_day, labor_max_per_day, '
                 . 'base_days, crew_size, labor_min_per_sqm, labor_max_per_sqm, labor_billing_mode, '
@@ -2597,9 +2810,19 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
                 . 'WHERE etm.estimator_trade_id = :tid ORDER BY etm.sort_order ASC, etm.id ASC'
             );
 
+            $itemStmt = $estimatorItemsReady
+                ? $pdo->prepare(
+                    'SELECT item_key, section_code, label_en, label_am, unit_type, default_qty_per_100_sqm, '
+                    . 'min_qty, pricing_mode, material_min_per_unit, material_max_per_unit, '
+                    . 'labor_min_per_unit, labor_max_per_unit, variants_json, quality_notes_en, '
+                    . 'quality_notes_am, sort_order, is_active '
+                    . 'FROM estimator_trade_items WHERE estimator_trade_id = :tid ORDER BY sort_order ASC, id ASC'
+                )
+                : null;
+
             $latestUpdate = null;
             $trades = [];
-            foreach ($tradeRows as $r) {
+            foreach ($tradeRows as $idx => $r) {
                 $tid = (int) $r['id'];
                 if ($latestUpdate === null || strcmp((string) $r['updated_at'], $latestUpdate) > 0) {
                     $latestUpdate = (string) $r['updated_at'];
@@ -2615,12 +2838,55 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
                         'labelAm'          => (string) (($mr['material_name_am'] ?? '') !== '' ? $mr['material_name_am'] : ($mr['material_name_en'] ?? '')),
                     ];
                 }
+
+                $items = [];
+                if ($itemStmt !== null) {
+                    $itemStmt->execute([':tid' => $tid]);
+                    foreach ($itemStmt->fetchAll() as $itemIdx => $it) {
+                        $variants = null;
+                        if (!empty($it['variants_json'])) {
+                            $decodedVar = json_decode((string) $it['variants_json'], true);
+                            if (is_array($decodedVar) && !empty($decodedVar)) {
+                                $variants = $decodedVar;
+                            }
+                        }
+                        $itemPayload = [
+                            'id'                 => (string) $it['item_key'],
+                            'sectionCode'        => (string) ($it['section_code'] ?? ''),
+                            'labelEn'            => (string) $it['label_en'],
+                            'labelAm'            => (string) (($it['label_am'] ?? '') !== '' ? $it['label_am'] : $it['label_en']),
+                            'unitType'           => (string) ($it['unit_type'] ?? 'sqm'),
+                            'defaultQtyPer100Sqm' => (float) ($it['default_qty_per_100_sqm'] ?? 0),
+                            'minQty'             => max(1, (int) round((float) ($it['min_qty'] ?? 1))),
+                            'pricingMode'        => ((string) ($it['pricing_mode'] ?? 'etb_range')) === 'quality_quote' ? 'quality_quote' : 'etb_range',
+                            'materialMinPerUnit' => (float) ($it['material_min_per_unit'] ?? 0),
+                            'materialMaxPerUnit' => (float) ($it['material_max_per_unit'] ?? 0),
+                            'laborMinPerUnit'    => (float) ($it['labor_min_per_unit'] ?? 0),
+                            'laborMaxPerUnit'    => (float) ($it['labor_max_per_unit'] ?? 0),
+                            'sortOrder'          => (int) ($it['sort_order'] ?? ($itemIdx + 1)),
+                            'active'             => ((int) ($it['is_active'] ?? 1)) === 1,
+                        ];
+                        if ($variants !== null) {
+                            $itemPayload['variants'] = $variants;
+                        }
+                        if (!empty($it['quality_notes_en'])) {
+                            $itemPayload['qualityNotesEn'] = (string) $it['quality_notes_en'];
+                        }
+                        if (!empty($it['quality_notes_am'])) {
+                            $itemPayload['qualityNotesAm'] = (string) $it['quality_notes_am'];
+                        }
+                        $items[] = $itemPayload;
+                    }
+                }
+
                 $billingMode = (string) ($r['labor_billing_mode'] ?? 'per_day');
                 if ($billingMode !== 'per_sqm' && $billingMode !== 'per_day') {
                     $billingMode = 'per_day';
                 }
+                $sortOrder = max(1, (int) ($r['sort_order'] ?? ($idx + 1)));
                 $trades[] = [
                     'id'               => (string) $r['trade_key'],
+                    'numberCode'       => str_pad((string) $sortOrder, 2, '0', STR_PAD_LEFT),
                     'labelEn'          => (string) $r['label_en'],
                     'labelAm'          => (string) (($r['label_am'] ?? '') !== '' ? $r['label_am'] : $r['label_en']),
                     'laborMinPerDay'   => (float) $r['labor_min_per_day'],
@@ -2633,6 +2899,7 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
                     'active'           => ((int) $r['is_active']) === 1,
                     'sortOrder'        => (int) $r['sort_order'],
                     'materials'        => $materials,
+                    'items'            => $items,
                 ];
             }
 
@@ -2686,6 +2953,8 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
                 . 'WHERE m.id = :id AND m.deleted_at IS NULL LIMIT 1'
             );
 
+            $validUnits = ['sqm', 'meter', 'point', 'set', 'quote'];
+
             $pdo->beginTransaction();
             try {
                 $upsertTrade = $pdo->prepare(
@@ -2706,6 +2975,17 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
                     'INSERT INTO estimator_trade_materials (estimator_trade_id, material_id, category_fallback, units_per_sqm, sort_order) '
                     . 'VALUES (:tid, :mid, :cat, :ups, :ord)'
                 );
+                $delItems = $estimatorItemsReady
+                    ? $pdo->prepare('DELETE FROM estimator_trade_items WHERE estimator_trade_id = :tid')
+                    : null;
+                $insItem = $estimatorItemsReady
+                    ? $pdo->prepare(
+                        'INSERT INTO estimator_trade_items (estimator_trade_id, item_key, section_code, label_en, label_am, unit_type, default_qty_per_100_sqm, min_qty, pricing_mode, material_min_per_unit, material_max_per_unit, labor_min_per_unit, labor_max_per_unit, variants_json, quality_notes_en, quality_notes_am, sort_order, is_active) '
+                        . 'VALUES (:tid, :ik, :sc, :len, :lam, :ut, :dq, :mq, :pm, :mmin, :mmax, :lmin, :lmax, :vj, :qen, :qam, :ord, :act)'
+                    )
+                    : null;
+
+                $savedTradeKeys = [];
 
                 foreach (array_values($tradesInput) as $idx => $t) {
                     $tradeKey = trim((string) ($t['id'] ?? ''));
@@ -2714,6 +2994,9 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
                     if ($tradeKey === '' || $labelEn === '') {
                         throw new RuntimeException('Every estimator trade must have an ID and English label.');
                     }
+                    $truncatedKey = mhfTruncate($tradeKey, 100);
+                    $savedTradeKeys[] = $truncatedKey;
+
                     $lMinD = max(0.0, (float) ($t['laborMinPerDay'] ?? 600));
                     $lMaxD = max($lMinD, (float) ($t['laborMaxPerDay'] ?? max($lMinD, 1000)));
                     $baseDays = max(1, min(365, (int) ($t['baseDays'] ?? 10)));
@@ -2725,7 +3008,7 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
                     $isActive = array_key_exists('active', $t) ? (!empty($t['active']) ? 1 : 0) : 1;
 
                     $upsertTrade->execute([
-                        ':tk'     => mhfTruncate($tradeKey, 100),
+                        ':tk'     => $truncatedKey,
                         ':len'    => mhfTruncate($labelEn, 160),
                         ':lam'    => mhfTruncate($labelAm !== '' ? $labelAm : $labelEn, 160),
                         ':lmin_d' => $lMinD,
@@ -2741,7 +3024,7 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
                         ':uby'    => $uid,
                     ]);
 
-                    $findTradeId->execute([':tk' => mhfTruncate($tradeKey, 100)]);
+                    $findTradeId->execute([':tk' => $truncatedKey]);
                     $tid = (int) $findTradeId->fetchColumn();
                     $delRecipes->execute([':tid' => $tid]);
 
@@ -2773,6 +3056,100 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
                             ':ord' => $rIdx + 1,
                         ]);
                     }
+
+                    if ($delItems !== null && $insItem !== null && is_array($t['items'] ?? null)) {
+                        $delItems->execute([':tid' => $tid]);
+                        $seenItemKeys = [];
+                        foreach (array_values($t['items']) as $iIdx => $it) {
+                            if (!is_array($it)) {
+                                continue;
+                            }
+                            $rawItemKey = mhfTruncate(trim((string) ($it['id'] ?? ('item-' . ($iIdx + 1)))), 100);
+                            $itemEn = mhfTruncate(trim((string) ($it['labelEn'] ?? $rawItemKey)), 191);
+                            if ($rawItemKey === '' || $itemEn === '' || isset($seenItemKeys[$rawItemKey])) {
+                                continue;
+                            }
+                            $seenItemKeys[$rawItemKey] = true;
+                            $itemAm = mhfTruncate(trim((string) ($it['labelAm'] ?? $itemEn)), 191);
+                            if ($itemAm === '') {
+                                $itemAm = $itemEn;
+                            }
+                            $secCode = mhfTruncate(trim((string) ($it['sectionCode'] ?? '')), 20);
+                            $utRaw = (string) ($it['unitType'] ?? 'sqm');
+                            $ut = in_array($utRaw, $validUnits, true) ? $utRaw : 'sqm';
+                            $defQty = max(0.0, (float) ($it['defaultQtyPer100Sqm'] ?? 100));
+                            $minQty = max(1.0, (float) ($it['minQty'] ?? 1));
+                            $pm = ((string) ($it['pricingMode'] ?? 'etb_range')) === 'quality_quote' ? 'quality_quote' : 'etb_range';
+                            $mMin = max(0.0, (float) ($it['materialMinPerUnit'] ?? 0));
+                            $mMax = max($mMin, (float) ($it['materialMaxPerUnit'] ?? $mMin));
+                            $lMin = max(0.0, (float) ($it['laborMinPerUnit'] ?? 0));
+                            $lMax = max($lMin, (float) ($it['laborMaxPerUnit'] ?? $lMin));
+                            $iSort = isset($it['sortOrder']) ? (int) $it['sortOrder'] : ($iIdx + 1);
+                            $iAct = array_key_exists('active', $it) ? (!empty($it['active']) ? 1 : 0) : 1;
+                            $qNotesEn = !empty($it['qualityNotesEn']) ? mhfTruncate(trim((string) $it['qualityNotesEn']), 500) : null;
+                            $qNotesAm = !empty($it['qualityNotesAm']) ? mhfTruncate(trim((string) $it['qualityNotesAm']), 500) : null;
+
+                            $variantsJson = null;
+                            if (is_array($it['variants'] ?? null) && !empty($it['variants'])) {
+                                $cleanVariants = [];
+                                foreach ($it['variants'] as $v) {
+                                    if (!is_array($v)) {
+                                        continue;
+                                    }
+                                    $vId = mhfTruncate(trim((string) ($v['id'] ?? '')), 80);
+                                    $vEn = mhfTruncate(trim((string) ($v['labelEn'] ?? '')), 120);
+                                    if ($vId === '' || $vEn === '') {
+                                        continue;
+                                    }
+                                    $vAm = mhfTruncate(trim((string) ($v['labelAm'] ?? $vEn)), 120);
+                                    $vmMin = max(0.0, (float) ($v['materialMinOverride'] ?? 0));
+                                    $vmMax = max($vmMin, (float) ($v['materialMaxOverride'] ?? $vmMin));
+                                    $vlMin = max(0.0, (float) ($v['laborMinOverride'] ?? 0));
+                                    $vlMax = max($vlMin, (float) ($v['laborMaxOverride'] ?? $vlMin));
+                                    $cleanVariants[] = [
+                                        'id'                  => $vId,
+                                        'labelEn'             => $vEn,
+                                        'labelAm'             => $vAm !== '' ? $vAm : $vEn,
+                                        'materialMinOverride' => $vmMin,
+                                        'materialMaxOverride' => $vmMax,
+                                        'laborMinOverride'    => $vlMin,
+                                        'laborMaxOverride'    => $vlMax,
+                                    ];
+                                }
+                                if (!empty($cleanVariants)) {
+                                    $variantsJson = json_encode($cleanVariants, JSON_UNESCAPED_UNICODE);
+                                }
+                            }
+
+                            $insItem->execute([
+                                ':tid'  => $tid,
+                                ':ik'   => $rawItemKey,
+                                ':sc'   => $secCode,
+                                ':len'  => $itemEn,
+                                ':lam'  => $itemAm,
+                                ':ut'   => $ut,
+                                ':dq'   => $defQty,
+                                ':mq'   => $minQty,
+                                ':pm'   => $pm,
+                                ':mmin' => $mMin,
+                                ':mmax' => $mMax,
+                                ':lmin' => $lMin,
+                                ':lmax' => $lMax,
+                                ':vj'   => $variantsJson,
+                                ':qen'  => $qNotesEn,
+                                ':qam'  => $qNotesAm,
+                                ':ord'  => $iSort,
+                                ':act'  => $iAct,
+                            ]);
+                        }
+                    }
+                }
+
+                if (!empty($savedTradeKeys)) {
+                    $inPlaceholders = implode(', ', array_fill(0, count($savedTradeKeys), '?'));
+                    $archiveSql = "UPDATE estimator_trades SET deleted_at = NOW(), is_active = 0, updated_by = ? WHERE deleted_at IS NULL AND trade_key NOT IN ({$inPlaceholders})";
+                    $archiveStmt = $pdo->prepare($archiveSql);
+                    $archiveStmt->execute(array_merge([$uid], $savedTradeKeys));
                 }
 
                 $upsertSetting = $pdo->prepare(
@@ -2831,7 +3208,7 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
                     }
                 }
 
-                logActivity($pdo, $uid, 'setting', 'estimator', 'estimator-config', 'Updated estimator labor base rates and material recipes');
+                logActivity($pdo, $uid, 'setting', 'estimator', 'estimator-config', 'Updated estimator trades, itemized work rates, and multipliers');
                 $pdo->commit();
                 apiJson($readFullEstimatorConfig());
             } catch (RuntimeException $e) {

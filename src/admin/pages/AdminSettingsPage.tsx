@@ -39,7 +39,8 @@ import {
 
 export default function AdminSettingsPage() {
   const {refreshPublicData} = useAppContext();
-  const {user, isPhpBackend, refreshBadges} = useAdminAuth();
+  const {user, isPhpBackend, backendKind, refreshBadges} = useAdminAuth();
+  const dbLabel = 'MySQL';
   const {showToast} = useToast();
 
   const [settings, setSettings] = useState<SiteSettings | null>(null);
@@ -147,7 +148,7 @@ export default function AdminSettingsPage() {
       setNotifLog((prev) => [entry, ...prev]);
       showToast(
         isPhpBackend
-          ? 'Test alert logged in MySQL Notification Log.'
+          ? `Test alert logged in ${dbLabel} Notification Log.`
           : 'Simulated test email added to Notification Log.',
       );
     } finally {
@@ -207,12 +208,13 @@ export default function AdminSettingsPage() {
         showToast('Unsupported file format. Choose an mhf-backup-v1 JSON backup.', 'error');
         return;
       }
-      const expectedSource = isPhpBackend ? 'mysql' : 'preview';
-      if (parsed.source !== expectedSource) {
+      const isCompatible =
+        backendKind === 'php' ? parsed.source === 'mysql' : parsed.source === 'preview';
+      if (!isCompatible) {
         showToast(
-          expectedSource === 'mysql'
-            ? 'That backup was exported from browser preview mode and cannot be restored into live MySQL.'
-            : 'That backup was exported from MySQL and cannot be restored into browser preview storage.',
+          backendKind !== 'none'
+            ? `That backup (${parsed.source}) does not match your active ${dbLabel} database.`
+            : `That backup was exported from ${parsed.source} and cannot be restored into browser preview storage.`,
           'error',
         );
         return;
@@ -360,7 +362,7 @@ export default function AdminSettingsPage() {
         title="Site Settings & Notifications"
         subtitle={
           isPhpBackend
-            ? 'Owner-only configuration stored in MySQL for company contact details, bilingual hero, social links, team profile, alerts, backup, and reset.'
+            ? `Owner-only configuration stored in ${dbLabel} for company contact details, bilingual hero, social links, team profile, alerts, backup, and reset.`
             : 'Owner-only configuration for company contact details, bilingual hero, team profile, alerts, backup, and reset.'
         }
         actions={
@@ -961,7 +963,7 @@ export default function AdminSettingsPage() {
             </div>
             <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
               {isPhpBackend
-                ? 'Download a full MySQL snapshot (.json), restore from a saved backup, or wipe/reset site and operational data safely while preserving admin user accounts.'
+                ? `Download a full ${dbLabel} snapshot (.json), restore from a saved backup, or wipe/reset site and operational data safely while preserving admin user accounts.`
                 : 'Export a local preview snapshot (.json), restore from a saved backup, or reset all browser preview records while keeping admin logins.'}
             </p>
           </div>
@@ -1217,7 +1219,7 @@ export default function AdminSettingsPage() {
         title="Reset All Data"
         subtitle={
           isPhpBackend
-            ? 'Clear or reset MySQL business data (admin accounts are preserved)'
+            ? `Clear or reset ${dbLabel} business data (admin accounts are preserved)`
             : 'Clear or reset browser preview data (admin accounts are preserved)'
         }
         size="md"

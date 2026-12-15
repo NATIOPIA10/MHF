@@ -1053,8 +1053,23 @@ function loadPublicEstimatorConfig(PDO $pdo): ?array
         . 'ORDER BY etm.sort_order ASC, etm.id ASC'
     );
 
+    $itemStmt = null;
+    try {
+        $pdo->query('SELECT 1 FROM estimator_trade_items LIMIT 0');
+        $itemStmt = $pdo->prepare(
+            'SELECT item_key, section_code, label_en, label_am, unit_type, default_qty_per_100_sqm, '
+            . 'min_qty, pricing_mode, material_min_per_unit, material_max_per_unit, '
+            . 'labor_min_per_unit, labor_max_per_unit, variants_json, quality_notes_en, '
+            . 'quality_notes_am, sort_order, is_active '
+            . 'FROM estimator_trade_items WHERE estimator_trade_id = :tid AND is_active = 1 '
+            . 'ORDER BY sort_order ASC, id ASC'
+        );
+    } catch (Throwable) {
+        $itemStmt = null;
+    }
+
     $trades = [];
-    foreach ($tradeRows as $r) {
+    foreach ($tradeRows as $idx => $r) {
         $tid = (int) $r['id'];
         $recStmt->execute([':tid' => $tid]);
         $materials = [];
@@ -1068,13 +1083,59 @@ function loadPublicEstimatorConfig(PDO $pdo): ?array
             ];
         }
 
+        $items = [];
+        if ($itemStmt !== null) {
+            try {
+                $itemStmt->execute([':tid' => $tid]);
+                foreach ($itemStmt->fetchAll() as $itemIdx => $it) {
+                    $variants = null;
+                    if (!empty($it['variants_json'])) {
+                        $decodedVar = json_decode((string) $it['variants_json'], true);
+                        if (is_array($decodedVar) && !empty($decodedVar)) {
+                            $variants = $decodedVar;
+                        }
+                    }
+                    $itemPayload = [
+                        'id'                 => (string) $it['item_key'],
+                        'sectionCode'        => (string) ($it['section_code'] ?? ''),
+                        'labelEn'            => (string) $it['label_en'],
+                        'labelAm'            => (string) (($it['label_am'] ?? '') !== '' ? $it['label_am'] : $it['label_en']),
+                        'unitType'           => (string) ($it['unit_type'] ?? 'sqm'),
+                        'defaultQtyPer100Sqm' => (float) ($it['default_qty_per_100_sqm'] ?? 0),
+                        'minQty'             => max(1, (int) round((float) ($it['min_qty'] ?? 1))),
+                        'pricingMode'        => ((string) ($it['pricing_mode'] ?? 'etb_range')) === 'quality_quote' ? 'quality_quote' : 'etb_range',
+                        'materialMinPerUnit' => (float) ($it['material_min_per_unit'] ?? 0),
+                        'materialMaxPerUnit' => (float) ($it['material_max_per_unit'] ?? 0),
+                        'laborMinPerUnit'    => (float) ($it['labor_min_per_unit'] ?? 0),
+                        'laborMaxPerUnit'    => (float) ($it['labor_max_per_unit'] ?? 0),
+                        'sortOrder'          => (int) ($it['sort_order'] ?? ($itemIdx + 1)),
+                        'active'             => ((int) ($it['is_active'] ?? 1)) === 1,
+                    ];
+                    if ($variants !== null) {
+                        $itemPayload['variants'] = $variants;
+                    }
+                    if (!empty($it['quality_notes_en'])) {
+                        $itemPayload['qualityNotesEn'] = (string) $it['quality_notes_en'];
+                    }
+                    if (!empty($it['quality_notes_am'])) {
+                        $itemPayload['qualityNotesAm'] = (string) $it['quality_notes_am'];
+                    }
+                    $items[] = $itemPayload;
+                }
+            } catch (Throwable) {
+                $items = [];
+            }
+        }
+
         $billingMode = (string) ($r['labor_billing_mode'] ?? 'per_day');
         if ($billingMode !== 'per_sqm' && $billingMode !== 'per_day') {
             $billingMode = 'per_day';
         }
+        $sortOrder = max(1, (int) ($r['sort_order'] ?? ($idx + 1)));
 
         $trades[] = [
             'id'               => (string) $r['trade_key'],
+            'numberCode'       => str_pad((string) $sortOrder, 2, '0', STR_PAD_LEFT),
             'labelEn'          => (string) $r['label_en'],
             'labelAm'          => (string) (($r['label_am'] ?? '') !== '' ? $r['label_am'] : $r['label_en']),
             'laborMinPerDay'   => (float) $r['labor_min_per_day'],
@@ -1087,6 +1148,7 @@ function loadPublicEstimatorConfig(PDO $pdo): ?array
             'active'           => ((int) $r['is_active']) === 1,
             'sortOrder'        => (int) $r['sort_order'],
             'materials'        => $materials,
+            'items'            => $items,
         ];
     }
 

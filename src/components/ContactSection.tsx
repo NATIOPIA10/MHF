@@ -1,8 +1,9 @@
-import {type FormEvent, useEffect, useRef, useState} from 'react';
-import {AlertCircle, CheckCircle2, Mail, Phone, Send} from 'lucide-react';
+import {type FormEvent, useEffect, useMemo, useRef, useState} from 'react';
+import {AlertCircle, CheckCircle2, Mail, MapPin, Phone, Send} from 'lucide-react';
 import {AnimatePresence, motion} from 'motion/react';
 import {useAppContext} from '../context/AppContext';
 import {submitPublicInquiryToPhp} from '../admin/api/phpApi';
+import {DEFAULT_ESTIMATOR_CONFIG} from '../data/finishingData';
 import {SocialLinks} from './SocialLinks';
 
 interface ContactSectionProps {
@@ -13,28 +14,69 @@ interface ContactSectionProps {
   focusTrigger: number;
 }
 
-const TRADE_OPTIONS = [
-  {id: 'Aluminum & Metal Works', labelEn: 'Aluminum & Metal', labelAm: 'አልሙኒየምና ብረታ ብረት'},
-  {id: 'Painting & Decorative Works', labelEn: 'Painting & Decorative', labelAm: 'ቀለምና ማስዋቢያ'},
-  {id: 'Cornice & Gypsum Works', labelEn: 'Cornice & Gypsum', labelAm: 'ኮርኒስና ጂፕሰም'},
-  {id: 'Electrical & Lighting', labelEn: 'Electrical & Lighting', labelAm: 'ኤሌክትሪክና መብራት'},
-  {id: 'Plumbing & Water Line', labelEn: 'Plumbing & Water Line', labelAm: 'ቧንቧና የውሃ መስመር'},
-  {id: 'Floor & Wall Tiling', labelEn: 'Floor & Wall Tiling', labelAm: 'የወለልና ግድግዳ ንጣፍ'},
-  {id: 'Full Turnkey Finishing', labelEn: 'Full Finishing', labelAm: 'አጠቃላይ ፊኒሺንግ'},
-];
-
 const PROPERTY_TYPES = [
-  {value: 'Apartment', labelEn: 'Apartment / Condo', labelAm: 'አፓርትመንት / ኮንዶሚኒየም'},
-  {value: 'Villa', labelEn: 'Private Villa / House', labelAm: 'ቪላ / የግል መኖሪያ ቤት'},
-  {value: 'Commercial', labelEn: 'G+3–G+5 / Commercial Building', labelAm: 'G+3–G+5 / የንግድ ህንፃ'},
+  {value: 'Condominium', labelEn: 'Condominium', labelAm: 'ኮንዶሚኒየም'},
+  {value: 'Apartment', labelEn: 'Apartment', labelAm: 'አፓርትመንት'},
+  {value: 'Villa', labelEn: 'Private Villa / House', labelAm: 'ቪላ / የግል መኖሪያ'},
+  {value: 'G+1 / G+2', labelEn: 'G+1 / G+2 Building', labelAm: 'G+1 / G+2 ህንፃ'},
+  {value: 'G+3+', labelEn: 'G+3 / G+4 / G+5+ Building', labelAm: 'G+3 / G+4 / G+5+ ህንፃ'},
+  {value: 'Commercial', labelEn: 'Commercial / Office / Shop', labelAm: 'የንግድ / ቢሮ / ሱቅ'},
   {value: 'Land', labelEn: 'Land / Plot', labelAm: 'መሬት / ቦታ'},
   {value: 'Renovation', labelEn: 'Remodel / Renovation', labelAm: 'እድሳት'},
+];
+
+const PROPERTY_CATEGORIES = [
+  {value: 'Residential', labelEn: 'Residential', labelAm: 'የመኖሪያ'},
+  {value: 'Commercial', labelEn: 'Commercial', labelAm: 'የንግድ'},
+  {value: 'Mixed-Use', labelEn: 'Mixed-Use', labelAm: 'ድብልቅ (መኖሪያና ንግድ)'},
+] as const;
+
+const DESIRED_STYLES = [
+  {
+    value: 'Medium / Standard',
+    labelEn: 'Medium / Standard',
+    labelAm: 'መካከለኛ / መደበኛ',
+    hintEn: 'Clean, durable modern finishes',
+    hintAm: 'ጥራት ያለው መደበኛ ፊኒሺንግ',
+  },
+  {
+    value: 'Classic',
+    labelEn: 'Classic',
+    labelAm: 'ክላሲክ (Classic)',
+    hintEn: 'Timeless cornice, moldings & warm tones',
+    hintAm: 'ኮርኒስ እና ባህላዊ-ዘመናዊ ውበት',
+  },
+  {
+    value: 'Luxury',
+    labelEn: 'Luxury',
+    labelAm: 'ላግዠሪ / ልዩ (Luxury)',
+    hintEn: 'Imported stone, designer lights & ADOLIS/SILCOT',
+    hintAm: 'ልዩ የውጭ ማቴሪያሎች እና ዲኮሬቲቭ ስራ',
+  },
+] as const;
+
+const LOCATION_SUGGESTIONS = [
+  'Addis Ababa — Bole',
+  'Addis Ababa — Lebu',
+  'Addis Ababa — CMC',
+  'Addis Ababa — Ayat',
+  'Addis Ababa — Jemo',
+  'Addis Ababa — Bulbula',
+  'Addis Ababa — Gerji',
+  'Addis Ababa — Piazza',
+  'Adama',
+  'Dire Dawa',
+  'Ambo',
+  'Harar',
+  'Hawassa',
 ];
 
 interface FormErrors {
   name?: string;
   phone?: string;
   email?: string;
+  siteLocation?: string;
+  areaSize?: string;
   trades?: string;
 }
 
@@ -48,6 +90,33 @@ export function ContactSection({
   const {publicData, isPhpBackend, prefilledInquiryMeta, clearPrefilledInquiryMeta} = useAppContext();
   const brand = publicData.brand;
   const nameInputRef = useRef<HTMLInputElement>(null);
+
+  const tradeOptions = useMemo(() => {
+    const sourceTrades =
+      publicData.estimatorConfig.trades.length > 0
+        ? publicData.estimatorConfig.trades
+        : DEFAULT_ESTIMATOR_CONFIG.trades;
+    const active = sourceTrades
+      .filter((t) => t.active !== false)
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map((t, idx) => ({
+        id: t.id,
+        numberCode: t.numberCode?.trim() || String(t.sortOrder || idx + 1).padStart(2, '0'),
+        labelEn: t.labelEn,
+        labelAm: t.labelAm,
+      }));
+    return [
+      ...active,
+      {
+        id: 'Full Turnkey Finishing',
+        numberCode: '',
+        labelEn: 'Full Turnkey Finishing (All 10)',
+        labelAm: 'ሙሉ ፊኒሺንግ (ሁሉም 10)',
+      },
+    ];
+  }, [publicData.estimatorConfig.trades]);
+
+  const defaultTradeId = tradeOptions[0]?.id ?? 'gypsum-board';
 
   const gmName = (lang === 'en' ? brand.generalManagerEn : brand.generalManagerAm).trim();
   const gmRole =
@@ -65,30 +134,58 @@ export function ContactSection({
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [siteLocation, setSiteLocation] = useState('');
   const [propertyType, setPropertyType] = useState('Apartment');
+  const [propertyCategory, setPropertyCategory] = useState('Residential');
   const [areaSize, setAreaSize] = useState('');
+  const [desiredStyle, setDesiredStyle] = useState('Medium / Standard');
   const [inquiryType, setInquiryType] = useState<'quote' | 'property'>('quote');
   const [linkedPropertyId, setLinkedPropertyId] = useState<string | undefined>(undefined);
-  const [selectedTrades, setSelectedTrades] = useState<string[]>(['Cornice & Gypsum Works']);
+  const [selectedTrades, setSelectedTrades] = useState<string[]>([defaultTradeId]);
   const [message, setMessage] = useState('');
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
 
+  // Sync initial selection when estimatorConfig loads asynchronously
+  useEffect(() => {
+    const validIds = new Set(tradeOptions.map((t) => t.id));
+    setSelectedTrades((prev) => {
+      const valid = prev.filter((id) => validIds.has(id));
+      return valid.length > 0 ? valid : [defaultTradeId];
+    });
+  }, [tradeOptions, defaultTradeId]);
+
   useEffect(() => {
     if (preselectedService) {
       const normalized = preselectedService.toLowerCase();
-      const match = TRADE_OPTIONS.find((t) => {
-        const keywords = t.id.toLowerCase().split(/[\s&]+/).filter((w) => w.length > 2);
-        return keywords.some((kw) => normalized.includes(kw));
-      }) ?? (normalized.includes('ceramic') ? TRADE_OPTIONS[5] : undefined);
+      const match =
+        tradeOptions.find((t) => t.id.toLowerCase() === normalized) ??
+        tradeOptions.find((t) => t.labelEn.toLowerCase() === normalized) ??
+        tradeOptions.find((t) => {
+          const keywords = t.labelEn
+            .toLowerCase()
+            .split(/[\s&/(),]+/)
+            .filter((w) => w.length > 2);
+          return keywords.some((kw) => normalized.includes(kw));
+        }) ??
+        (normalized.includes('aluminum')
+          ? tradeOptions.find((t) => t.id === 'aluminium-window-door')
+          : normalized.includes('plumbing')
+            ? tradeOptions.find((t) => t.id === 'sanitary-work')
+            : normalized.includes('paint')
+              ? tradeOptions.find((t) => t.id === 'internal-painting')
+              : normalized.includes('tile') || normalized.includes('tiling')
+                ? tradeOptions.find((t) => t.id === 'ceramic-skirting')
+                : undefined);
+
       if (match) {
         setSelectedTrades((prev) => (prev.includes(match.id) ? prev : [...prev, match.id]));
       }
       setSubmittedRef(null);
     }
-  }, [preselectedService]);
+  }, [preselectedService, tradeOptions]);
 
   useEffect(() => {
     if (messageTrigger > 0 && prefilledMessage) {
@@ -104,8 +201,17 @@ export function ContactSection({
       if (prefilledInquiryMeta.propertyType) {
         setPropertyType(prefilledInquiryMeta.propertyType);
       }
+      if (prefilledInquiryMeta.propertyCategory) {
+        setPropertyCategory(prefilledInquiryMeta.propertyCategory);
+      }
+      if (prefilledInquiryMeta.siteLocation) {
+        setSiteLocation(prefilledInquiryMeta.siteLocation);
+      }
       if (prefilledInquiryMeta.areaSqm !== undefined) {
         setAreaSize(prefilledInquiryMeta.areaSqm);
+      }
+      if (prefilledInquiryMeta.desiredStyle) {
+        setDesiredStyle(prefilledInquiryMeta.desiredStyle);
       }
       setSubmittedRef(null);
     } else if (prefilledInquiryMeta?.inquiryType === 'quote') {
@@ -114,11 +220,20 @@ export function ContactSection({
       if (prefilledInquiryMeta.propertyType) {
         setPropertyType(prefilledInquiryMeta.propertyType);
       }
+      if (prefilledInquiryMeta.propertyCategory) {
+        setPropertyCategory(prefilledInquiryMeta.propertyCategory);
+      }
+      if (prefilledInquiryMeta.siteLocation) {
+        setSiteLocation(prefilledInquiryMeta.siteLocation);
+      }
       if (prefilledInquiryMeta.areaSqm !== undefined) {
         setAreaSize(prefilledInquiryMeta.areaSqm);
       }
+      if (prefilledInquiryMeta.desiredStyle) {
+        setDesiredStyle(prefilledInquiryMeta.desiredStyle);
+      }
       if (prefilledInquiryMeta.trades && prefilledInquiryMeta.trades.length > 0) {
-        const validIds = new Set(TRADE_OPTIONS.map((t) => t.id));
+        const validIds = new Set(tradeOptions.map((t) => t.id));
         const filtered = prefilledInquiryMeta.trades.filter((t) => validIds.has(t));
         if (filtered.length > 0) {
           setSelectedTrades(filtered);
@@ -129,7 +244,7 @@ export function ContactSection({
       setInquiryType('quote');
       setLinkedPropertyId(undefined);
     }
-  }, [prefilledInquiryMeta, messageTrigger]);
+  }, [prefilledInquiryMeta, messageTrigger, tradeOptions]);
 
   useEffect(() => {
     if (focusTrigger > 0) {
@@ -139,6 +254,15 @@ export function ContactSection({
     }
   }, [focusTrigger]);
 
+  const handlePropertyTypeChange = (nextType: string) => {
+    setPropertyType(nextType);
+    if (nextType === 'Commercial') {
+      setPropertyCategory('Commercial');
+    } else if (nextType === 'Condominium' || nextType === 'Apartment' || nextType === 'Villa') {
+      setPropertyCategory('Residential');
+    }
+  };
+
   const toggleTrade = (tradeId: string) => {
     setSelectedTrades((prev) =>
       prev.includes(tradeId) ? prev.filter((item) => item !== tradeId) : [...prev, tradeId],
@@ -147,6 +271,19 @@ export function ContactSection({
       setErrors((prev) => ({...prev, trades: undefined}));
     }
   };
+
+  const tradeLabelMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const opt of tradeOptions) {
+      const label = opt.numberCode
+        ? `${opt.numberCode}. ${lang === 'en' ? opt.labelEn : opt.labelAm}`
+        : lang === 'en'
+          ? opt.labelEn
+          : opt.labelAm;
+      map.set(opt.id, label);
+    }
+    return map;
+  }, [tradeOptions, lang]);
 
   const validate = (): boolean => {
     const nextErrors: FormErrors = {};
@@ -169,9 +306,28 @@ export function ContactSection({
         lang === 'en' ? 'Please enter a valid email address.' : 'እባክዎ ትክክለኛ ኢሜይል ያስገቡ።';
     }
 
+    if (inquiryType !== 'property' && siteLocation.trim().length < 2) {
+      nextErrors.siteLocation =
+        lang === 'en'
+          ? 'Please enter the site location (e.g. Addis Ababa, Adama, Dire Dawa).'
+          : 'እባክዎ የግንባታው ቦታ ይግለጹ (ለምሳሌ አዲስ አበባ፣ አዳማ፣ ድሬዳዋ)።';
+    }
+
+    if (inquiryType !== 'property') {
+      const parsedArea = Number(areaSize.trim());
+      if (!areaSize.trim() || !Number.isFinite(parsedArea) || parsedArea <= 0) {
+        nextErrors.areaSize =
+          lang === 'en'
+            ? 'Please fill in the building footprint area in m².'
+            : 'እባክዎ የህንፃውን ስፋት በm² ያስገቡ።';
+      }
+    }
+
     if (inquiryType !== 'property' && selectedTrades.length === 0) {
       nextErrors.trades =
-        lang === 'en' ? 'Select at least one finishing service.' : 'ቢያንስ አንድ የስራ አይነት ይምረጡ።';
+        lang === 'en'
+          ? 'Select at least one service in your scope of work.'
+          : 'በሚፈልጉት የስራ ወሰን ውስጥ ቢያንስ አንድ አገልግሎት ይምረጡ።';
     }
 
     setErrors(nextErrors);
@@ -184,6 +340,10 @@ export function ContactSection({
 
     setSubmitError(null);
 
+    const submittedTradeLabels = selectedTrades.map((id) => tradeLabelMap.get(id) ?? id);
+    const trimmedLocation = siteLocation.trim();
+    const trimmedArea = areaSize.trim();
+
     if (isPhpBackend) {
       setSubmitting(true);
       try {
@@ -193,14 +353,17 @@ export function ContactSection({
           customerName: name.trim(),
           phone: phone.trim(),
           email: email.trim() || undefined,
-          trades: selectedTrades,
+          siteLocation: trimmedLocation || undefined,
+          trades: submittedTradeLabels,
           propertyType,
-          areaSqm: areaSize.trim() || undefined,
+          propertyCategory,
+          areaSqm: trimmedArea || undefined,
+          desiredStyle,
           message:
             message.trim() ||
             (inquiryType === 'property'
               ? 'Property viewing / purchase inquiry submitted via website.'
-              : 'Quote inquiry submitted via website.'),
+              : `Construction services inquiry — ${submittedTradeLabels.join(', ')}`),
           sourcePage:
             linkedPropertyId && inquiryType === 'property'
               ? `/properties/${linkedPropertyId}`
@@ -231,12 +394,16 @@ export function ContactSection({
     setName('');
     setPhone('');
     setEmail('');
+    setSiteLocation('');
+    setPropertyType('Apartment');
+    setPropertyCategory('Residential');
     setAreaSize('');
+    setDesiredStyle('Medium / Standard');
     setMessage('');
     setInquiryType('quote');
     setLinkedPropertyId(undefined);
     clearPrefilledInquiryMeta();
-    setSelectedTrades(['Cornice & Gypsum Works']);
+    setSelectedTrades([defaultTradeId]);
     setErrors({});
     setSubmitError(null);
     setSubmittedRef(null);
@@ -249,7 +416,9 @@ export function ContactSection({
         <div className="flex flex-col justify-between rounded-2xl border border-white/60 bg-[#FAF9F6]/72 p-5 shadow-sm backdrop-blur-md sm:p-7 lg:col-span-5 dark:rounded-none dark:border-0 dark:bg-transparent dark:p-0 dark:shadow-none dark:backdrop-blur-none">
           <div>
             <p className="text-xs font-medium tracking-wide text-[#A16207] dark:text-[#FACC15]">
-              {lang === 'en' ? 'Project Consultation' : 'የፕሮጀክት ምክክር'}
+              {lang === 'en'
+                ? 'Inquiry for Construction Services'
+                : 'የግንባታ እና ፊኒሺንግ አገልግሎት መጠየቂያ'}
             </p>
             <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#141413] sm:text-4xl [text-wrap:balance] dark:text-white">
               {lang === 'en'
@@ -258,8 +427,8 @@ export function ContactSection({
             </h2>
             <p className="mt-4 text-sm leading-relaxed text-stone-600 sm:text-base dark:text-stone-300">
               {lang === 'en'
-                ? 'Share your room measurements, finishing scope, or renovation timeline. Our team reviews every inquiry and responds promptly for on-site inspection.'
-                : 'የቤትዎን ስፋትና የሚፈልጉትን የፊኒሺንግ አይነት ይላኩልን። ቡድናችን በአጭር ጊዜ ውስጥ በመመለስ የቦታ ጉብኝትና የዋጋ ግምት ያዘጋጃል።'}
+                ? 'Share your site location, property type, building footprint area (m²), desired style, and scope of work. Our engineering team reviews every inquiry and responds promptly for on-site inspection.'
+                : 'የቦታውን አድራሻ፣ የህንፃውን አይነት፣ የመሬት ስፋቱን (m²)፣ የሚፈልጉትን ስታይል እና የሥራ ወሰን ይላኩልን። የምህንድስና ቡድናችን በአጭር ጊዜ ውስጥ በመመለስ የቦታ ጉብኝትና የዋጋ ግምት ያዘጋጃል።'}
             </p>
 
             <div className="mt-8 space-y-5 border-t border-stone-200 pt-6 dark:border-stone-800">
@@ -395,8 +564,8 @@ export function ContactSection({
                   </h3>
                   <p className="mt-2 text-sm leading-relaxed text-stone-600 dark:text-stone-300">
                     {lang === 'en'
-                      ? 'Your finishing request is ready. You can also reach our site supervisor immediately by calling the direct line below with your reference number.'
-                      : 'የፊኒሺንግ ጥያቄዎ ተዘጋጅቷል። ለፈጣን ምላሽ ከታች ባለው ስልክ ቁጥር በመደወል የማጣቀሻ ቁጥርዎን ማሳወቅ ይችላሉ።'}
+                      ? 'Your construction service inquiry is ready. You can also reach our site supervisor immediately by calling the direct line below with your reference number.'
+                      : 'የግንባታና ፊኒሺንግ ጥያቄዎ ተዘጋጅቷል። ለፈጣን ምላሽ ከታች ባለው ስልክ ቁጥር በመደወል የማጣቀሻ ቁጥርዎን ማሳወቅ ይችላሉ።'}
                   </p>
 
                   <div className="mt-6 rounded-xl border border-[#0284C7]/45 bg-[#E0F2FE]/70 p-4 text-sm backdrop-blur-sm dark:border-[#38BDF8]/45 dark:bg-[#38BDF8]/[0.14]">
@@ -409,18 +578,33 @@ export function ContactSection({
                       </span>
                     </div>
                     <div className="mt-3 space-y-1.5 text-xs text-stone-600 dark:text-stone-300">
+                      {siteLocation.trim() && (
+                        <p>
+                          <strong className="font-medium text-stone-800 dark:text-stone-100">
+                            {lang === 'en' ? 'Site Location: ' : 'የቦታ አድራሻ: '}
+                          </strong>
+                          {siteLocation.trim()}
+                        </p>
+                      )}
                       <p>
                         <strong className="font-medium text-stone-800 dark:text-stone-100">
-                          {lang === 'en' ? 'Trades: ' : 'የስራ አይነቶች: '}
+                          {lang === 'en' ? 'Property & Footprint: ' : 'የህንፃ አይነት እና ስፋት: '}
                         </strong>
-                        {selectedTrades.join(', ')}
+                        {propertyType}
+                        {propertyCategory ? ` (${propertyCategory})` : ''}
+                        {areaSize ? ` · ${areaSize} m²` : ''}
                       </p>
                       <p>
                         <strong className="font-medium text-stone-800 dark:text-stone-100">
-                          {lang === 'en' ? 'Property: ' : 'የቤት አይነት: '}
+                          {lang === 'en' ? 'Desired Style: ' : 'የሚፈለገው ስታይል: '}
                         </strong>
-                        {propertyType}
-                        {areaSize ? ` · ${areaSize} m²` : ''}
+                        {desiredStyle}
+                      </p>
+                      <p>
+                        <strong className="font-medium text-stone-800 dark:text-stone-100">
+                          {lang === 'en' ? 'Scope of Work: ' : 'የሥራ ወሰን: '}
+                        </strong>
+                        {selectedTrades.map((id) => tradeLabelMap.get(id) ?? id).join(', ')}
                       </p>
                       <p>
                         <strong className="font-medium text-stone-800 dark:text-stone-100">
@@ -463,7 +647,21 @@ export function ContactSection({
                   noValidate
                   className="space-y-5"
                 >
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="border-b border-stone-200 pb-3 dark:border-stone-800">
+                    <h3 className="font-display text-lg font-semibold text-[#141413] dark:text-white">
+                      {lang === 'en'
+                        ? 'Inquiry for Construction Services'
+                        : 'የግንባታ እና ፊኒሺንግ አገልግሎት መጠየቂያ'}
+                    </h3>
+                    <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
+                      {lang === 'en'
+                        ? 'Fill in your site location, property details, building footprint (m²), desired style, and required scope.'
+                        : 'የግንባታውን ቦታ፣ የህንፃውን አይነት፣ የመሬት ስፋቱን (m²)፣ ስታይል እና የሚፈልጉትን ሥራ ይሙሉ።'}
+                    </p>
+                  </div>
+
+                  {/* Contact Person */}
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div>
                       <label htmlFor="contact-name" className="block text-xs font-medium text-stone-700 dark:text-stone-300">
                         {lang === 'en' ? 'Full Name *' : 'ሙሉ ስም *'}
@@ -518,43 +716,8 @@ export function ContactSection({
                         </p>
                       )}
                     </div>
-                  </div>
 
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <div className="sm:col-span-1">
-                      <label htmlFor="contact-property" className="block text-xs font-medium text-stone-700 dark:text-stone-300">
-                        {lang === 'en' ? 'Property Type' : 'የቤት አይነት'}
-                      </label>
-                      <select
-                        id="contact-property"
-                        value={propertyType}
-                        onChange={(e) => setPropertyType(e.target.value)}
-                        className="mt-1.5 min-h-[44px] w-full rounded-lg border border-stone-900/15 bg-white/50 px-3 py-2.5 text-base text-[#141413] outline-none transition-colors focus:border-[#141413] sm:text-sm dark:border-white/15 dark:bg-[#171715] dark:text-white dark:focus:border-[#FACC15]"
-                      >
-                        {PROPERTY_TYPES.map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {lang === 'en' ? opt.labelEn : opt.labelAm}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div className="sm:col-span-1">
-                      <label htmlFor="contact-area" className="block text-xs font-medium text-stone-700 dark:text-stone-300">
-                        {lang === 'en' ? 'Approx. Area (m²)' : 'የቦታ ስፋት (m²)'}
-                      </label>
-                      <input
-                        id="contact-area"
-                        type="text"
-                        inputMode="numeric"
-                        value={areaSize}
-                        onChange={(e) => setAreaSize(e.target.value)}
-                        placeholder="e.g. 120"
-                        className="mt-1.5 min-h-[44px] w-full rounded-lg border border-stone-900/15 bg-white/50 px-3.5 py-2.5 text-base text-[#141413] tabular-nums outline-none transition-colors placeholder:text-stone-400 focus:border-[#141413] sm:text-sm dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-stone-500 dark:focus:border-[#FACC15]"
-                      />
-                    </div>
-
-                    <div className="sm:col-span-1">
+                    <div>
                       <label htmlFor="contact-email" className="block text-xs font-medium text-stone-700 dark:text-stone-300">
                         {lang === 'en' ? 'Email (Optional)' : 'ኢሜይል (አማራጭ)'}
                       </label>
@@ -582,12 +745,141 @@ export function ContactSection({
                     </div>
                   </div>
 
+                  {/* 1. Location of the site & Footprint Area */}
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
+                    <div className="sm:col-span-7">
+                      <label htmlFor="contact-site-location" className="block text-xs font-medium text-stone-700 dark:text-stone-300">
+                        {lang === 'en'
+                          ? `1. Location of the site${inquiryType !== 'property' ? ' *' : ''}`
+                          : `1. የግንባታው ቦታ${inquiryType !== 'property' ? ' *' : ''}`}
+                      </label>
+                      <div className="relative mt-1.5">
+                        <MapPin className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-stone-400" />
+                        <input
+                          id="contact-site-location"
+                          type="text"
+                          list="mhf-site-locations"
+                          value={siteLocation}
+                          onChange={(e) => {
+                            setSiteLocation(e.target.value);
+                            if (errors.siteLocation) setErrors((p) => ({...p, siteLocation: undefined}));
+                          }}
+                          placeholder={
+                            lang === 'en'
+                              ? 'e.g. Addis Ababa (Lebu / Bole), Adama, Dire Dawa'
+                              : 'ለምሳሌ አዲስ አበባ (ለቡ / ቦሌ)፣ አዳማ፣ ድሬዳዋ'
+                          }
+                          className={`min-h-[44px] w-full rounded-lg border py-2.5 pr-3.5 pl-9 text-base text-[#141413] outline-none transition-colors placeholder:text-stone-400 focus:border-[#141413] sm:text-sm dark:text-white dark:placeholder:text-stone-500 dark:focus:border-[#FACC15] ${
+                            errors.siteLocation
+                              ? 'border-red-500 bg-red-50/40 dark:border-red-500/80 dark:bg-red-950/30'
+                              : 'border-stone-900/15 bg-white/50 dark:border-white/15 dark:bg-white/[0.04]'
+                          }`}
+                        />
+                        <datalist id="mhf-site-locations">
+                          {LOCATION_SUGGESTIONS.map((loc) => (
+                            <option key={loc} value={loc} />
+                          ))}
+                        </datalist>
+                      </div>
+                      {errors.siteLocation && (
+                        <p className="mt-1.5 flex items-center gap-1 text-xs text-red-600 dark:text-red-400">
+                          <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                          <span>{errors.siteLocation}</span>
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="sm:col-span-5">
+                      <label htmlFor="contact-area" className="block text-xs font-medium text-stone-700 dark:text-stone-300">
+                        {lang === 'en'
+                          ? `3. Footprint area of the building (m²)${inquiryType !== 'property' ? ' *' : ''}`
+                          : `3. የህንፃው የመሬት ስፋት (m²)${inquiryType !== 'property' ? ' *' : ''}`}
+                      </label>
+                      <input
+                        id="contact-area"
+                        type="number"
+                        min={1}
+                        step="any"
+                        inputMode="decimal"
+                        value={areaSize}
+                        onChange={(e) => {
+                          setAreaSize(e.target.value);
+                          if (errors.areaSize) setErrors((p) => ({...p, areaSize: undefined}));
+                        }}
+                        placeholder={
+                          lang === 'en' ? 'Please fill in (e.g. 120)' : 'እባክዎ ይሙሉ (ለምሳሌ 120)'
+                        }
+                        className={`mt-1.5 min-h-[44px] w-full rounded-lg border px-3.5 py-2.5 text-base text-[#141413] tabular-nums outline-none transition-colors placeholder:text-stone-400 focus:border-[#141413] sm:text-sm dark:text-white dark:placeholder:text-stone-500 dark:focus:border-[#FACC15] ${
+                          errors.areaSize
+                            ? 'border-red-500 bg-red-50/40 dark:border-red-500/80 dark:bg-red-950/30'
+                            : 'border-stone-900/15 bg-white/50 dark:border-white/15 dark:bg-white/[0.04]'
+                        }`}
+                      />
+                      {errors.areaSize && (
+                        <p className="mt-1.5 flex items-center gap-1 text-xs text-red-600 dark:text-red-400">
+                          <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                          <span>{errors.areaSize}</span>
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* 2. Type of property & Residential / Commercial usage */}
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
+                    <div className="sm:col-span-6">
+                      <label htmlFor="contact-property" className="block text-xs font-medium text-stone-700 dark:text-stone-300">
+                        {lang === 'en' ? '2. Type of property' : '2. የህንፃው አይነት'}
+                      </label>
+                      <select
+                        id="contact-property"
+                        value={propertyType}
+                        onChange={(e) => handlePropertyTypeChange(e.target.value)}
+                        className="mt-1.5 min-h-[44px] w-full rounded-lg border border-stone-900/15 bg-white/50 px-3 py-2.5 text-base text-[#141413] outline-none transition-colors focus:border-[#141413] sm:text-sm dark:border-white/15 dark:bg-[#171715] dark:text-white dark:focus:border-[#FACC15]"
+                      >
+                        {PROPERTY_TYPES.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {lang === 'en' ? opt.labelEn : opt.labelAm}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="sm:col-span-6">
+                      <span className="block text-xs font-medium text-stone-700 dark:text-stone-300">
+                        {lang === 'en' ? 'Property usage (Residential / Commercial)' : 'የህንፃው አገልግሎት (መኖሪያ / ንግድ)'}
+                      </span>
+                      <div className="mt-1.5 grid grid-cols-3 gap-2">
+                        {PROPERTY_CATEGORIES.map((cat) => {
+                          const active = propertyCategory === cat.value;
+                          return (
+                            <button
+                              key={cat.value}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => setPropertyCategory(cat.value)}
+                              className={`min-h-[44px] rounded-lg border px-2.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                                active
+                                  ? 'border-[#141413] bg-[#141413] text-white dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
+                                  : 'border-stone-900/15 bg-white/50 text-stone-700 hover:border-[#0284C7]/75 hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-white/15 dark:bg-white/[0.04] dark:text-stone-300 dark:hover:bg-white/[0.08]'
+                              }`}
+                            >
+                              {lang === 'en' ? cat.labelEn : cat.labelAm}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 4. Scope of work required */}
                   <div>
                     <span className="block text-xs font-medium text-stone-700 dark:text-stone-300">
-                      {lang === 'en' ? 'Finishing Services Needed *' : 'የሚፈልጉት የስራ አይነት *'}
+                      {lang === 'en'
+                        ? '4. Scope of work required (please specify the services you need) *'
+                        : '4. የሚፈለገው የሥራ ወሰን (የሚፈልጉትን አገልግሎት ይምረጡ) *'}
                     </span>
-                    <div className="mt-2 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-                      {TRADE_OPTIONS.map((trade) => {
+                    <div className="mt-2 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
+                      {tradeOptions.map((trade) => {
                         const checked = selectedTrades.includes(trade.id);
                         return (
                           <button
@@ -601,6 +893,17 @@ export function ContactSection({
                                 : 'border-stone-900/15 bg-white/50 text-stone-700 hover:border-[#0284C7]/75 hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] dark:border-white/15 dark:bg-white/[0.04] dark:text-stone-300 dark:hover:border-stone-500 dark:hover:bg-white/[0.08] dark:hover:text-stone-100'
                             }`}
                           >
+                            {trade.numberCode ? (
+                              <span
+                                className={`mr-1.5 tabular-nums ${
+                                  checked
+                                    ? 'text-[#FACC15] dark:text-[#141413]'
+                                    : 'text-[#A16207] dark:text-[#FACC15]'
+                                }`}
+                              >
+                                {trade.numberCode}.
+                              </span>
+                            ) : null}
                             {lang === 'en' ? trade.labelEn : trade.labelAm}
                           </button>
                         );
@@ -614,19 +917,61 @@ export function ContactSection({
                     )}
                   </div>
 
+                  {/* 5. Desired style */}
+                  <div>
+                    <span className="block text-xs font-medium text-stone-700 dark:text-stone-300">
+                      {lang === 'en'
+                        ? '5. Desired style (Classic, Luxury, or Medium / Standard)'
+                        : '5. የሚፈለገው የፊኒሺንግ ስታይል (Classic / Luxury / መካከለኛ)'}
+                    </span>
+                    <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                      {DESIRED_STYLES.map((style) => {
+                        const active = desiredStyle === style.value;
+                        return (
+                          <button
+                            key={style.value}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setDesiredStyle(style.value)}
+                            className={`rounded-xl border p-3 text-left transition-colors cursor-pointer ${
+                              active
+                                ? 'border-[#CA8A04] bg-amber-50/70 dark:border-[#FACC15] dark:bg-[#FACC15]/12'
+                                : 'border-stone-900/15 bg-white/50 hover:border-[#0284C7]/75 hover:bg-[#E0F2FE]/45 dark:border-white/15 dark:bg-white/[0.04] dark:hover:bg-white/[0.08]'
+                            }`}
+                          >
+                            <p
+                              className={`text-xs font-semibold ${
+                                active
+                                  ? 'text-[#92400E] dark:text-[#FACC15]'
+                                  : 'text-[#141413] dark:text-white'
+                              }`}
+                            >
+                              {lang === 'en' ? style.labelEn : style.labelAm}
+                            </p>
+                            <p className="mt-0.5 text-[11px] leading-snug text-stone-500 dark:text-stone-400">
+                              {lang === 'en' ? style.hintEn : style.hintAm}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                   <div>
                     <label htmlFor="contact-message" className="block text-xs font-medium text-stone-700 dark:text-stone-300">
-                      {lang === 'en' ? 'Project Notes & Location' : 'የፕሮጀክቱ ዝርዝርና አድራሻ'}
+                      {lang === 'en'
+                        ? 'Scope Details, Number of Floors/Rooms & Timeline'
+                        : 'ተጨማሪ የሥራ ዝርዝር፣ የፎቅ/ክፍሎች ብዛት እና የጊዜ ሰሌዳ'}
                     </label>
                     <textarea
                       id="contact-message"
-                      rows={3}
+                      rows={message.includes('\n') ? 6 : 3}
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
                       placeholder={
                         lang === 'en'
-                          ? 'Tell us your location (e.g. Lebu, Bole, CMC, Jemo), rooms to finish, and target start date...'
-                          : 'የቤቱን አድራሻ (ለምሳሌ ለቡ፣ ቦሌ፣ ሲኤምሲ፣ ጀሞ) እና መጀመር የሚፈልጉበትን ጊዜ ይግለጹ...'
+                          ? 'Specify additional scope details, floor count (e.g. G+2), rooms to finish, or target start date...'
+                          : 'ተጨማሪ የሥራ ዝርዝር፣ የፎቅ ብዛት (ለምሳሌ G+2) እና መጀመር የሚፈልጉበትን ጊዜ ይግለጹ...'
                       }
                       className="mt-1.5 w-full rounded-lg border border-stone-900/15 bg-white/50 px-3.5 py-2.5 text-base text-[#141413] outline-none transition-colors placeholder:text-stone-400 focus:border-[#141413] sm:text-sm dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-stone-500 dark:focus:border-[#FACC15]"
                     />
@@ -659,7 +1004,7 @@ export function ContactSection({
                             ? 'Sending...'
                             : 'በመላክ ላይ...'
                           : lang === 'en'
-                            ? 'Submit Project Inquiry'
+                            ? 'Submit Construction Inquiry'
                             : 'ጥያቄውን ይላኩ'}
                       </span>
                       <Send className="h-4 w-4 text-[#FACC15] transition-colors group-hover:text-white dark:text-[#141413] dark:group-hover:text-[#141413]" />

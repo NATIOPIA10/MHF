@@ -256,11 +256,13 @@ export function PropertyDetailPage() {
     const mappedPropertyType =
       property.type === 'villa' || property.type === 'townhouse'
         ? 'Villa'
-        : property.type === 'apartment' || property.type === 'condominium'
-          ? 'Apartment'
-          : property.type === 'land'
-            ? 'Land'
-            : 'Commercial';
+        : property.type === 'condominium'
+          ? 'Condominium'
+          : property.type === 'apartment'
+            ? 'Apartment'
+            : property.type === 'land'
+              ? 'Land'
+              : 'Commercial';
     const areaVal =
       property.areaSqm > 0
         ? String(property.areaSqm)
@@ -272,6 +274,8 @@ export function PropertyDetailPage() {
       inquiryType: 'property',
       propertyId: property.id,
       propertyType: mappedPropertyType,
+      propertyCategory: property.type === 'commercial' ? 'Commercial' : 'Residential',
+      siteLocation: [property.location.area, property.location.city].filter(Boolean).join(', '),
       areaSqm: areaVal,
       service: property.finishedByMHF ? 'Full Turnkey Finishing' : undefined,
       message,
