@@ -31,7 +31,7 @@ import type {
   MaterialIconName,
   SupplierPrice,
 } from '../data/materialsData';
-import {daysAgo, formatPrice, isStale} from '../utils/formatters';
+import {daysAgo, formatPrice, isStale, updatePageMeta} from '../utils/formatters';
 
 type SortOption = 'price-asc' | 'price-desc' | 'name-asc' | 'recent';
 type CategoryFilter = 'all' | SupplierCategory;
@@ -148,12 +148,16 @@ export function MaterialsPage() {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
 
-  // Set document title in the active language
+  // Set page title, description, and canonical URL in the active language
   useEffect(() => {
-    document.title =
+    updatePageMeta(
       lang === 'en'
         ? 'Building Materials & Supplier Prices — Modern Home Finishing'
-        : 'የግንባታ ቁሳቁሶች እና የዋጋ ዝርዝር — ሞደርን ሆም ፊኒሺንግ';
+        : 'የግንባታ ቁሳቁሶች እና የዋጋ ዝርዝር — ሞደርን ሆም ፊኒሺንግ',
+      lang === 'en'
+        ? 'Compare verified finishing material prices in ETB across Ethiopian suppliers — gypsum, ceramic tiles, paint, electrical, plumbing, and timber.'
+        : 'የተረጋገጡ የግንባታ እና ፊኒሺንግ ቁሳቁሶችን የገበያ ዋጋ በብር ከአቅራቢዎች ጋር ያነጻጽሩ።',
+    );
   }, [lang]);
 
   // Simulate ~300ms loading state on initial render

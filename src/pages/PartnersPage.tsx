@@ -2,16 +2,21 @@ import {useEffect} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {SuppliersSection} from '../components/SuppliersSection';
 import {useAppContext} from '../context/AppContext';
+import {updatePageMeta} from '../utils/formatters';
 
 export function PartnersPage() {
   const {lang, requestQuote} = useAppContext();
   const navigate = useNavigate();
 
   useEffect(() => {
-    document.title =
+    updatePageMeta(
       lang === 'en'
         ? 'Linked Companies & Partners — Modern Home Finishing'
-        : 'ተባባሪ ድርጅቶች እና አጋሮች — ሞደርን ሆም ፊኒሺንግ';
+        : 'ተባባሪ ድርጅቶች እና አጋሮች — ሞደርን ሆም ፊኒሺንግ',
+      lang === 'en'
+        ? 'Verified Ethiopian material suppliers, interior finishing partners, and hardware brands working with Modern Home Finishing.'
+        : 'ከሞደርን ሆም ፊኒሺንግ ጋር የሚሰሩ የተረጋገጡ የግንባታ ቁሳቁስ አቅራቢዎች እና የስራ አጋሮች።',
+    );
   }, [lang]);
 
   const handleRequestPrice = (tradeLabel: string) => {
