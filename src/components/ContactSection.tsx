@@ -511,6 +511,14 @@ export function ContactSection({
                       {officeHours}
                     </p>
                   )}
+                  <a
+                    href="https://www.google.com/maps/dir/?api=1&destination=8.952469,38.715724"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-1 inline-block font-mono text-xs text-[#0284C7] transition-colors hover:underline dark:text-[#38BDF8]"
+                  >
+                    8°57&apos;08.9&quot;N 38°42&apos;56.6&quot;E
+                  </a>
                 </div>
               )}
 

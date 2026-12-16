@@ -27,6 +27,13 @@ interface ResolvedLocation {
   formattedAddress: string;
 }
 
+const OFFICIAL_OFFICE_LOCATION = {
+  lat: 8.952469,
+  lng: 38.715724,
+  dms: `8°57'08.9"N 38°42'56.6"E`,
+  coordQuery: '8.952469,38.715724',
+} as const;
+
 const MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined)?.trim();
 
 function isQuotaError(err: unknown): boolean {
@@ -38,17 +45,22 @@ function isQuotaError(err: unknown): boolean {
   );
 }
 
-function buildOfficialMapQuery(officeAddressEn?: string): string {
+function isOfficialOfficeAddress(officeAddressEn?: string): boolean {
   const raw = (officeAddressEn ?? '').trim();
-  if (!raw || /lebu\s+medhane\s*alem/i.test(raw)) {
-    return 'Lebu Medhane Alem, Addis Ababa, Ethiopia';
+  return !raw || /lebu\s+medhane\s*alem/i.test(raw);
+}
+
+function buildOfficialMapQuery(officeAddressEn?: string): string {
+  if (isOfficialOfficeAddress(officeAddressEn)) {
+    return OFFICIAL_OFFICE_LOCATION.coordQuery;
   }
+  const raw = (officeAddressEn ?? '').trim();
   const cleaned = raw
     .replace(/\b(opposite|in front of|near|beside)\b/gi, '')
     .replace(/\s+/g, ' ')
     .trim();
   if (!cleaned) {
-    return 'Lebu Medhane Alem, Addis Ababa, Ethiopia';
+    return OFFICIAL_OFFICE_LOCATION.coordQuery;
   }
   return /ethiopia/i.test(cleaned) ? cleaned : `${cleaned}, Ethiopia`;
 }
@@ -69,7 +81,8 @@ function EmbeddedOfficeMapFrame({
   directionsHref: string;
 }) {
   const query = encodeURIComponent(mapSearchQuery);
-  const embedSrc = `https://maps.google.com/maps?q=${query}&t=k&z=17&ie=UTF8&iwloc=B&output=embed`;
+  const zoom = mapSearchQuery === OFFICIAL_OFFICE_LOCATION.coordQuery ? 18 : 17;
+  const embedSrc = `https://maps.google.com/maps?q=${query}&t=k&z=${zoom}&ie=UTF8&iwloc=B&output=embed`;
 
   return (
     <div className="relative h-full w-full">
@@ -165,6 +178,9 @@ function OfficeLocationLayout({
                 </p>
                 <p className="mt-0.5 text-sm text-stone-600 dark:text-stone-300">
                   {addressDisplay}
+                </p>
+                <p className="mt-1 font-mono text-xs text-stone-500 dark:text-stone-400">
+                  {OFFICIAL_OFFICE_LOCATION.dms}
                 </p>
               </div>
             </div>
@@ -264,12 +280,33 @@ function OfficeMapInner({
   const loadingStatus = useApiLoadingStatus();
   const [markerRef, marker] = useAdvancedMarkerRef();
 
+  const isOfficialAddress = isOfficialOfficeAddress(brand.officeAddressEn);
   const mapSearchQuery = buildOfficialMapQuery(brand.officeAddressEn);
 
-  const [officePlace, setOfficePlace] = useState<ResolvedLocation | null>(null);
-  const [cameraProps, setCameraProps] = useState<MapCameraProps | null>(null);
+  const addressDisplay =
+    (lang === 'en' ? brand.officeAddressEn : brand.officeAddressAm)?.trim() ||
+    (lang === 'en' ? 'Addis Ababa, opposite Lebu Medhane Alem' : 'አዲስ አበባ፣ ለቡ መድኃኔዓለም ፊት ለፊት');
+
+  const [officePlace, setOfficePlace] = useState<ResolvedLocation | null>(() =>
+    isOfficialAddress
+      ? {
+          lat: OFFICIAL_OFFICE_LOCATION.lat,
+          lng: OFFICIAL_OFFICE_LOCATION.lng,
+          name: 'MODERN HOME FINISHING',
+          formattedAddress: OFFICIAL_OFFICE_LOCATION.dms,
+        }
+      : null,
+  );
+  const [cameraProps, setCameraProps] = useState<MapCameraProps | null>(() =>
+    isOfficialAddress
+      ? {
+          center: {lat: OFFICIAL_OFFICE_LOCATION.lat, lng: OFFICIAL_OFFICE_LOCATION.lng},
+          zoom: 18,
+        }
+      : null,
+  );
   const [mapTypeId, setMapTypeId] = useState<string>('satellite');
-  const [isResolving, setIsResolving] = useState(true);
+  const [isResolving, setIsResolving] = useState(!isOfficialAddress);
   const [lookupError, setLookupError] = useState<boolean>(false);
   const [infoOpen, setInfoOpen] = useState(true);
 
@@ -289,6 +326,7 @@ function OfficeMapInner({
   }, []);
 
   useEffect(() => {
+    if (isOfficialAddress) return;
     if (
       loadingStatus === APILoadingStatus.FAILED ||
       loadingStatus === APILoadingStatus.AUTH_FAILURE
@@ -299,10 +337,27 @@ function OfficeMapInner({
         onQuotaExceeded();
       }
     }
-  }, [loadingStatus, onQuotaExceeded]);
+  }, [isOfficialAddress, loadingStatus, onQuotaExceeded]);
 
-  // Resolve official office landmark ("Lebu Medhane Alem, Addis Ababa, Ethiopia") via Places API (New) Text Search
+  // Pin exact official office coordinates (8°57'08.9"N 38°42'56.6"E) directly,
+  // or resolve custom admin-entered office address via Places API (New) Text Search.
   useEffect(() => {
+    if (isOfficialAddress) {
+      setOfficePlace({
+        lat: OFFICIAL_OFFICE_LOCATION.lat,
+        lng: OFFICIAL_OFFICE_LOCATION.lng,
+        name: 'MODERN HOME FINISHING',
+        formattedAddress: OFFICIAL_OFFICE_LOCATION.dms,
+      });
+      setCameraProps({
+        center: {lat: OFFICIAL_OFFICE_LOCATION.lat, lng: OFFICIAL_OFFICE_LOCATION.lng},
+        zoom: 18,
+      });
+      setIsResolving(false);
+      setLookupError(false);
+      return;
+    }
+
     if (!placesLib) return;
     let cancelled = false;
 
@@ -317,16 +372,7 @@ function OfficeMapInner({
           maxResultCount: 1,
         });
 
-        let matchedPlace = places?.[0];
-
-        if (!matchedPlace?.location) {
-          const fallbackRes = await placesLib!.Place.searchByText({
-            textQuery: 'Lebu Medhane Alem Church, Addis Ababa, Ethiopia',
-            fields: ['displayName', 'formattedAddress', 'location'],
-            maxResultCount: 1,
-          });
-          matchedPlace = fallbackRes.places?.[0];
-        }
+        const matchedPlace = places?.[0];
 
         if (!cancelled && matchedPlace?.location) {
           const lat = matchedPlace.location.lat();
@@ -335,12 +381,20 @@ function OfficeMapInner({
             lat,
             lng,
             name: 'MODERN HOME FINISHING',
-            formattedAddress:
-              matchedPlace.formattedAddress ?? 'Lebu Medhane Alem, Addis Ababa, Ethiopia',
+            formattedAddress: matchedPlace.formattedAddress ?? mapSearchQuery,
           });
           setCameraProps({center: {lat, lng}, zoom: 17});
         } else if (!cancelled) {
-          setLookupError(true);
+          setOfficePlace({
+            lat: OFFICIAL_OFFICE_LOCATION.lat,
+            lng: OFFICIAL_OFFICE_LOCATION.lng,
+            name: 'MODERN HOME FINISHING',
+            formattedAddress: OFFICIAL_OFFICE_LOCATION.dms,
+          });
+          setCameraProps({
+            center: {lat: OFFICIAL_OFFICE_LOCATION.lat, lng: OFFICIAL_OFFICE_LOCATION.lng},
+            zoom: 18,
+          });
         }
       } catch (err) {
         if (isQuotaError(err)) {
@@ -360,7 +414,7 @@ function OfficeMapInner({
     return () => {
       cancelled = true;
     };
-  }, [placesLib, mapSearchQuery, onQuotaExceeded]);
+  }, [isOfficialAddress, placesLib, mapSearchQuery, onQuotaExceeded]);
 
   // Autocomplete suggestions for locating Addis Ababa branches / nearby landmarks
   useEffect(() => {
@@ -436,9 +490,6 @@ function OfficeMapInner({
     [placesLib, onQuotaExceeded],
   );
 
-  const addressDisplay =
-    (lang === 'en' ? brand.officeAddressEn : brand.officeAddressAm)?.trim() ||
-    (lang === 'en' ? 'Addis Ababa, opposite Lebu Medhane Alem' : 'አዲስ አበባ፣ ለቡ መድኃኔዓለም ፊት ለፊት');
   const hoursDisplay =
     (lang === 'en' ? brand.officeHoursEn : brand.officeHoursAm)?.trim() ||
     (lang === 'en' ? 'Mon – Sat · 8:30 AM – 6:00 PM' : 'ሰኞ – ቅዳሜ · ከጠዋቱ 2:30 – ምሽቱ 12:00');
@@ -450,7 +501,9 @@ function OfficeMapInner({
 
   const directionsHref = officePlace
     ? `https://www.google.com/maps/dir/?api=1&destination=${officePlace.lat},${officePlace.lng}`
-    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapSearchQuery)}`;
+    : isOfficialAddress
+      ? `https://www.google.com/maps/dir/?api=1&destination=${OFFICIAL_OFFICE_LOCATION.lat},${OFFICIAL_OFFICE_LOCATION.lng}`
+      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapSearchQuery)}`;
 
   const searchSlot = (
     <div className="relative">
@@ -594,9 +647,9 @@ function OfficeFallbackLocation({lang}: {lang: 'en' | 'am'}) {
   const gmDisplay = (lang === 'en' ? brand.generalManagerEn : brand.generalManagerAm)?.trim() ?? '';
   const officeName = 'MODERN HOME FINISHING';
 
-  const directionsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    mapSearchQuery,
-  )}`;
+  const directionsHref = isOfficialOfficeAddress(brand.officeAddressEn)
+    ? `https://www.google.com/maps/dir/?api=1&destination=${OFFICIAL_OFFICE_LOCATION.lat},${OFFICIAL_OFFICE_LOCATION.lng}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapSearchQuery)}`;
 
   return (
     <OfficeLocationLayout

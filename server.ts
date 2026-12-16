@@ -182,6 +182,35 @@ async function startServer() {
     void handleUploadRequest(req, res);
   });
 
+  // Explicitly serve SEO crawl files with canonical MIME types before Vite / SPA fallback
+  app.get('/sitemap.xml', (_req, res, next) => {
+    const candidates = [
+      path.resolve(process.cwd(), 'dist', 'sitemap.xml'),
+      path.resolve(process.cwd(), 'public', 'sitemap.xml'),
+    ];
+    const target = candidates.find((p) => fs.existsSync(p));
+    if (!target) {
+      next();
+      return;
+    }
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.sendFile(target);
+  });
+
+  app.get('/robots.txt', (_req, res, next) => {
+    const candidates = [
+      path.resolve(process.cwd(), 'dist', 'robots.txt'),
+      path.resolve(process.cwd(), 'public', 'robots.txt'),
+    ];
+    const target = candidates.find((p) => fs.existsSync(p));
+    if (!target) {
+      next();
+      return;
+    }
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.sendFile(target);
+  });
+
   // API endpoints (both /api/index.php?route=... and RESTful /api/...)
   app.all(['/api', '/api/*'], (req, res, next) => {
     void handleApiRequest(req, res, next);

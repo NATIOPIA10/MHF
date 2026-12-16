@@ -32,16 +32,37 @@ export function isStale(isoDate: string, days = 14, now: Date = new Date()): boo
   return getElapsedDays(isoDate, now) > days;
 }
 
+function upsertMetaTag(attr: 'name' | 'property', key: string, content: string): void {
+  let tag = document.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+  if (!tag) {
+    tag = document.createElement('meta');
+    tag.setAttribute(attr, key);
+    document.head.appendChild(tag);
+  }
+  tag.content = content;
+}
+
 export function updatePageMeta(title: string, description: string): void {
   if (typeof document === 'undefined') return;
   document.title = title;
-  let meta = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-  if (!meta) {
-    meta = document.createElement('meta');
-    meta.name = 'description';
-    document.head.appendChild(meta);
+
+  upsertMetaTag('name', 'description', description);
+  upsertMetaTag('property', 'og:title', title);
+  upsertMetaTag('property', 'og:description', description);
+  upsertMetaTag('name', 'twitter:title', title);
+  upsertMetaTag('name', 'twitter:description', description);
+
+  if (typeof window !== 'undefined') {
+    const canonicalUrl = `${window.location.origin}${window.location.pathname}`;
+    upsertMetaTag('property', 'og:url', canonicalUrl);
+    let canonicalLink = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonicalLink) {
+      canonicalLink = document.createElement('link');
+      canonicalLink.rel = 'canonical';
+      document.head.appendChild(canonicalLink);
+    }
+    canonicalLink.href = canonicalUrl;
   }
-  meta.content = description;
 }
 
 let defaultFaviconHref: string | null = null;
