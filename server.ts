@@ -224,9 +224,121 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
+    const distIndexPath = path.join(distDir, 'index.html');
+    const baseHtml = fs.existsSync(distIndexPath) ? fs.readFileSync(distIndexPath, 'utf8') : '';
+
+    const escapeHtml = (value: string): string =>
+      value
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+    const renderRouteHtml = (reqPath: string): string => {
+      if (!baseHtml) return '';
+      const cleanPath = reqPath.replace(/\/+$/, '') || '/';
+      const origin = 'https://modernhomefinishing.com';
+
+      type RouteMeta = {
+        canonical: string;
+        robots: string;
+        title: string;
+        description: string;
+      };
+
+      let meta: RouteMeta | null = null;
+      if (cleanPath === '/materials') {
+        meta = {
+          canonical: `${origin}/materials`,
+          robots: 'index, follow',
+          title: 'Building Materials & Supplier Prices — Modern Home Finishing',
+          description:
+            'Compare verified finishing material prices in ETB across Ethiopian suppliers — gypsum, ceramic tiles, paint, electrical, plumbing, and timber.',
+        };
+      } else if (cleanPath === '/properties') {
+        meta = {
+          canonical: `${origin}/properties`,
+          robots: 'index, follow',
+          title: 'Properties & Turnkey Homes — Modern Home Finishing',
+          description:
+            'Browse villas, apartments, condominiums, and residential plots finished across Addis Ababa and Ethiopia by Modern Home Finishing.',
+        };
+      } else if (/^\/properties\/[a-zA-Z0-9_-]+$/.test(cleanPath)) {
+        meta = {
+          canonical: `${origin}${cleanPath}`,
+          robots: 'index, follow',
+          title: 'Property Details — Modern Home Finishing',
+          description:
+            'Inspect building specifications, finishing quality, and viewing availability with Modern Home Finishing.',
+        };
+      } else if (cleanPath === '/partners') {
+        meta = {
+          canonical: `${origin}/partners`,
+          robots: 'index, follow',
+          title: 'Linked Companies & Partners — Modern Home Finishing',
+          description:
+            'Verified Ethiopian material suppliers, interior finishing partners, and hardware brands working with Modern Home Finishing.',
+        };
+      } else if (cleanPath === '/admin' || cleanPath.startsWith('/admin/')) {
+        meta = {
+          canonical: `${origin}${cleanPath.replace(/[^a-zA-Z0-9/_-]/g, '')}`,
+          robots: 'noindex, nofollow',
+          title: 'Admin — Modern Home Finishing',
+          description: 'Modern Home Finishing Administration Portal.',
+        };
+      }
+
+      if (!meta) return baseHtml;
+
+      const safeCanonical = escapeHtml(meta.canonical);
+      const safeRobots = escapeHtml(meta.robots);
+      const safeTitle = escapeHtml(meta.title);
+      const safeDesc = escapeHtml(meta.description);
+
+      return baseHtml
+        .replace(
+          /<link rel="canonical" href="[^"]*"\s*\/?>/i,
+          `<link rel="canonical" href="${safeCanonical}" />`,
+        )
+        .replace(
+          /<meta name="robots" content="[^"]*"\s*\/?>/i,
+          `<meta name="robots" content="${safeRobots}" />`,
+        )
+        .replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`)
+        .replace(
+          /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i,
+          `<meta name="description" content="${safeDesc}" />`,
+        )
+        .replace(
+          /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
+          `<meta property="og:url" content="${safeCanonical}" />`,
+        )
+        .replace(
+          /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i,
+          `<meta property="og:title" content="${safeTitle}" />`,
+        )
+        .replace(
+          /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i,
+          `<meta property="og:description" content="${safeDesc}" />`,
+        )
+        .replace(
+          /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i,
+          `<meta name="twitter:title" content="${safeTitle}" />`,
+        )
+        .replace(
+          /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i,
+          `<meta name="twitter:description" content="${safeDesc}" />`,
+        );
+    };
+
     app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+    app.get('*', (req, res) => {
+      if (baseHtml) {
+        res.setHeader('Content-Type', 'text/html; charset=UTF-8');
+        res.send(renderRouteHtml(req.path));
+        return;
+      }
+      res.sendFile(distIndexPath);
     });
   }
 
