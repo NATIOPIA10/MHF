@@ -87,6 +87,98 @@ function CategoryIcon({name, className}: {name: MaterialIconName; className?: st
   }
 }
 
+function MaterialCardVisual({
+  image,
+  initials,
+  alt,
+  categoryIcon,
+  categoryName,
+}: {
+  image?: string;
+  initials: string;
+  alt: string;
+  categoryIcon: MaterialIconName;
+  categoryName: string;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [image]);
+
+  if (image && !failed) {
+    return (
+      <div className="relative mb-3.5 h-40 w-full overflow-hidden rounded-xl border border-stone-900/10 bg-stone-100 dark:border-white/10 dark:bg-stone-900">
+        <img
+          src={image}
+          alt={alt}
+          loading="lazy"
+          onError={() => setFailed(true)}
+          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+        />
+        <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-md border border-stone-900/10 bg-white/92 px-2.5 py-1 text-[11px] font-semibold text-[#A16207] shadow-sm backdrop-blur-sm dark:border-white/15 dark:bg-[#141413]/90 dark:text-[#FACC15]">
+          <CategoryIcon name={categoryIcon} className="h-3 w-3" />
+          <span>{categoryName}</span>
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <span
+        aria-hidden="true"
+        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#CA8A04]/30 bg-[#CA8A04]/10 font-display text-sm font-bold tracking-wider text-[#A16207] dark:border-[#FACC15]/30 dark:bg-[#FACC15]/10 dark:text-[#FACC15]"
+      >
+        {initials}
+      </span>
+
+      <span className="inline-flex items-center gap-1 rounded-md bg-[#CA8A04]/12 px-2.5 py-1 text-[11px] font-semibold text-[#A16207] dark:bg-[#FACC15]/15 dark:text-[#FACC15]">
+        <CategoryIcon name={categoryIcon} className="h-3 w-3" />
+        <span>{categoryName}</span>
+      </span>
+    </div>
+  );
+}
+
+function MaterialDetailThumb({
+  image,
+  initials,
+  alt,
+}: {
+  image?: string;
+  initials: string;
+  alt: string;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [image]);
+
+  if (image && !failed) {
+    return (
+      <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-stone-900/15 bg-stone-100 sm:h-24 sm:w-24 dark:border-white/15 dark:bg-stone-900">
+        <img
+          src={image}
+          alt={alt}
+          onError={() => setFailed(true)}
+          className="h-full w-full object-cover"
+        />
+      </div>
+    );
+  }
+
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#CA8A04]/35 bg-[#CA8A04]/12 font-display text-lg font-bold text-[#A16207] dark:border-[#FACC15]/35 dark:bg-[#FACC15]/15 dark:text-[#FACC15]"
+    >
+      {initials}
+    </span>
+  );
+}
+
 function getFocusableElements(container: HTMLElement): HTMLElement[] {
   const selector = [
     'a[href]',
@@ -684,20 +776,14 @@ export function MaterialsPage() {
                 className="group flex h-full flex-col justify-between rounded-2xl border border-stone-900/10 bg-white/80 p-5 text-left backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0284C7]/70 hover:bg-white hover:shadow-[0_14px_34px_rgba(2,132,199,0.14)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-[#FACC15]/55 dark:hover:bg-white/[0.08] dark:hover:shadow-[0_14px_34px_rgba(250,204,21,0.12)]"
               >
                 <div>
-                  {/* Top Row: Initials Tile + Category Badge */}
-                  <div className="flex items-start justify-between gap-3">
-                    <span
-                      aria-hidden="true"
-                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#CA8A04]/30 bg-[#CA8A04]/10 font-display text-sm font-bold tracking-wider text-[#A16207] dark:border-[#FACC15]/30 dark:bg-[#FACC15]/10 dark:text-[#FACC15]"
-                    >
-                      {material.imageInitials}
-                    </span>
-
-                    <span className="inline-flex items-center gap-1 rounded-md bg-[#CA8A04]/12 px-2.5 py-1 text-[11px] font-semibold text-[#A16207] dark:bg-[#FACC15]/15 dark:text-[#FACC15]">
-                      <CategoryIcon name={category.icon} className="h-3 w-3" />
-                      <span>{categoryName}</span>
-                    </span>
-                  </div>
+                  {/* Top Visual: Material Photo (or Initials Tile) + Category Badge */}
+                  <MaterialCardVisual
+                    image={material.image}
+                    initials={material.imageInitials}
+                    alt={name}
+                    categoryIcon={category.icon}
+                    categoryName={categoryName}
+                  />
 
                   {/* Name, Brand, Spec */}
                   <div className="mt-4">
@@ -804,12 +890,15 @@ export function MaterialsPage() {
 
                   {/* Material Header */}
                   <div className="flex flex-wrap items-start gap-4 pr-12">
-                    <span
-                      aria-hidden="true"
-                      className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#CA8A04]/35 bg-[#CA8A04]/12 font-display text-lg font-bold text-[#A16207] dark:border-[#FACC15]/35 dark:bg-[#FACC15]/15 dark:text-[#FACC15]"
-                    >
-                      {selectedEntry.material.imageInitials}
-                    </span>
+                    <MaterialDetailThumb
+                      image={selectedEntry.material.image}
+                      initials={selectedEntry.material.imageInitials}
+                      alt={
+                        lang === 'en'
+                          ? selectedEntry.material.name.en
+                          : selectedEntry.material.name.am
+                      }
+                    />
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="inline-flex items-center gap-1 rounded-md bg-[#CA8A04]/15 px-2.5 py-0.5 text-xs font-semibold text-[#A16207] dark:bg-[#FACC15]/15 dark:text-[#FACC15]">

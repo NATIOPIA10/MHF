@@ -149,6 +149,7 @@ function getPreviewPublicDataWithLiveMockAds(): PublicSiteData {
           am: m.description.am || m.description.en,
         },
         imageInitials: m.imageInitials,
+        image: m.image || undefined,
       }));
 
     const mappedPrices = db.prices

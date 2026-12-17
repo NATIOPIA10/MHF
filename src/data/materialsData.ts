@@ -25,6 +25,7 @@ export interface Material {
   unit: {en: string; am: string};
   description: {en: string; am: string};
   imageInitials: string;
+  image?: string;
 }
 
 export interface SupplierPrice {

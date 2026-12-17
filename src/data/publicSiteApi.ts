@@ -978,6 +978,7 @@ export async function fetchPublicSiteBootstrap({
           ...m,
           id: String(m.id),
           categoryId: normalizeSupplierCategory(m.categoryId),
+          image: isSafePublicImageSrc(m.image) ? m.image ?? undefined : undefined,
         }))
       : strictLive
         ? []

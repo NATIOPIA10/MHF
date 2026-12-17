@@ -757,9 +757,11 @@ function loadPublicMaterialsCatalog(PDO $pdo): array
 
     $matRows = $pdo->query(
         'SELECT m.id, mc.slug AS category_slug, m.name_en, m.name_am, m.brand, '
-        . 'm.spec_en, m.spec_am, m.unit_en, m.unit_am, m.description_en, m.description_am, m.image_initials '
+        . 'm.spec_en, m.spec_am, m.unit_en, m.unit_am, m.description_en, m.description_am, m.image_initials, '
+        . 'med.stored_name AS image_path '
         . 'FROM materials m '
         . 'INNER JOIN material_categories mc ON mc.id = m.category_id '
+        . 'LEFT JOIN media med ON med.id = m.image_media_id AND med.deleted_at IS NULL '
         . "WHERE m.deleted_at IS NULL AND m.status = 'published' AND mc.deleted_at IS NULL "
         . 'ORDER BY m.id ASC'
     )->fetchAll();
@@ -785,6 +787,7 @@ function loadPublicMaterialsCatalog(PDO $pdo): array
             'am' => (string) (($r['description_am'] ?? '') !== '' ? $r['description_am'] : ($r['description_en'] ?? '')),
         ],
         'imageInitials' => (string) ($r['image_initials'] ?: 'MT'),
+        'image'         => !empty($r['image_path']) ? formatPublicMediaUrl((string) $r['image_path']) : null,
     ], $matRows);
 
     $priceRows = $pdo->query(
