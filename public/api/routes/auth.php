@@ -150,7 +150,7 @@ function handleAuthRoute(PDO $pdo, string $method, array $segments): bool
                 'domain'   => $params['domain'],
                 'secure'   => $params['secure'],
                 'httponly' => $params['httponly'],
-                'samesite' => $params['samesite'] ?? 'Lax',
+                'samesite' => $params['samesite'] ?? (isHttpsRequest() ? 'None' : 'Lax'),
             ]);
         }
         session_destroy();

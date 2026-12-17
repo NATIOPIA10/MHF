@@ -200,13 +200,30 @@ export default function AdminEstimatorPage() {
     });
   }, [config, materials, prices, previewArea, previewProperty, previewTier]);
 
-  const previewBreakdownMap = useMemo(() => {
-    const map = new Map<string, (typeof livePreviewTotals.breakdown)[number]>();
-    for (const tb of livePreviewTotals.breakdown) {
+  const allTradesPreviewMap = useMemo(() => {
+    const previewConfig: EstimatorConfig = {
+      ...config,
+      trades: config.trades.map((t) => ({...t, active: true})),
+    };
+    const allIds = previewConfig.trades.map((t) => t.id);
+    const selections = buildInitialItemSelections(previewConfig, previewArea, allIds);
+    const allResult = calculateItemizedEstimatorTotals({
+      config: previewConfig,
+      materials,
+      prices,
+      propertyType: previewProperty,
+      areaSqm: previewArea,
+      finishTier: previewTier,
+      supplyMode: 'turnkey',
+      selectedTrades: allIds,
+      itemSelections: selections,
+    });
+    const map = new Map<string, (typeof allResult.breakdown)[number]>();
+    for (const tb of allResult.breakdown) {
       map.set(tb.trade.id, tb);
     }
     return map;
-  }, [livePreviewTotals.breakdown]);
+  }, [config, materials, prices, previewArea, previewProperty, previewTier]);
 
   const updateTrade = (
     tradeId: string,
@@ -464,12 +481,12 @@ export default function AdminEstimatorPage() {
                 </span>
               </div>
               <div className="mt-2.5 rounded-lg border border-[#0284C7]/25 bg-[#E0F2FE]/55 px-3 py-2 font-mono text-xs font-semibold text-[#0369A1] tabular-nums dark:border-[#38BDF8]/30 dark:bg-[#38BDF8]/12 dark:text-[#7DD3FC]">
-                Qty (/m², /m, /pt) × (Mat + Labor)
+                Qty (/m², /m, /pt) × (Mat + Labor) × Prop × Tier
               </div>
               <p className="mt-2 text-xs leading-relaxed text-stone-600 dark:text-stone-400">
                 {adminLang === 'en'
-                  ? 'Default quantities scale from floor area; variants override material & labor rates per unit.'
-                  : 'ነባሪ ብዛቶች ከቤቱ ስፋት የሚሰሉ ሲሆኑ አማራጮች የእቃና የእጅ ዋጋን ይቀይራሉ።'}
+                  ? 'Default quantities scale from floor area; brand variants override unit rates, and Property × Finish Tier multipliers scale every quantified item cleanly.'
+                  : 'ነባሪ ብዛቶች ከቤቱ ስፋት የሚሰሉ ሲሆኑ የንብረት እና የጥራት ደረጃ ማባዣዎች በሁሉም ዋጋ ባላቸው ስራዎች ላይ ይተገበራሉ።'}
               </p>
             </div>
 
@@ -599,10 +616,10 @@ export default function AdminEstimatorPage() {
                 <div className="rounded-xl border border-[#CA8A04]/55 bg-[#141413] px-4 py-2.5 text-white shadow-sm dark:border-[#38BDF8]/50">
                   <p className="text-xs font-semibold tracking-wider text-stone-300 uppercase">
                     {adminLang === 'en'
-                      ? `Live Quantified Total (${livePreviewTotals.safeArea} m² · ×${(
+                      ? `Estimated Project Cost (${livePreviewTotals.safeArea} m² · ×${(
                           livePreviewTotals.propMultiplier * livePreviewTotals.tierMultiplier
                         ).toFixed(2)})`
-                      : `ጠቅላላ የዳታቤዝ ስሌት (${livePreviewTotals.safeArea} ካሬ)`}
+                      : `ግምታዊ የፕሮጀክት ወጪ (${livePreviewTotals.safeArea} ካሬ)`}
                   </p>
                   <p className="mt-0.5 font-display text-sm font-bold text-[#FACC15] tabular-nums">
                     ETB {formatEtb(livePreviewTotals.totalMin)} –{' '}
@@ -689,7 +706,7 @@ export default function AdminEstimatorPage() {
                   livePreviewTotals.propMultiplier * livePreviewTotals.tierMultiplier;
                 const safeArea = livePreviewTotals.safeArea;
                 const liveMats = computeTradeMaterialRatesPerSqm(trade, materials, prices);
-                const previewRow = previewBreakdownMap.get(trade.id);
+                const previewRow = allTradesPreviewMap.get(trade.id);
                 const liveLabor = computeSingleTradeLaborRange({
                   trade,
                   safeArea,
@@ -849,7 +866,11 @@ export default function AdminEstimatorPage() {
                               No itemized lines yet — fallback trade-level labor & materials apply.
                             </p>
                           ) : (
-                            tradeItems.map((item) => (
+                            tradeItems.map((item) => {
+                              const itemPreview = previewRow?.itemLines.find(
+                                (l) => l.item.id === item.id,
+                              );
+                              return (
                               <div
                                 key={item.id}
                                 className="rounded-lg border border-stone-200 bg-white p-3 dark:border-stone-800 dark:bg-stone-950"
@@ -1303,10 +1324,34 @@ export default function AdminEstimatorPage() {
                                         </div>
                                       )}
                                     </div>
+
+                                    {item.active && itemPreview && (
+                                      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-md border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-[11px] text-stone-600 tabular-nums dark:border-stone-800 dark:bg-stone-900/80 dark:text-stone-300">
+                                        <span>
+                                          Live ({safeArea} m² · ×{combinedMultiplier.toFixed(2)}):{' '}
+                                          <strong className="text-stone-900 dark:text-white">
+                                            {itemPreview.qty} {item.unitType}
+                                          </strong>{' '}
+                                          × ETB{' '}
+                                          {formatEtb(
+                                            itemPreview.materialUnitMin + itemPreview.laborUnitMin,
+                                          )}
+                                          –
+                                          {formatEtb(
+                                            itemPreview.materialUnitMax + itemPreview.laborUnitMax,
+                                          )}
+                                        </span>
+                                        <span className="font-bold text-[#0369A1] dark:text-[#7DD3FC]">
+                                          = ETB {formatEtb(itemPreview.minTotal)}–
+                                          {formatEtb(itemPreview.maxTotal)}
+                                        </span>
+                                      </div>
+                                    )}
                                   </>
                                 )}
                               </div>
-                            ))
+                            );
+                          })
                           )}
                         </div>
                       )}
@@ -1691,6 +1736,11 @@ export default function AdminEstimatorPage() {
                         )}
                       </span>
                       <span className="font-bold text-[#FACC15] tabular-nums dark:text-[#38BDF8]">
+                        {!trade.active && (
+                          <span className="mr-1.5 text-stone-400 font-medium">
+                            (Hidden)
+                          </span>
+                        )}
                         {displayMatMin + displayLabMin > 0 || displayMatMax + displayLabMax > 0
                           ? `Total: ETB ${formatEtb(displayMatMin + displayLabMin)}–${formatEtb(
                               displayMatMax + displayLabMax,

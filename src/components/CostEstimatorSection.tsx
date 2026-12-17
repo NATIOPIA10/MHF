@@ -16,12 +16,12 @@ import {useAppContext} from '../context/AppContext';
 import {
   buildInitialItemSelections,
   calculateItemizedEstimatorTotals,
+  computeDefaultItemQty,
   computeEffectiveItemRates,
   formatEstimatorUnitLabel,
   formatEtb,
   formatItemizedEstimateQuoteMessage,
   resyncItemQuantitiesForArea,
-  roundEtbToThousand,
   type EstimatorSupplyMode,
   type ItemSelectionMap,
 } from '../data/estimatorFormula';
@@ -122,7 +122,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
             ? {...existing, selected: willSelect}
             : {
                 selected: willSelect,
-                qty: Math.max(item.minQty || 1, Math.round((item.defaultQtyPer100Sqm * areaSqm) / 100)),
+                qty: computeDefaultItemQty(item, areaSqm),
                 variantId: item.variants?.[0]?.id,
               };
         }
@@ -225,8 +225,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
     return map;
   }, [calculation.breakdown]);
 
-  const roundedTotalMin = roundEtbToThousand(calculation.totalMin);
-  const roundedTotalMax = roundEtbToThousand(calculation.totalMax);
+  const combinedMultiplier = calculation.propMultiplier * calculation.tierMultiplier;
 
   const handleSendToQuote = () => {
     if (calculation.breakdown.length === 0) return;
@@ -591,10 +590,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                           {activeItems.map((item) => {
                             const sel = itemSelections[item.id] ?? {
                               selected: true,
-                              qty: Math.max(
-                                item.minQty || 1,
-                                Math.round((item.defaultQtyPer100Sqm * areaSqm) / 100),
-                              ),
+                              qty: computeDefaultItemQty(item, areaSqm),
                               variantId: item.variants?.[0]?.id,
                             };
                             const lineCalc = tradeBreakdown?.itemLines.find(
@@ -604,12 +600,16 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                             const unitShort = formatEstimatorUnitLabel(item.unitType, lang, true);
                             const isQuote =
                               item.pricingMode === 'quality_quote' || item.unitType === 'quote';
-                            const unitMin =
-                              (supplyMode === 'turnkey' ? effective.materialMin : 0) +
-                              effective.laborMin;
-                            const unitMax =
-                              (supplyMode === 'turnkey' ? effective.materialMax : 0) +
-                              effective.laborMax;
+                            const unitMin = lineCalc
+                              ? lineCalc.materialUnitMin + lineCalc.laborUnitMin
+                              : (supplyMode === 'turnkey'
+                                  ? Math.round(effective.materialMin * combinedMultiplier)
+                                  : 0) + Math.round(effective.laborMin * combinedMultiplier);
+                            const unitMax = lineCalc
+                              ? lineCalc.materialUnitMax + lineCalc.laborUnitMax
+                              : (supplyMode === 'turnkey'
+                                  ? Math.round(effective.materialMax * combinedMultiplier)
+                                  : 0) + Math.round(effective.laborMax * combinedMultiplier);
 
                             return (
                               <div key={item.id} className="py-3">
@@ -790,7 +790,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                       : `ግምታዊ ወጪ · ${calculation.minDays}–${calculation.maxDays} ቀናት`}
                   </p>
                   <p className="mt-0.5 font-display text-base font-bold text-white tabular-nums">
-                    ETB {formatEtb(roundedTotalMin)} – {formatEtb(roundedTotalMax)}
+                    ETB {formatEtb(calculation.totalMin)} – {formatEtb(calculation.totalMax)}
                   </p>
                 </div>
                 <button
@@ -815,19 +815,21 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
               <div>
                 <p className="text-xs font-semibold tracking-wide text-[#7DD3FC]">
                   {lang === 'en'
-                    ? 'Live Itemized Cost Estimate'
-                    : 'ቀጥታ ከዝርዝር ስሌት የቀረበ ግምት'}
+                    ? 'Estimated Project Cost'
+                    : 'ግምታዊ የፕሮጀክት ወጪ'}
                 </p>
                 <p className="mt-1 text-xs text-stone-400">
                   {lang === 'en'
                     ? `${propertyType} · ${calculation.safeArea} m² · ${
                         estimatorConfig.tierMultipliers.find((t) => t.id === finishTier)?.labelEn ??
                         finishTier
-                      } · ${supplyMode === 'turnkey' ? 'Materials + Labor' : 'Labor Only'}`
+                      } (×${combinedMultiplier.toFixed(2)}) · ${
+                        supplyMode === 'turnkey' ? 'Materials + Labor' : 'Labor Only'
+                      }`
                     : `${
                         estimatorConfig.propertyMultipliers.find((p) => p.id === propertyType)
                           ?.labelAm ?? propertyType
-                      } · ${calculation.safeArea} ካሬ ሜትር`}
+                      } · ${calculation.safeArea} ካሬ ሜትር (×${combinedMultiplier.toFixed(2)})`}
                 </p>
               </div>
               <button
@@ -859,7 +861,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
               <>
                 <div className="mt-5 border-t border-b border-white/15 py-4 sm:mt-6 sm:py-5">
                   <p className="font-display text-xl font-bold tracking-tight text-white tabular-nums sm:text-3xl">
-                    ETB {formatEtb(roundedTotalMin)} – {formatEtb(roundedTotalMax)}
+                    ETB {formatEtb(calculation.totalMin)} – {formatEtb(calculation.totalMax)}
                   </p>
                   <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-stone-300 tabular-nums">
                     <span>
@@ -899,6 +901,11 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                       </p>
                     </div>
                   </div>
+                  <p className="mt-2.5 text-[11px] text-stone-400 tabular-nums">
+                    {lang === 'en'
+                      ? `Formula: Σ [Qty × (Mat + Labor) × ${calculation.propMultiplier.toFixed(2)} × ${calculation.tierMultiplier.toFixed(2)}] = Materials + Labor`
+                      : `ስሌት፡ የቁሳቁስ ድምር + የእጅ ዋጋ ድምር = ግምታዊ የፕሮጀክት ወጪ (×${combinedMultiplier.toFixed(2)})`}
+                  </p>
                 </div>
 
                 {/* Breakdown by selected trade */}

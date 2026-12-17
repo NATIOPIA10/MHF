@@ -565,6 +565,7 @@ export function calculateItemizedEstimatorTotals({
     config.propertyMultipliers.find((p) => p.id === propertyType)?.multiplier ?? 1.0;
   const tierMultiplier =
     config.tierMultipliers.find((t) => t.id === finishTier)?.multiplier ?? 1.0;
+  const combinedMultiplier = propMultiplier * tierMultiplier;
 
   const activeTrades = config.trades
     .filter((t) => t.active !== false && selectedTrades.includes(t.id))
@@ -580,7 +581,7 @@ export function calculateItemizedEstimatorTotals({
 
     const safeBaseDays = Math.max(1, Number(trade.baseDays) || 8);
     const crewSize = Math.max(1, Math.round(Number(trade.crewSize) || 1));
-    const durationDays = Math.max(1, Math.round(safeBaseDays * (safeArea / 100) * propMultiplier));
+    const durationDays = Math.max(1, Math.round(safeBaseDays * (safeArea / 100) * combinedMultiplier));
     const manDays = durationDays * crewSize;
 
     // Fallback to legacy trade-level pricing when a custom trade has zero itemized sub-lines
@@ -635,16 +636,18 @@ export function calculateItemizedEstimatorTotals({
           ? Math.round(sel.qty)
           : computeDefaultItemQty(item, safeArea);
       const effective = computeEffectiveItemRates(item, sel?.variantId);
+      const isQuote = item.pricingMode === 'quality_quote' || item.unitType === 'quote';
 
-      // Variant items already encode brand/origin quality directly; non-variant etb_range
-      // items gently reflect tier only when not explicitly overridden, keeping Admin ETB
-      // ranges faithful by default and scaled cleanly by property complexity.
-      const rateScale =
-        item.pricingMode === 'quality_quote'
-          ? 0
-          : item.variants && item.variants.length > 0
-            ? propMultiplier
-            : propMultiplier * (tierMultiplier > 1 ? 1 + (tierMultiplier - 1) * 0.35 : 1);
+      const materialUnitMin =
+        !isQuote && supplyMode === 'turnkey'
+          ? Math.round(effective.materialMin * combinedMultiplier)
+          : 0;
+      const materialUnitMax =
+        !isQuote && supplyMode === 'turnkey'
+          ? Math.round(effective.materialMax * combinedMultiplier)
+          : 0;
+      const laborUnitMin = !isQuote ? Math.round(effective.laborMin * combinedMultiplier) : 0;
+      const laborUnitMax = !isQuote ? Math.round(effective.laborMax * combinedMultiplier) : 0;
 
       if (!isSelected) {
         return {
@@ -653,12 +656,12 @@ export function calculateItemizedEstimatorTotals({
           item,
           selected: false,
           qty,
-          pricingMode: item.pricingMode,
+          pricingMode: isQuote ? 'quality_quote' : 'etb_range',
           variant: effective.variant,
-          materialUnitMin: effective.materialMin,
-          materialUnitMax: effective.materialMax,
-          laborUnitMin: effective.laborMin,
-          laborUnitMax: effective.laborMax,
+          materialUnitMin,
+          materialUnitMax,
+          laborUnitMin,
+          laborUnitMax,
           materialTotalMin: 0,
           materialTotalMax: 0,
           laborTotalMin: 0,
@@ -668,7 +671,7 @@ export function calculateItemizedEstimatorTotals({
         };
       }
 
-      if (item.pricingMode === 'quality_quote' || item.unitType === 'quote') {
+      if (isQuote) {
         quotedItemCount += 1;
         quotedItems.push({
           tradeId: trade.id,
@@ -700,12 +703,10 @@ export function calculateItemizedEstimatorTotals({
       }
 
       pricedItemCount += 1;
-      const lineMatMin =
-        supplyMode === 'turnkey' ? Math.round(qty * effective.materialMin * rateScale) : 0;
-      const lineMatMax =
-        supplyMode === 'turnkey' ? Math.round(qty * effective.materialMax * rateScale) : 0;
-      const lineLabMin = Math.round(qty * effective.laborMin * rateScale);
-      const lineLabMax = Math.round(qty * effective.laborMax * rateScale);
+      const lineMatMin = qty * materialUnitMin;
+      const lineMatMax = qty * materialUnitMax;
+      const lineLabMin = qty * laborUnitMin;
+      const lineLabMax = qty * laborUnitMax;
 
       materialsTotalMin += lineMatMin;
       materialsTotalMax += lineMatMax;
@@ -720,10 +721,10 @@ export function calculateItemizedEstimatorTotals({
         qty,
         pricingMode: 'etb_range',
         variant: effective.variant,
-        materialUnitMin: effective.materialMin,
-        materialUnitMax: effective.materialMax,
-        laborUnitMin: effective.laborMin,
-        laborUnitMax: effective.laborMax,
+        materialUnitMin,
+        materialUnitMax,
+        laborUnitMin,
+        laborUnitMax,
         materialTotalMin: lineMatMin,
         materialTotalMax: lineMatMax,
         laborTotalMin: lineLabMin,
@@ -816,8 +817,8 @@ export function formatItemizedEstimateQuoteMessage({
       }`,
     );
     lines.push(
-      `ጠቅላላ ግምት (ዋጋ የተሰላባቸው): ${formatEtb(roundEtbToThousand(result.totalMin))} – ${formatEtb(
-        roundEtbToThousand(result.totalMax),
+      `ጠቅላላ ግምት (ዋጋ የተሰላባቸው): ${formatEtb(result.totalMin)} – ${formatEtb(
+        result.totalMax,
       )} ብር (${result.minDays}–${result.maxDays} ቀናት)`,
     );
   } else {
@@ -827,9 +828,9 @@ export function formatItemizedEstimateQuoteMessage({
       }`,
     );
     lines.push(
-      `Estimated Range (Quantified Items): ${formatEtb(
-        roundEtbToThousand(result.totalMin),
-      )} – ${formatEtb(roundEtbToThousand(result.totalMax))} ETB (${result.minDays}–${
+      `Estimated Project Cost (Quantified Items): ${formatEtb(
+        result.totalMin,
+      )} – ${formatEtb(result.totalMax)} ETB (${result.minDays}–${
         result.maxDays
       } days)`,
     );
@@ -842,9 +843,7 @@ export function formatItemizedEstimateQuoteMessage({
     lines.push(`\n[${tb.numberCode}] ${tradeName}:`);
     if (selectedLines.length === 0) {
       lines.push(
-        `  • ${formatEtb(roundEtbToThousand(tb.minTotal))} – ${formatEtb(
-          roundEtbToThousand(tb.maxTotal),
-        )} ETB`,
+        `  • ${formatEtb(tb.minTotal)} – ${formatEtb(tb.maxTotal)} ETB`,
       );
       continue;
     }
@@ -862,8 +861,8 @@ export function formatItemizedEstimateQuoteMessage({
       } else {
         lines.push(
           `  • ${code}${name}${variantText}: ${line.qty} ${unitText} → ${formatEtb(
-            roundEtbToThousand(line.minTotal),
-          )}–${formatEtb(roundEtbToThousand(line.maxTotal))} ETB`,
+            line.minTotal,
+          )}–${formatEtb(line.maxTotal)} ETB`,
         );
       }
     }

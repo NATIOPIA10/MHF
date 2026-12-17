@@ -65,19 +65,21 @@ export function readSession(req: Request): SessionPayload {
 export function writeSession(req: Request, res: Response, payload: SessionPayload): void {
   const dataB64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
   const sig = signPayload(dataB64);
+  const secure = isHttps(req);
   res.cookie(SESSION_COOKIE_NAME, `${dataB64}.${sig}`, {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: isHttps(req),
+    sameSite: secure ? 'none' : 'lax',
+    secure,
     path: '/',
   });
 }
 
 export function clearSessionCookie(req: Request, res: Response): void {
+  const secure = isHttps(req);
   res.clearCookie(SESSION_COOKIE_NAME, {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: isHttps(req),
+    sameSite: secure ? 'none' : 'lax',
+    secure,
     path: '/',
   });
 }

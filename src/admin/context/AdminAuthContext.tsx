@@ -179,18 +179,35 @@ export function AdminAuthProvider({children}: {children: ReactNode}) {
     lastActivityRef.current = now;
     setInactivityWarningOpen(false);
     saveSession({...session, lastActiveAt: now});
-  }, [saveSession, session]);
+    if (isPhpBackend) {
+      void fetchPhpSessionMe().catch(() => {});
+    }
+  }, [isPhpBackend, saveSession, session]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleExpired = () => {
+      setInactivityWarningOpen(false);
+      saveSession(null);
+    };
+    window.addEventListener('mhf-auth-expired', handleExpired);
+    return () => window.removeEventListener('mhf-auth-expired', handleExpired);
+  }, [saveSession]);
 
   useEffect(() => {
     if (!session) return;
 
+    let lastServerKeepalive = Date.now();
     const bumpActivity = () => {
       const now = Date.now();
       lastActivityRef.current = now;
       if (inactivityWarningOpen) {
         setInactivityWarningOpen(false);
       }
-      if (!isPhpBackend && now - session.lastActiveAt > 15000) {
+      if (isPhpBackend && now - lastServerKeepalive > 5 * 60 * 1000) {
+        lastServerKeepalive = now;
+        void fetchPhpSessionMe().catch(() => {});
+      } else if (!isPhpBackend && now - session.lastActiveAt > 15000) {
         const updated: AdminSession = {...session, lastActiveAt: now};
         window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(updated));
       }

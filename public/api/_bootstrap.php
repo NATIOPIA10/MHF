@@ -143,14 +143,16 @@ function startApiSession(): void
     }
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
+    ini_set('session.gc_maxlifetime', '3600');
     session_name('MHF_ADMIN_SESS');
+    $https = isHttpsRequest();
     session_set_cookie_params([
         'lifetime' => 0,
         'path'     => '/',
         'domain'   => '',
-        'secure'   => isHttpsRequest(),
+        'secure'   => $https,
         'httponly' => true,
-        'samesite' => 'Lax',
+        'samesite' => $https ? 'None' : 'Lax',
     ]);
     session_start();
 
@@ -282,6 +284,17 @@ function verifyCsrfToken(): void
 
     $sessionToken = (string) ($_SESSION['csrf_token'] ?? '');
     $headerToken = (string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+    if ($headerToken === '' && function_exists('getallheaders')) {
+        $allHeaders = getallheaders();
+        if (is_array($allHeaders)) {
+            foreach ($allHeaders as $name => $val) {
+                if (strtolower((string) $name) === 'x-csrf-token') {
+                    $headerToken = (string) $val;
+                    break;
+                }
+            }
+        }
+    }
     if ($sessionToken === '' || $headerToken === '' || !hash_equals($sessionToken, $headerToken)) {
         apiError(403, 'Invalid or missing CSRF token.');
     }

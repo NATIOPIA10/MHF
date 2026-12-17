@@ -90,21 +90,40 @@ function parseSafeApiJson(text: string, status?: number): unknown {
   }
 }
 
-async function ensureCsrfToken(): Promise<void> {
-  if (inMemoryCsrfToken) return;
+async function refreshCsrfToken(): Promise<{csrfToken: string; user: PublicAdminUser | null}> {
   try {
     const res = await fetch(buildApiUrl('/auth/me'), {
       method: 'GET',
       credentials: 'include',
+      cache: 'no-store',
     });
     if (res.ok) {
-      const data = parseSafeApiJson(await res.text(), res.status) as {csrfToken?: string};
+      const data = parseSafeApiJson(await res.text(), res.status) as {
+        user?: PublicAdminUser | null;
+        csrfToken?: string;
+      };
       if (data.csrfToken) {
         inMemoryCsrfToken = data.csrfToken;
       }
+      return {
+        csrfToken: data.csrfToken ?? inMemoryCsrfToken,
+        user: data.user ?? null,
+      };
     }
   } catch {
     // Allow main request to surface connectivity error cleanly
+  }
+  return {csrfToken: inMemoryCsrfToken, user: null};
+}
+
+async function ensureCsrfToken(): Promise<void> {
+  if (inMemoryCsrfToken) return;
+  await refreshCsrfToken();
+}
+
+function notifyAuthExpired(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('mhf-auth-expired'));
   }
 }
 
@@ -116,6 +135,7 @@ async function apiRequest<T>(
     body?: unknown;
     bearerToken?: string | null;
     skipCsrf?: boolean;
+    csrfRetried?: boolean;
   },
 ): Promise<T> {
   const kind = getBackendKind();
@@ -137,6 +157,7 @@ async function apiRequest<T>(
   const response = await fetch(buildApiUrl(route, options?.query), {
     method,
     credentials: 'include',
+    cache: 'no-store',
     headers,
     body: options?.body !== undefined ? JSON.stringify(options.body) : undefined,
   });
@@ -146,13 +167,34 @@ async function apiRequest<T>(
 
   if (!response.ok) {
     const errPayload = parsed as {error?: string};
-    throw new Error(errPayload?.error || `Request failed (${response.status})`);
+    const msg = errPayload?.error || `Request failed (${response.status})`;
+    if (
+      isPhpSession &&
+      method !== 'GET' &&
+      !options?.skipCsrf &&
+      !options?.csrfRetried &&
+      response.status === 403 &&
+      /csrf/i.test(msg)
+    ) {
+      const refreshed = await refreshCsrfToken();
+      if (!refreshed.user) {
+        notifyAuthExpired();
+        throw new Error('Your admin session expired or cookies were blocked. Please sign in again.');
+      }
+      if (refreshed.csrfToken) {
+        return apiRequest<T>(method, route, {...options, csrfRetried: true});
+      }
+    }
+    if (response.status === 401 && route !== '/auth/login' && route !== '/auth/me') {
+      notifyAuthExpired();
+    }
+    throw new Error(msg);
   }
 
   return parsed as T;
 }
 
-async function apiUploadFormData<T>(route: string, formData: FormData): Promise<T> {
+async function apiUploadFormData<T>(route: string, formData: FormData, csrfRetried = false): Promise<T> {
   const kind = getBackendKind();
   const isPhpSession = kind === 'php';
 
@@ -168,6 +210,7 @@ async function apiUploadFormData<T>(route: string, formData: FormData): Promise<
   const response = await fetch(buildApiUrl(route), {
     method: 'POST',
     credentials: 'include',
+    cache: 'no-store',
     headers,
     body: formData,
   });
@@ -177,7 +220,21 @@ async function apiUploadFormData<T>(route: string, formData: FormData): Promise<
 
   if (!response.ok) {
     const errPayload = parsed as {error?: string};
-    throw new Error(errPayload?.error || `Upload failed (${response.status})`);
+    const msg = errPayload?.error || `Upload failed (${response.status})`;
+    if (isPhpSession && !csrfRetried && response.status === 403 && /csrf/i.test(msg)) {
+      const refreshed = await refreshCsrfToken();
+      if (!refreshed.user) {
+        notifyAuthExpired();
+        throw new Error('Your admin session expired or cookies were blocked. Please sign in again.');
+      }
+      if (refreshed.csrfToken) {
+        return apiUploadFormData<T>(route, formData, true);
+      }
+    }
+    if (response.status === 401) {
+      notifyAuthExpired();
+    }
+    throw new Error(msg);
   }
 
   return parsed as T;
