@@ -229,8 +229,9 @@ export default function AdminSuppliersPage() {
       header: 'Status',
       sortValue: (r) => r.status,
       render: (r) => (
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <StatusBadge label={r.status} variant={mapStatusVariant(r.status)} />
+          {r.featured && <StatusBadge label="Featured" variant="blue" />}
           {r.deletedAt && <StatusBadge label="Archived" variant="red" />}
         </div>
       ),
@@ -460,15 +461,21 @@ export default function AdminSuppliersPage() {
                 className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
               />
             </div>
-            <label className="flex items-center gap-2 rounded-lg border border-stone-200 px-3 py-2 text-xs font-medium sm:col-span-2 dark:border-stone-700">
-              <input
-                type="checkbox"
-                checked={form.featured}
-                onChange={(e) => setForm({...form, featured: e.target.checked})}
-                className="h-4 w-4 accent-[#0284C7] dark:accent-[#FACC15]"
-              />
-              <span>Featured in Linked Companies</span>
-            </label>
+            <div className="space-y-1 sm:col-span-2">
+              <label className="flex items-center gap-2 rounded-lg border border-stone-200 px-3 py-2 text-xs font-medium dark:border-stone-700">
+                <input
+                  type="checkbox"
+                  checked={form.featured}
+                  onChange={(e) => setForm({...form, featured: e.target.checked})}
+                  className="h-4 w-4 accent-[#0284C7] dark:accent-[#FACC15]"
+                />
+                <span>Featured in Linked Companies</span>
+              </label>
+              <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                When unchecked, this supplier stays linked to material prices only and is hidden from
+                the Linked Companies page and homepage bottom strip.
+              </p>
+            </div>
           </div>
 
           <ImageUploader

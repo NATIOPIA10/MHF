@@ -938,6 +938,7 @@ export async function fetchPublicSiteBootstrap({
           website: s.website && isSafePublicUrl(s.website, true) ? s.website : undefined,
           logo: isSafePublicImageSrc(s.logo) ? s.logo ?? undefined : undefined,
           since: typeof s.since === 'number' && s.since >= 1901 ? s.since : 0,
+          featured: Boolean(s.featured),
           materials: {
             en: Array.isArray(s.materials?.en) ? s.materials.en : [],
             am: Array.isArray(s.materials?.am) ? s.materials.am : [],

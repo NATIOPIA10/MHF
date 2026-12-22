@@ -625,7 +625,7 @@ export function SuppliersSection({lang, onRequestPrice}: SuppliersSectionProps) 
 
   const allEntries = useMemo<DirectoryEntry[]>(
     () => [
-      ...publicData.suppliers,
+      ...publicData.suppliers.filter((s) => Boolean(s.featured)),
       ...publicData.partners.map(partnerToDirectoryEntry),
     ],
     [publicData.suppliers, publicData.partners],
@@ -837,7 +837,7 @@ export function FeaturedSuppliersStrip({lang, onRequestPrice}: FeaturedSuppliers
 
   const suppliers = useMemo<DirectoryEntry[]>(
     () => [
-      ...publicData.suppliers,
+      ...publicData.suppliers.filter((s) => Boolean(s.featured)),
       ...publicData.partners.map(partnerToDirectoryEntry),
     ],
     [publicData.suppliers, publicData.partners],
