@@ -4,6 +4,8 @@ import {
   CheckCircle2,
   Database,
   Download,
+  Eye,
+  EyeOff,
   FolderUp,
   Mail,
   Plus,
@@ -129,6 +131,11 @@ export default function AdminSettingsPage() {
       const updated = await adminApi.settings.update(user, {
         ...settings,
         logo: settings.logo ?? '',
+        pageVisibility: {
+          properties: settings.pageVisibility?.properties !== false,
+          materials: settings.pageVisibility?.materials !== false,
+          partners: settings.pageVisibility?.partners !== false,
+        },
       });
       setSettings(updated);
       await refreshPublicData();
@@ -823,6 +830,112 @@ export default function AdminSettingsPage() {
           </div>
         </section>
 
+        {/* Public Page Visibility */}
+        <section className="space-y-4 rounded-xl border border-stone-200 bg-white p-4 shadow-xs sm:p-5 dark:border-stone-800 dark:bg-stone-950">
+          <div>
+            <h2 className="font-display text-base font-bold">Public Page Visibility</h2>
+            <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
+              Turn individual public pages on or off—for example, pause{' '}
+              <strong className="font-semibold text-stone-700 dark:text-stone-200">
+                Houses for Sale
+              </strong>{' '}
+              when you temporarily stop selling properties. Disabled pages are hidden from menus,
+              footer links, and direct visitors; your admin portal stays accessible so you can keep
+              preparing items.
+            </p>
+          </div>
+          <div className="divide-y divide-stone-200 overflow-hidden rounded-lg border border-stone-200 dark:divide-stone-800 dark:border-stone-800">
+            {(
+              [
+                {
+                  key: 'properties',
+                  label: 'Houses for Sale',
+                  route: '/properties',
+                  desc: 'Public property listings and individual house detail pages.',
+                },
+                {
+                  key: 'materials',
+                  label: 'Building Materials',
+                  route: '/materials',
+                  desc: 'Public material catalog, supplier price comparisons, and directory CTAs.',
+                },
+                {
+                  key: 'partners',
+                  label: 'Linked Partners',
+                  route: '/partners',
+                  desc: 'Public linked companies and partner directory page.',
+                },
+              ] as const
+            ).map((page) => {
+              const currentVisibility = {
+                properties: settings.pageVisibility?.properties !== false,
+                materials: settings.pageVisibility?.materials !== false,
+                partners: settings.pageVisibility?.partners !== false,
+              };
+              const enabled = currentVisibility[page.key];
+
+              return (
+                <div
+                  key={page.key}
+                  className="flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {enabled ? (
+                        <Eye className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                      ) : (
+                        <EyeOff className="h-4 w-4 text-stone-400 dark:text-stone-500" aria-hidden="true" />
+                      )}
+                      <span className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+                        {page.label}
+                      </span>
+                      <span className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[11px] text-stone-600 dark:bg-stone-800 dark:text-stone-300">
+                        {page.route}
+                      </span>
+                      <StatusBadge
+                        label={enabled ? 'Live' : 'Hidden'}
+                        variant={enabled ? 'green' : 'amber'}
+                      />
+                    </div>
+                    <p className="text-xs text-stone-500 dark:text-stone-400">{page.desc}</p>
+                  </div>
+
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={enabled}
+                    aria-label={`${page.label} public page ${enabled ? 'enabled' : 'disabled'}`}
+                    onClick={() =>
+                      setSettings({
+                        ...settings,
+                        pageVisibility: {
+                          ...currentVisibility,
+                          [page.key]: !enabled,
+                        },
+                      })
+                    }
+                    className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] ${
+                      enabled
+                        ? 'bg-emerald-600 dark:bg-emerald-500'
+                        : 'bg-stone-300 dark:bg-stone-700'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
+                        enabled ? 'translate-x-6' : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+          <p className="text-[11px] text-stone-500 dark:text-stone-400">
+            Click <strong>Save Settings</strong> at the bottom or top of this page to apply page
+            visibility changes to the live website.
+          </p>
+        </section>
+
         {/* Social Platform Links */}
         <section className="space-y-3 rounded-xl border border-stone-200 bg-white p-4 shadow-xs sm:p-5 dark:border-stone-800 dark:bg-stone-950">
           <h2 className="font-display text-base font-bold">Public Social Links</h2>
@@ -1076,7 +1189,7 @@ export default function AdminSettingsPage() {
               </div>
               <p className="text-xs leading-relaxed text-stone-600 dark:text-stone-300">
                 If restored projects, properties, or materials show &ldquo;File missing&rdquo;, select all files from your local{' '}
-                <code className="font-mono text-[11px]">public/api/uploads</code> folder (Ctrl+A) to upload and persist them directly into MySQL.
+                <code className="font-mono text-[11px]">uploads</code> folder (for example <code className="font-mono text-[11px]">public/uploads</code> or your Laragon <code className="font-mono text-[11px]">www/.../uploads</code> folder, <code className="font-mono text-[11px]">Ctrl+A</code>) to upload and persist them directly into MySQL.
               </p>
             </div>
 

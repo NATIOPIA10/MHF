@@ -258,7 +258,8 @@ export function FAQSection({lang, onRequestConsultation}: FAQSectionProps) {
                                   </p>
                                 )}
 
-                                {item.actionType === 'materials' && (
+                                {item.actionType === 'materials' &&
+                                  publicData.pageVisibility.materials && (
                                   <Link
                                     to="/materials"
                                     className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-lg border border-[#0284C7]/35 bg-[#E0F2FE]/60 px-3.5 py-2 text-xs font-semibold text-[#0369A1] transition-colors hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white whitespace-nowrap shrink-0 sm:min-h-[36px] sm:w-auto sm:py-1.5 dark:border-[#38BDF8]/35 dark:bg-[#38BDF8]/12 dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"

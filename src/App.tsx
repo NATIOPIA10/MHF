@@ -25,6 +25,7 @@ import {DynamicBackground} from './components/DynamicBackground';
 import {FAQSection} from './components/FAQSection';
 import {BrandLogoMark, Navbar} from './components/Navbar';
 import {OfficeLocationSection} from './components/OfficeLocationSection';
+import {PageDisabledNotice} from './components/PageDisabledNotice';
 import {ProjectGallery} from './components/ProjectGallery';
 import {ServicesSection} from './components/ServicesSection';
 import {SocialLinks} from './components/SocialLinks';
@@ -405,6 +406,7 @@ function HomePage() {
 function AppShell() {
   const {lang, requestQuote, publicData} = useAppContext();
   const brand = publicData.brand;
+  const pageVisibility = publicData.pageVisibility;
   const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -490,10 +492,46 @@ function AppShell() {
 
       <Routes>
         <Route path="/" element={<HomePage />} />
-        <Route path="/properties" element={<PropertiesPage />} />
-        <Route path="/properties/:id" element={<PropertyDetailPage />} />
-        <Route path="/partners" element={<PartnersPage />} />
-        <Route path="/materials" element={<MaterialsPage />} />
+        <Route
+          path="/properties"
+          element={
+            pageVisibility.properties ? (
+              <PropertiesPage />
+            ) : (
+              <PageDisabledNotice page="properties" />
+            )
+          }
+        />
+        <Route
+          path="/properties/:id"
+          element={
+            pageVisibility.properties ? (
+              <PropertyDetailPage />
+            ) : (
+              <PageDisabledNotice page="properties" />
+            )
+          }
+        />
+        <Route
+          path="/partners"
+          element={
+            pageVisibility.partners ? (
+              <PartnersPage />
+            ) : (
+              <PageDisabledNotice page="partners" />
+            )
+          }
+        />
+        <Route
+          path="/materials"
+          element={
+            pageVisibility.materials ? (
+              <MaterialsPage />
+            ) : (
+              <PageDisabledNotice page="materials" />
+            )
+          }
+        />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
 
@@ -565,24 +603,30 @@ function AppShell() {
             >
               {lang === 'en' ? 'FAQ' : 'ጥያቄዎች'}
             </Link>
-            <Link
-              to="/properties"
-              className="inline-flex min-h-[38px] items-center font-semibold text-[#0369A1] transition-colors hover:text-[#0284C7] sm:min-h-0 dark:text-[#7DD3FC] dark:hover:text-[#38BDF8]"
-            >
-              {lang === 'en' ? 'Houses for Sale' : 'ቤቶች ለሽያጭ'}
-            </Link>
-            <Link
-              to="/partners"
-              className="inline-flex min-h-[38px] items-center transition-colors hover:text-[#0284C7] sm:min-h-0 dark:hover:text-[#FACC15]"
-            >
-              {lang === 'en' ? 'Partners' : 'አጋሮች'}
-            </Link>
-            <Link
-              to="/materials"
-              className="inline-flex min-h-[38px] items-center transition-colors hover:text-[#0284C7] sm:min-h-0 dark:hover:text-[#FACC15]"
-            >
-              {lang === 'en' ? 'Materials' : 'ቁሳቁሶች'}
-            </Link>
+            {pageVisibility.properties && (
+              <Link
+                to="/properties"
+                className="inline-flex min-h-[38px] items-center font-semibold text-[#0369A1] transition-colors hover:text-[#0284C7] sm:min-h-0 dark:text-[#7DD3FC] dark:hover:text-[#38BDF8]"
+              >
+                {lang === 'en' ? 'Houses for Sale' : 'ቤቶች ለሽያጭ'}
+              </Link>
+            )}
+            {pageVisibility.partners && (
+              <Link
+                to="/partners"
+                className="inline-flex min-h-[38px] items-center transition-colors hover:text-[#0284C7] sm:min-h-0 dark:hover:text-[#FACC15]"
+              >
+                {lang === 'en' ? 'Partners' : 'አጋሮች'}
+              </Link>
+            )}
+            {pageVisibility.materials && (
+              <Link
+                to="/materials"
+                className="inline-flex min-h-[38px] items-center transition-colors hover:text-[#0284C7] sm:min-h-0 dark:hover:text-[#FACC15]"
+              >
+                {lang === 'en' ? 'Materials' : 'ቁሳቁሶች'}
+              </Link>
+            )}
             <Link
               to="/#location"
               onClick={(e) => {

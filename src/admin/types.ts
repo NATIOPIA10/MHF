@@ -326,6 +326,11 @@ export interface SiteSettings {
   licenseName?: string;
   establishedEc?: string;
   logo?: string;
+  pageVisibility?: {
+    properties: boolean;
+    materials: boolean;
+    partners: boolean;
+  };
   socialLinks: SiteSocialSetting[];
   companyProfile: {
     story: BilingualText;

@@ -1073,17 +1073,19 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                     <ArrowDownRight className="h-4 w-4" />
                   </button>
 
-                  <Link
-                    to="/materials"
-                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#38BDF8]/45 bg-[#38BDF8]/10 px-4 py-2 text-xs font-semibold text-[#7DD3FC] transition-colors hover:border-[#38BDF8] hover:bg-[#38BDF8] hover:text-[#0B0B0A] whitespace-nowrap shrink-0"
-                  >
-                    <span>
-                      {lang === 'en'
-                        ? 'Check live supplier material prices'
-                        : 'የአቅራቢዎችን ወቅታዊ የቁሳቁስ ዋጋ ይመልከቱ'}
-                    </span>
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </Link>
+                  {publicData.pageVisibility.materials && (
+                    <Link
+                      to="/materials"
+                      className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#38BDF8]/45 bg-[#38BDF8]/10 px-4 py-2 text-xs font-semibold text-[#7DD3FC] transition-colors hover:border-[#38BDF8] hover:bg-[#38BDF8] hover:text-[#0B0B0A] whitespace-nowrap shrink-0"
+                    >
+                      <span>
+                        {lang === 'en'
+                          ? 'Check live supplier material prices'
+                          : 'የአቅራቢዎችን ወቅታዊ የቁሳቁስ ዋጋ ይመልከቱ'}
+                      </span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </Link>
+                  )}
                 </div>
 
                 <p className="mt-4 text-[11px] leading-relaxed text-stone-400">

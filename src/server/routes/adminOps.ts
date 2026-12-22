@@ -183,6 +183,11 @@ async function loadSiteSettingsPayload() {
       (storyEn.toLowerCase().includes('tilahun building contractor') ? 'TILAHUN BUILDING CONTRACTOR' : ''),
     establishedEc: map.established_ec ?? (ecMatch ? ecMatch[0].replace(/\s+/g, ' ').trim().toUpperCase() : ''),
     logo: formatPublicMediaUrl(map.brand_logo ?? ''),
+    pageVisibility: {
+      properties: (map.page_properties_enabled ?? '1') !== '0',
+      materials: (map.page_materials_enabled ?? '1') !== '0',
+      partners: (map.page_partners_enabled ?? '1') !== '0',
+    },
     socialLinks,
     companyProfile: {
       story: {en: storyEn, am: String(profile.story_am ?? '')},
@@ -623,6 +628,12 @@ export async function handleAdminOpsRoute(
           }
           kvUpdates.brand_logo = [canonLogo, 'hero'];
         }
+      }
+      if (body.pageVisibility && typeof body.pageVisibility === 'object') {
+        const pv = body.pageVisibility as Record<string, unknown>;
+        if ('properties' in pv) kvUpdates.page_properties_enabled = [pv.properties ? '1' : '0', 'pages'];
+        if ('materials' in pv) kvUpdates.page_materials_enabled = [pv.materials ? '1' : '0', 'pages'];
+        if ('partners' in pv) kvUpdates.page_partners_enabled = [pv.partners ? '1' : '0', 'pages'];
       }
       if (body.notifications?.alertRecipientEmail !== undefined) {
         kvUpdates.alert_recipient_email = [String(body.notifications.alertRecipientEmail), 'notifications'];

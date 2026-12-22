@@ -245,6 +245,9 @@ function loadPublicSettings(PDO $pdo): array
         'social_telegram_enabled',
         'social_instagram_url',
         'social_instagram_enabled',
+        'page_properties_enabled',
+        'page_materials_enabled',
+        'page_partners_enabled',
     ];
 
     $placeholders = implode(', ', array_fill(0, count($allowedKeys), '?'));
@@ -333,6 +336,11 @@ function loadPublicSettings(PDO $pdo): array
         'establishedEc'   => $establishedEc,
         'logo'            => formatPublicMediaUrl($map['brand_logo'] ?? '') ?? '',
         'socialLinks'     => $socialLinks,
+        'pageVisibility'  => [
+            'properties' => ($map['page_properties_enabled'] ?? '1') !== '0',
+            'materials'  => ($map['page_materials_enabled'] ?? '1') !== '0',
+            'partners'   => ($map['page_partners_enabled'] ?? '1') !== '0',
+        ],
     ];
 }
 

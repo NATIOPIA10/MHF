@@ -820,6 +820,11 @@ export function createSeedDatabase(): AdminDatabase {
     },
     licenseName: BRAND_INFO.licenseName,
     establishedEc: BRAND_INFO.establishedEc,
+    pageVisibility: {
+      properties: true,
+      materials: true,
+      partners: true,
+    },
     socialLinks: SOCIAL_LINKS.map((s) => ({
       id: s.id,
       enabled: s.enabled,

@@ -220,6 +220,11 @@ function loadSiteSettingsPayload(PDO $pdo): array
                 : ''
         ),
         'logo' => formatPublicMediaUrl($map['brand_logo'] ?? ''),
+        'pageVisibility' => [
+            'properties' => ($map['page_properties_enabled'] ?? '1') !== '0',
+            'materials' => ($map['page_materials_enabled'] ?? '1') !== '0',
+            'partners' => ($map['page_partners_enabled'] ?? '1') !== '0',
+        ],
         'socialLinks' => $socialLinks,
         'companyProfile' => [
             'story' => [
@@ -793,6 +798,18 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                         apiError(400, 'Brand logo must be a valid uploaded image or safe URL.');
                     }
                     $kvUpdates['brand_logo'] = [$cleanLogo, 'hero'];
+                }
+            }
+            if (isset($body['pageVisibility']) && is_array($body['pageVisibility'])) {
+                $pv = $body['pageVisibility'];
+                if (array_key_exists('properties', $pv)) {
+                    $kvUpdates['page_properties_enabled'] = [!empty($pv['properties']) ? '1' : '0', 'pages'];
+                }
+                if (array_key_exists('materials', $pv)) {
+                    $kvUpdates['page_materials_enabled'] = [!empty($pv['materials']) ? '1' : '0', 'pages'];
+                }
+                if (array_key_exists('partners', $pv)) {
+                    $kvUpdates['page_partners_enabled'] = [!empty($pv['partners']) ? '1' : '0', 'pages'];
                 }
             }
             if (isset($body['notifications']['alertRecipientEmail'])) {
@@ -1505,7 +1522,7 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                 $restoredCounts['media'] = $restoredMediaCount;
 
                 if (isset($body['mediaBlobs']) && is_array($body['mediaBlobs'])) {
-                    $uploadBaseDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'uploads';
+                    $uploadBaseDir = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'uploads';
                     if (!is_dir($uploadBaseDir)) {
                         @mkdir($uploadBaseDir, 0755, true);
                     }
@@ -2821,7 +2838,7 @@ function handleAdminOpsRoute(PDO $pdo, string $method, array $segments): bool
                 apiError(400, 'Upload at most 40 files per batch.');
             }
 
-            $uploadDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'uploads';
+            $uploadDir = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'uploads';
             if (!is_dir($uploadDir) && !@mkdir($uploadDir, 0755, true) && !is_dir($uploadDir)) {
                 apiError(500, 'Unable to create uploads directory.');
             }

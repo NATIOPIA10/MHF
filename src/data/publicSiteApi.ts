@@ -101,6 +101,18 @@ export interface PublicBrandInfo {
   likes: string;
 }
 
+export interface PageVisibilitySettings {
+  properties: boolean;
+  materials: boolean;
+  partners: boolean;
+}
+
+export const DEFAULT_PAGE_VISIBILITY: PageVisibilitySettings = {
+  properties: true,
+  materials: true,
+  partners: true,
+};
+
 export interface PublicSiteData {
   brand: PublicBrandInfo;
   companyProfile: CompanyProfileContent;
@@ -117,6 +129,7 @@ export interface PublicSiteData {
   tiktokReels: TikTokReel[];
   faqs: FaqItem[];
   estimatorConfig: EstimatorConfig;
+  pageVisibility: PageVisibilitySettings;
 }
 
 export const DEFAULT_BRAND_INFO: PublicBrandInfo = {
@@ -198,6 +211,7 @@ export const EMPTY_LIVE_PUBLIC_DATA: PublicSiteData = {
   tiktokReels: [],
   faqs: [],
   estimatorConfig: DEFAULT_ESTIMATOR_CONFIG,
+  pageVisibility: DEFAULT_PAGE_VISIBILITY,
 };
 
 export const DEFAULT_PUBLIC_SITE_DATA: PublicSiteData = {
@@ -216,6 +230,7 @@ export const DEFAULT_PUBLIC_SITE_DATA: PublicSiteData = {
   tiktokReels: TIKTOK_REELS,
   faqs: DEFAULT_FAQS,
   estimatorConfig: DEFAULT_ESTIMATOR_CONFIG,
+  pageVisibility: DEFAULT_PAGE_VISIBILITY,
 };
 
 interface RawSocialSetting {
@@ -239,6 +254,7 @@ interface RawSettingsPayload {
   establishedEc?: string;
   logo?: string | null;
   socialLinks?: RawSocialSetting[];
+  pageVisibility?: Partial<PageVisibilitySettings>;
 }
 
 interface RawCompanyProfilePayload {
@@ -1317,6 +1333,13 @@ export async function fetchPublicSiteBootstrap({
           }
         : DEFAULT_ESTIMATOR_CONFIG;
 
+    const rawPageVis = raw.settings?.pageVisibility;
+    const pageVisibility: PageVisibilitySettings = {
+      properties: rawPageVis?.properties !== false,
+      materials: rawPageVis?.materials !== false,
+      partners: rawPageVis?.partners !== false,
+    };
+
     return {
       brand,
       companyProfile,
@@ -1333,6 +1356,7 @@ export async function fetchPublicSiteBootstrap({
       tiktokReels,
       faqs,
       estimatorConfig,
+      pageVisibility,
     };
   } catch {
     return emptyOrDefault;

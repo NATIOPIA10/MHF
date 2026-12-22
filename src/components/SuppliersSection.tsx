@@ -863,13 +863,15 @@ export function FeaturedSuppliersStrip({lang, onRequestPrice}: FeaturedSuppliers
           <p className="font-display text-base font-semibold tracking-tight text-[#141413] dark:text-stone-100">
             {lang === 'en' ? 'Our Linked Companies' : 'አጋር ድርጅቶቻችን'}
           </p>
-          <Link
-            to="/partners"
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#0284C7]/45 bg-white/80 px-3.5 py-2 text-xs font-semibold text-[#0369A1] shadow-sm transition-colors hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284C7] focus-visible:ring-offset-4 sm:min-h-[36px] sm:py-1.5 dark:border-[#38BDF8]/40 dark:bg-white/[0.05] dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
-          >
-            <span>{lang === 'en' ? 'View all' : 'ሁሉንም ይመልከቱ'}</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+          {publicData.pageVisibility.partners && (
+            <Link
+              to="/partners"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#0284C7]/45 bg-white/80 px-3.5 py-2 text-xs font-semibold text-[#0369A1] shadow-sm transition-colors hover:border-[#0284C7] hover:bg-[#0284C7] hover:text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284C7] focus-visible:ring-offset-4 sm:min-h-[36px] sm:py-1.5 dark:border-[#38BDF8]/40 dark:bg-white/[0.05] dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B0B0A]"
+            >
+              <span>{lang === 'en' ? 'View all' : 'ሁሉንም ይመልከቱ'}</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-7 lg:gap-9">

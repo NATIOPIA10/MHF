@@ -151,6 +151,9 @@ async function loadPublicSettings() {
     'social_telegram_enabled',
     'social_instagram_url',
     'social_instagram_enabled',
+    'page_properties_enabled',
+    'page_materials_enabled',
+    'page_partners_enabled',
   ];
   const ph = allowedKeys.map(() => '?').join(', ');
   const rows = await queryRows<RowDataPacket>(
@@ -224,6 +227,11 @@ async function loadPublicSettings() {
     establishedEc,
     logo: formatPublicMediaUrl(map.brand_logo ?? '') ?? '',
     socialLinks,
+    pageVisibility: {
+      properties: (map.page_properties_enabled ?? '1') !== '0',
+      materials: (map.page_materials_enabled ?? '1') !== '0',
+      partners: (map.page_partners_enabled ?? '1') !== '0',
+    },
   };
 }
 

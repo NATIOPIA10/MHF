@@ -93,6 +93,7 @@ export function BrandLogoMark({
 export function Navbar({onRequestQuote}: NavbarProps) {
   const {lang, setLang, theme, toggleTheme, publicData} = useAppContext();
   const brand = publicData.brand;
+  const pageVisibility = publicData.pageVisibility;
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openDesktopMenu, setOpenDesktopMenu] = useState<string | null>(null);
   const [openMobileGroup, setOpenMobileGroup] = useState<string | null>('portfolio');
@@ -162,22 +163,30 @@ export function Navbar({onRequestQuote}: NavbarProps) {
             lang === 'en' ? 'Calculate ETB budget by m² & trades' : 'በካሬ ሜትር የፊኒሺንግ ወጪ ግምት ያስሉ',
           icon: Calculator,
         },
-        {
-          id: 'materials',
-          to: '/materials',
-          label: lang === 'en' ? 'Building Materials' : 'የግንባታ ቁሳቁሶች',
-          description:
-            lang === 'en' ? 'Compare supplier prices in ETB' : 'የአቅራቢዎች ዋጋ ማነጻጸሪያ',
-          icon: Package,
-        },
-        {
-          id: 'partners',
-          to: '/partners',
-          label: lang === 'en' ? 'Linked Partners' : 'አጋር ኩባንያዎች',
-          description:
-            lang === 'en' ? 'Trusted suppliers & contractors' : 'ታማኝ አቅራቢዎች እና ተቋራጮች',
-          icon: Building2,
-        },
+        ...(pageVisibility.materials
+          ? [
+              {
+                id: 'materials',
+                to: '/materials',
+                label: lang === 'en' ? 'Building Materials' : 'የግንባታ ቁሳቁሶች',
+                description:
+                  lang === 'en' ? 'Compare supplier prices in ETB' : 'የአቅራቢዎች ዋጋ ማነጻጸሪያ',
+                icon: Package,
+              },
+            ]
+          : []),
+        ...(pageVisibility.partners
+          ? [
+              {
+                id: 'partners',
+                to: '/partners',
+                label: lang === 'en' ? 'Linked Partners' : 'አጋር ኩባንያዎች',
+                description:
+                  lang === 'en' ? 'Trusted suppliers & contractors' : 'ታማኝ አቅራቢዎች እና ተቋራጮች',
+                icon: Building2,
+              },
+            ]
+          : []),
       ],
     },
     {
@@ -409,26 +418,28 @@ export function Navbar({onRequestQuote}: NavbarProps) {
           {renderCategoryDropdown(categories[0])}
           {renderCategoryDropdown(categories[1])}
 
-          <Link
-            to="/properties"
-            aria-current={isPropertiesRoute ? 'page' : undefined}
-            onClick={() => setOpenDesktopMenu(null)}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-sm font-semibold transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0284C7] ${
-              isPropertiesRoute
-                ? 'border-[#CA8A04]/70 bg-[#CA8A04]/15 text-[#92400E] dark:border-[#FACC15]/70 dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
-                : 'border-stone-900/15 bg-white/55 text-[#141413] hover:border-[#0284C7]/60 hover:bg-[#E0F2FE]/55 hover:text-[#0369A1] dark:border-white/15 dark:bg-white/[0.04] dark:text-stone-100 dark:hover:border-[#38BDF8]/60 dark:hover:bg-[#38BDF8]/12 dark:hover:text-[#7DD3FC]'
-            }`}
-          >
-            <Building2
-              className={`h-3.5 w-3.5 shrink-0 ${
+          {pageVisibility.properties && (
+            <Link
+              to="/properties"
+              aria-current={isPropertiesRoute ? 'page' : undefined}
+              onClick={() => setOpenDesktopMenu(null)}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-sm font-semibold transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0284C7] ${
                 isPropertiesRoute
-                  ? 'text-[#A16207] dark:text-[#FACC15]'
-                  : 'text-[#0284C7] dark:text-[#38BDF8]'
+                  ? 'border-[#CA8A04]/70 bg-[#CA8A04]/15 text-[#92400E] dark:border-[#FACC15]/70 dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
+                  : 'border-stone-900/15 bg-white/55 text-[#141413] hover:border-[#0284C7]/60 hover:bg-[#E0F2FE]/55 hover:text-[#0369A1] dark:border-white/15 dark:bg-white/[0.04] dark:text-stone-100 dark:hover:border-[#38BDF8]/60 dark:hover:bg-[#38BDF8]/12 dark:hover:text-[#7DD3FC]'
               }`}
-              aria-hidden="true"
-            />
-            <span>{lang === 'en' ? 'Houses for Sale' : 'ቤቶች ለሽያጭ'}</span>
-          </Link>
+            >
+              <Building2
+                className={`h-3.5 w-3.5 shrink-0 ${
+                  isPropertiesRoute
+                    ? 'text-[#A16207] dark:text-[#FACC15]'
+                    : 'text-[#0284C7] dark:text-[#38BDF8]'
+                }`}
+                aria-hidden="true"
+              />
+              <span>{lang === 'en' ? 'Houses for Sale' : 'ቤቶች ለሽያጭ'}</span>
+            </Link>
+          )}
 
           {renderCategoryDropdown(categories[2], true)}
         </nav>
@@ -543,7 +554,7 @@ export function Navbar({onRequestQuote}: NavbarProps) {
                   <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span className="truncate">{lang === 'en' ? 'Call Office' : 'ይደውሉ'}</span>
                 </a>
-              ) : (
+              ) : pageVisibility.materials ? (
                 <Link
                   to="/materials"
                   onClick={() => setMobileOpen(false)}
@@ -552,21 +563,47 @@ export function Navbar({onRequestQuote}: NavbarProps) {
                   <Package className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span className="truncate">{lang === 'en' ? 'Materials' : 'ቁሳቁሶች'}</span>
                 </Link>
+              ) : (
+                <Link
+                  to="/#services"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleSectionLinkClick('#services');
+                  }}
+                  className="flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-[#0284C7]/45 bg-[#E0F2FE]/60 px-3 py-2.5 text-sm font-semibold text-[#0369A1] transition-colors dark:border-[#38BDF8]/40 dark:bg-[#38BDF8]/15 dark:text-[#7DD3FC]"
+                >
+                  <Layers className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{lang === 'en' ? 'Services' : 'አገልግሎቶች'}</span>
+                </Link>
               )}
 
-              <Link
-                to="/properties"
-                aria-current={isPropertiesRoute ? 'page' : undefined}
-                onClick={() => setMobileOpen(false)}
-                className={`flex min-h-[46px] items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors ${
-                  isPropertiesRoute
-                    ? 'border-[#CA8A04]/70 bg-[#CA8A04]/15 text-[#92400E] dark:border-[#FACC15]/70 dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
-                    : 'border-stone-900/15 bg-white/80 text-[#141413] dark:border-white/15 dark:bg-white/[0.05] dark:text-stone-100'
-                }`}
-              >
-                <Building2 className="h-4 w-4 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
-                <span className="truncate">{lang === 'en' ? 'Houses for Sale' : 'ቤቶች ለሽያጭ'}</span>
-              </Link>
+              {pageVisibility.properties ? (
+                <Link
+                  to="/properties"
+                  aria-current={isPropertiesRoute ? 'page' : undefined}
+                  onClick={() => setMobileOpen(false)}
+                  className={`flex min-h-[46px] items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors ${
+                    isPropertiesRoute
+                      ? 'border-[#CA8A04]/70 bg-[#CA8A04]/15 text-[#92400E] dark:border-[#FACC15]/70 dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
+                      : 'border-stone-900/15 bg-white/80 text-[#141413] dark:border-white/15 dark:bg-white/[0.05] dark:text-stone-100'
+                  }`}
+                >
+                  <Building2 className="h-4 w-4 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
+                  <span className="truncate">{lang === 'en' ? 'Houses for Sale' : 'ቤቶች ለሽያጭ'}</span>
+                </Link>
+              ) : (
+                <Link
+                  to="/#projects"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleSectionLinkClick('#projects');
+                  }}
+                  className="flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-stone-900/15 bg-white/80 px-3 py-2.5 text-sm font-semibold text-[#141413] transition-colors dark:border-white/15 dark:bg-white/[0.05] dark:text-stone-100"
+                >
+                  <Images className="h-4 w-4 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
+                  <span className="truncate">{lang === 'en' ? 'Projects' : 'ስራዎች'}</span>
+                </Link>
+              )}
 
               <Link
                 to="/#estimator"

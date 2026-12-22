@@ -306,6 +306,11 @@ function getPreviewPublicDataWithLiveMockAds(): PublicSiteData {
       faqs: mappedFaqs,
       tiktokReels: mappedReels,
       estimatorConfig: mappedEstimatorConfig,
+      pageVisibility: {
+        properties: db.settings.pageVisibility?.properties !== false,
+        materials: db.settings.pageVisibility?.materials !== false,
+        partners: db.settings.pageVisibility?.partners !== false,
+      },
     };
   } catch {
     return DEFAULT_PUBLIC_SITE_DATA;
