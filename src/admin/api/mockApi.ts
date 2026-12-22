@@ -186,6 +186,7 @@ export const adminApi: AdminApi = {
     listBySupplier: async (...args) => (await resolveActiveApi()).prices.listBySupplier(...args),
     listAll: async (...args) => (await resolveActiveApi()).prices.listAll(...args),
     upsertPrice: async (...args) => (await resolveActiveApi()).prices.upsertPrice(...args),
+    removePrice: async (...args) => (await resolveActiveApi()).prices.removePrice(...args),
     previewCsvImport: async (...args) => (await resolveActiveApi()).prices.previewCsvImport(...args),
     applyCsvImport: async (...args) => (await resolveActiveApi()).prices.applyCsvImport(...args),
     getHistory: async (...args) => (await resolveActiveApi()).prices.getHistory(...args),

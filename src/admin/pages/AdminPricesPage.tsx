@@ -1,11 +1,11 @@
 import {useCallback, useEffect, useMemo, useState} from 'react';
-import {History, Save} from 'lucide-react';
+import {History, Save, Trash2} from 'lucide-react';
 import {daysAgo} from '../../utils/formatters';
 import {adminApi} from '../api/mockApi';
 import {useAdminAuth} from '../context/AdminAuthContext';
 import {useToast} from '../context/ToastContext';
 import type {AdminMaterial, AdminSupplier, AdminSupplierPrice} from '../types';
-import {DataTable, type DataTableColumn, PageHeader, StatusBadge} from '../ui';
+import {ConfirmDialog, DataTable, type DataTableColumn, PageHeader, StatusBadge} from '../ui';
 import {PriceHistoryModal} from './PriceHistoryModal';
 
 interface PriceRowDraft {
@@ -37,20 +37,37 @@ export default function AdminPricesPage() {
     materialId: string;
     materialName: string;
   } | null>(null);
+  const [removeTarget, setRemoveTarget] = useState<{
+    priceId: string;
+    materialName: string;
+    supplierName: string;
+  } | null>(null);
+  const [removing, setRemoving] = useState(false);
 
   const loadSuppliersAndMaterials = useCallback(async () => {
     if (!user) return;
-    const [sups, mats] = await Promise.all([
-      adminApi.suppliers.list(user),
-      adminApi.materials.list(user),
-    ]);
-    setSuppliers(sups);
-    setMaterials(mats);
-    setSelectedSupplierId((prev) => prev || sups[0]?.id || '');
+    setLoading(true);
+    try {
+      const [sups, mats] = await Promise.all([
+        adminApi.suppliers.list(user),
+        adminApi.materials.list(user),
+      ]);
+      setSuppliers(sups);
+      setMaterials(mats);
+      setSelectedSupplierId((prev) =>
+        prev && sups.some((s) => s.id === prev) ? prev : '',
+      );
+    } finally {
+      setLoading(false);
+    }
   }, [user]);
 
   const loadSupplierPrices = useCallback(async () => {
-    if (!user || !selectedSupplierId) return;
+    if (!user || !selectedSupplierId) {
+      setPrices([]);
+      setDraftEdits({});
+      return;
+    }
     setLoading(true);
     try {
       const list = await adminApi.prices.listBySupplier(user, selectedSupplierId);
@@ -134,6 +151,27 @@ export default function AdminPricesPage() {
       showToast(`Saved ${row.material.name.en} price & recorded history.`);
     } finally {
       setSavingMatId(null);
+    }
+  };
+
+  const handleConfirmRemove = async () => {
+    if (!user || !removeTarget) return;
+    setRemoving(true);
+    try {
+      await adminApi.prices.removePrice(user, removeTarget.priceId);
+      showToast(
+        `Removed ${removeTarget.materialName} from ${removeTarget.supplierName}.`,
+      );
+      setRemoveTarget(null);
+      await loadSupplierPrices();
+      await refreshBadges();
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Failed to remove price link.',
+        'error',
+      );
+    } finally {
+      setRemoving(false);
     }
   };
 
@@ -236,6 +274,23 @@ export default function AdminPricesPage() {
           >
             <History className="h-3.5 w-3.5" />
           </button>
+          {r.existingPrice && (
+            <button
+              type="button"
+              onClick={() =>
+                setRemoveTarget({
+                  priceId: r.existingPrice!.id,
+                  materialName: r.material.name.en,
+                  supplierName: selectedSupplier?.name.en ?? 'this supplier',
+                })
+              }
+              aria-label={`Remove ${r.material.name.en} from ${selectedSupplier?.name.en ?? 'supplier'}`}
+              title={`Remove from ${selectedSupplier?.name.en ?? 'supplier'}`}
+              className="rounded-lg border border-red-300/70 bg-red-50/70 p-1.5 text-red-700 transition-colors hover:border-red-500 hover:bg-red-100 dark:border-red-500/35 dark:bg-red-500/10 dark:text-red-300 dark:hover:bg-red-500/20"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
       ),
     },
@@ -245,53 +300,86 @@ export default function AdminPricesPage() {
     <div className="space-y-5">
       <PageHeader
         title="Supplier Price Sheets"
-        subtitle="Edit material quotes inline by supplier and track price history."
+        subtitle="Select a supplier first to edit, add, or remove their material quotes."
       />
 
-      <DataTable
-        data={rows}
-        columns={columns}
-        loading={loading}
-        pageSize={12}
-        searchPlaceholder="Filter materials..."
-        searchFilter={(r, q) =>
-          [r.material.name.en, r.material.brand, r.material.id]
-            .join(' ')
-            .toLowerCase()
-            .includes(q)
-        }
-        toolbarExtra={
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2">
-              <label htmlFor="price-supplier-select" className="text-xs font-semibold">
-                Supplier:
-              </label>
-              <select
-                id="price-supplier-select"
-                value={selectedSupplierId}
-                onChange={(e) => setSelectedSupplierId(e.target.value)}
-                className="rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-semibold dark:border-stone-700 dark:bg-stone-900"
-              >
-                {suppliers.map((sup) => (
-                  <option key={sup.id} value={sup.id}>
-                    {sup.name.en}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <label className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-700 dark:text-stone-300">
-              <input
-                type="checkbox"
-                checked={!onlyPriced}
-                onChange={(e) => setOnlyPriced(!e.target.checked)}
-                className="h-3.5 w-3.5 accent-[#0284C7] dark:accent-[#FACC15]"
-              />
-              <span>Show unquoted materials too</span>
-            </label>
+      {!selectedSupplierId ? (
+        <div className="space-y-4 rounded-xl border border-stone-200 bg-white p-6 text-center shadow-xs dark:border-stone-800 dark:bg-stone-950">
+          <div className="mx-auto max-w-md space-y-2">
+            <h2 className="font-display text-base font-bold text-stone-900 dark:text-stone-100">
+              Choose a supplier to manage prices
+            </h2>
+            <p className="text-xs text-stone-500 dark:text-stone-400">
+              No supplier is pre-selected so quotes are never accidentally saved under the wrong
+              company.
+            </p>
           </div>
-        }
-      />
+          <div className="mx-auto flex max-w-xs items-center gap-2">
+            <label htmlFor="price-supplier-select" className="sr-only">
+              Supplier
+            </label>
+            <select
+              id="price-supplier-select"
+              value={selectedSupplierId}
+              onChange={(e) => setSelectedSupplierId(e.target.value)}
+              className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-semibold dark:border-stone-700 dark:bg-stone-900"
+            >
+              <option value="">-- Select a supplier --</option>
+              {suppliers.map((sup) => (
+                <option key={sup.id} value={sup.id}>
+                  {sup.name.en}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      ) : (
+        <DataTable
+          data={rows}
+          columns={columns}
+          loading={loading}
+          pageSize={12}
+          searchPlaceholder="Filter materials..."
+          searchFilter={(r, q) =>
+            [r.material.name.en, r.material.brand, r.material.id]
+              .join(' ')
+              .toLowerCase()
+              .includes(q)
+          }
+          toolbarExtra={
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-2">
+                <label htmlFor="price-supplier-select" className="text-xs font-semibold">
+                  Supplier:
+                </label>
+                <select
+                  id="price-supplier-select"
+                  value={selectedSupplierId}
+                  onChange={(e) => setSelectedSupplierId(e.target.value)}
+                  className="rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-semibold dark:border-stone-700 dark:bg-stone-900"
+                >
+                  <option value="">-- Select a supplier --</option>
+                  {suppliers.map((sup) => (
+                    <option key={sup.id} value={sup.id}>
+                      {sup.name.en}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <label className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-700 dark:text-stone-300">
+                <input
+                  type="checkbox"
+                  checked={!onlyPriced}
+                  onChange={(e) => setOnlyPriced(!e.target.checked)}
+                  className="h-3.5 w-3.5 accent-[#0284C7] dark:accent-[#FACC15]"
+                />
+                <span>Show unquoted materials too</span>
+              </label>
+            </div>
+          }
+        />
+      )}
 
       <PriceHistoryModal
         open={Boolean(historyTarget)}
@@ -300,6 +388,21 @@ export default function AdminPricesPage() {
         materialName={historyTarget?.materialName ?? ''}
         supplierId={selectedSupplier?.id ?? null}
         supplierName={selectedSupplier?.name.en ?? ''}
+      />
+
+      <ConfirmDialog
+        open={Boolean(removeTarget)}
+        onClose={() => setRemoveTarget(null)}
+        onConfirm={handleConfirmRemove}
+        title="Remove supplier price"
+        message={
+          removeTarget
+            ? `Remove "${removeTarget.materialName}" from "${removeTarget.supplierName}"? The material itself will not be deleted, only its price link to this supplier.`
+            : ''
+        }
+        confirmLabel="Remove"
+        destructive
+        loading={removing}
       />
     </div>
   );

@@ -505,6 +505,9 @@ export function createPhpApi(): AdminApi {
       async upsertPrice(_actor, input): Promise<AdminSupplierPrice> {
         return apiRequest<AdminSupplierPrice>('PUT', '/prices', {body: input});
       },
+      async removePrice(_actor, id): Promise<void> {
+        await apiRequest<void>('DELETE', `/prices/${encodeURIComponent(id)}`);
+      },
       async previewCsvImport(_actor, supplierId, csvText): Promise<CsvImportPreviewRow[]> {
         const [materials, existingPrices] = await Promise.all([
           apiRequest<AdminMaterial[]>('GET', '/materials'),

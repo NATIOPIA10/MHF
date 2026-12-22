@@ -170,6 +170,7 @@ export interface AdminApi {
       actor: PublicAdminUser,
       input: {materialId: string; supplierId: string; priceETB: number; inStock: boolean; minOrder: number},
     ): Promise<AdminSupplierPrice>;
+    removePrice(actor: PublicAdminUser, id: string): Promise<void>;
     previewCsvImport(
       actor: PublicAdminUser,
       supplierId: string,

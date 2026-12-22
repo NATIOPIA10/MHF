@@ -1419,6 +1419,31 @@ function handleCatalogRoute(PDO $pdo, string $method, array $segments): bool
             }
         }
 
+        if ($method === 'DELETE' && $idStr !== null && $sub === null && ctype_digit($idStr)) {
+            $priceId = parseNumericId($idStr);
+            $stmt = $pdo->prepare(
+                'SELECT id, material_id, supplier_id FROM material_prices WHERE id = :id AND deleted_at IS NULL LIMIT 1'
+            );
+            $stmt->execute([':id' => $priceId]);
+            $existing = $stmt->fetch();
+            if (!$existing) {
+                apiError(404, 'Price entry not found.');
+            }
+            $upd = $pdo->prepare(
+                'UPDATE material_prices SET deleted_at = NOW(), updated_by = :uby WHERE id = :id'
+            );
+            $upd->execute([':uby' => $uid, ':id' => $priceId]);
+            logActivity(
+                $pdo,
+                $uid,
+                'delete',
+                'prices',
+                (string) $priceId,
+                "Removed price link for material #{$existing['material_id']} from supplier #{$existing['supplier_id']}"
+            );
+            apiJson(['ok' => true]);
+        }
+
         if ($method === 'POST' && $idStr === 'import-apply') {
             $b = readJsonBody();
             $supId = parseNumericId((string) ($b['supplierId'] ?? ''));

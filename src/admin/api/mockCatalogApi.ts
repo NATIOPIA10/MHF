@@ -441,6 +441,26 @@ export function createMockCatalogApi(): Pick<
         persistDb(db);
         return cloneResult(saved);
       },
+      async removePrice(actor, id) {
+        assertPermission(actor, 'prices:write');
+        await simulateDelay();
+        const db = loadDb();
+        const item = db.prices.find((p) => !p.deletedAt && p.id === id);
+        if (!item) throw new Error('Price entry not found.');
+        item.deletedAt = nowIso();
+        item.updatedAt = item.deletedAt;
+        const mat = db.materials.find((m) => m.id === item.materialId);
+        const sup = db.suppliers.find((s) => s.id === item.supplierId);
+        pushActivity(
+          db,
+          actor,
+          'delete',
+          'prices',
+          id,
+          `Removed ${mat?.name.en ?? item.materialId} price from ${sup?.name.en ?? item.supplierId}`,
+        );
+        persistDb(db);
+      },
       async previewCsvImport(actor, supplierId, csvText) {
         assertPermission(actor, 'prices:write');
         await simulateDelay();

@@ -918,6 +918,26 @@ export async function handleCatalogRoute(
       });
       return {status: 200, body: mapPriceRow(result!)};
     }
+    if (method === 'DELETE' && idStr && !sub && /^\d+$/.test(idStr)) {
+      const priceId = parseNumericId(idStr);
+      const existing = await queryOne<RowDataPacket>(
+        'SELECT id, material_id, supplier_id FROM material_prices WHERE id = ? AND deleted_at IS NULL LIMIT 1',
+        [priceId],
+      );
+      if (!existing) {
+        return {status: 404, body: {error: 'Price entry not found.'}};
+      }
+      await execSql('UPDATE material_prices SET deleted_at = NOW(), updated_by = ? WHERE id = ?', [uid, priceId]);
+      await logActivity(
+        req,
+        uid,
+        'delete',
+        'prices',
+        String(priceId),
+        `Removed price link for material #${existing.material_id} from supplier #${existing.supplier_id}`,
+      );
+      return {status: 200, body: {ok: true}};
+    }
     if (method === 'POST' && idStr === 'import-apply') {
       const supId = parseNumericId(String(b.supplierId));
       const rowsInput: Array<Record<string, any>> = Array.isArray(b.rows) ? b.rows : [];
