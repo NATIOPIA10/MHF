@@ -511,7 +511,7 @@ export function MaterialsPage() {
               ? 'Prices from our linked suppliers across Addis Ababa — compare current unit rates and availability.'
               : 'ከተባባሪ አቅራቢዎቻችን የቀረቡ ወቅታዊ ዋጋዎች — የቁሳቁስ ዋጋዎችን እና አቅርቦትን ያወዳድሩ።'}
           </p>
-          <p className="mt-3 inline-flex items-center gap-2 rounded-xl border border-[#0284C7]/40 bg-gradient-to-r from-[#E0F2FE]/85 to-[#0EA5E9]/14 px-3.5 py-2 text-xs font-semibold text-[#0369A1] shadow-sm sm:px-4 sm:py-2.5 dark:border-[#38BDF8]/35 dark:from-[#38BDF8]/15 dark:to-[#38BDF8]/05 dark:text-[#7DD3FC]">
+          <p className="mt-3 inline-flex items-start gap-2 rounded-xl border border-[#0284C7]/40 bg-gradient-to-r from-[#E0F2FE]/85 to-[#0EA5E9]/14 px-3.5 py-2 text-left text-xs font-semibold text-[#0369A1] shadow-sm sm:items-center sm:px-4 sm:py-2.5 dark:border-[#38BDF8]/35 dark:from-[#38BDF8]/15 dark:to-[#38BDF8]/05 dark:text-[#7DD3FC]">
             <Info className="h-4 w-4 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
             <span>
               {lang === 'en'
@@ -773,7 +773,7 @@ export function MaterialsPage() {
                   ease: EASE_SMOOTH,
                 }}
                 aria-label={`${name} — ${categoryName}`}
-                className="group flex h-full flex-col justify-between rounded-2xl border border-stone-900/10 bg-white/80 p-5 text-left backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0284C7]/70 hover:bg-white hover:shadow-[0_14px_34px_rgba(2,132,199,0.14)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-[#FACC15]/55 dark:hover:bg-white/[0.08] dark:hover:shadow-[0_14px_34px_rgba(250,204,21,0.12)]"
+                className="group flex h-full flex-col justify-between rounded-2xl border border-stone-900/10 bg-white/80 p-4 text-left backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0284C7]/70 hover:bg-white hover:shadow-[0_14px_34px_rgba(2,132,199,0.14)] cursor-pointer sm:p-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-[#FACC15]/55 dark:hover:bg-white/[0.08] dark:hover:shadow-[0_14px_34px_rgba(250,204,21,0.12)]"
               >
                 <div>
                   {/* Top Visual: Material Photo (or Initials Tile) + Category Badge */}
@@ -817,7 +817,7 @@ export function MaterialsPage() {
                     </>
                   ) : null}
 
-                  <div className="mt-2.5 flex items-center justify-between gap-2 text-[11px] font-medium text-stone-500 dark:text-stone-400">
+                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] font-medium text-stone-500 sm:flex-nowrap dark:text-stone-400">
                     <span>
                       {lang === 'en'
                         ? `${matchingRows.length} ${matchingRows.length === 1 ? 'supplier' : 'suppliers'}`
@@ -987,7 +987,7 @@ export function MaterialsPage() {
                                       : 'border-stone-900/10 bg-white/70 dark:border-white/10 dark:bg-white/[0.04]'
                                   } ${row.stale ? 'opacity-70' : ''}`}
                                 >
-                                  <div className="flex items-start justify-between gap-2">
+                                  <div className="flex flex-wrap items-start justify-between gap-2">
                                     <div>
                                       <p className="text-sm font-semibold text-[#141413] dark:text-white">
                                         {supplierName}

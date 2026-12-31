@@ -271,7 +271,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
   return (
     <section
       id="estimator"
-      className="w-full border-b border-stone-200 px-4 py-16 sm:px-8 sm:py-24 lg:px-12 xl:px-16 2xl:px-20 dark:border-stone-800"
+      className="w-full border-b border-stone-200 px-3.5 py-12 sm:px-8 sm:py-24 lg:px-12 xl:px-16 2xl:px-20 dark:border-stone-800"
     >
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
         {/* Left Column: Configurator */}
@@ -294,13 +294,13 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
             </p>
           </div>
 
-          <div className="mt-8 space-y-6 rounded-2xl border border-stone-900/12 bg-white/80 p-5 shadow-sm backdrop-blur-md sm:p-7 dark:border-white/12 dark:bg-white/[0.04]">
+          <div className="mt-8 space-y-6 rounded-2xl border border-stone-900/12 bg-white/80 p-4 shadow-sm backdrop-blur-md sm:p-7 dark:border-white/12 dark:bg-white/[0.04]">
             {/* 1. Property Type */}
             <div>
               <span className="block text-xs font-semibold text-stone-700 dark:text-stone-200">
                 {lang === 'en' ? '1. Property Type' : '1. የንብረት / ቤት አይነት'}
               </span>
-              <div className="mt-2.5 grid grid-cols-3 gap-1.5 sm:gap-2">
+              <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-2">
                 {estimatorConfig.propertyMultipliers.map((opt) => {
                   const active = propertyType === opt.id;
                   return (
@@ -377,7 +377,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                 <button
                   type="button"
                   onClick={handleResyncToArea}
-                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 sm:min-h-[34px] cursor-pointer ${
+                  className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-left text-xs font-semibold transition-colors whitespace-normal sm:min-h-[34px] sm:whitespace-nowrap sm:shrink-0 cursor-pointer ${
                     needsAreaResync
                       ? 'border-[#0284C7] bg-[#E0F2FE] text-[#0369A1] dark:border-[#38BDF8] dark:bg-[#38BDF8]/15 dark:text-[#7DD3FC]'
                       : 'border-stone-200 text-stone-600 hover:border-[#0284C7]/65 hover:text-[#0369A1] dark:border-stone-700 dark:text-stone-300 dark:hover:border-stone-500 dark:hover:text-white'
@@ -411,7 +411,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                             : 'border-stone-900/12 bg-white text-stone-800 hover:border-[#0284C7]/65 hover:bg-[#E0F2FE]/55 dark:border-white/12 dark:bg-white/[0.03] dark:text-stone-100 dark:hover:border-white/30 dark:hover:bg-white/[0.06]'
                         }`}
                       >
-                        <p className="text-xs font-semibold whitespace-nowrap">
+                        <p className="text-xs font-semibold whitespace-normal sm:whitespace-nowrap">
                           {lang === 'en' ? tier.labelEn : tier.labelAm}
                         </p>
                         <p
@@ -433,7 +433,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                 <span className="block text-xs font-semibold text-stone-700 dark:text-stone-200">
                   {lang === 'en' ? '4. Supply Scope' : '4. የቁሳቁስ አቅርቦት'}
                 </span>
-                <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-1">
+                <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-1">
                   <button
                     type="button"
                     onClick={() => setSupplyMode('turnkey')}
@@ -525,7 +525,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                           </span>
 
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-xs font-semibold text-[#141413] sm:text-sm dark:text-white">
+                            <p className="text-xs leading-snug font-semibold text-[#141413] sm:truncate sm:text-sm sm:leading-normal dark:text-white">
                               <span className="mr-1.5 font-display text-[#A16207] tabular-nums dark:text-[#FACC15]">
                                 {numberCode}.
                               </span>
@@ -573,7 +573,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                                   ? 'Expand trade items'
                                   : 'ዝርዝሩን ክፈት'
                             }
-                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-stone-200 text-stone-600 transition-colors hover:border-[#0284C7] hover:text-[#0369A1] cursor-pointer dark:border-stone-700 dark:text-stone-300 dark:hover:border-[#FACC15] dark:hover:text-[#FACC15]"
+                            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-stone-200 text-stone-600 transition-colors hover:border-[#0284C7] hover:text-[#0369A1] cursor-pointer sm:h-8 sm:w-8 dark:border-stone-700 dark:text-stone-300 dark:hover:border-[#FACC15] dark:hover:text-[#FACC15]"
                           >
                             {isExpanded ? (
                               <ChevronUp className="h-4 w-4" />
@@ -694,7 +694,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                                                     variantId: variant.id,
                                                   })
                                                 }
-                                                className={`min-h-[32px] rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                                                className={`min-h-[40px] rounded-lg border px-2.5 py-1 text-left text-[11px] font-semibold transition-colors whitespace-normal sm:min-h-[32px] sm:whitespace-nowrap sm:shrink-0 cursor-pointer ${
                                                   activeVariant
                                                     ? 'border-[#141413] bg-[#141413] text-white dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#141413]'
                                                     : 'border-stone-200 bg-white text-stone-700 hover:border-[#0284C7] hover:text-[#0369A1] dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300 dark:hover:border-stone-500 dark:hover:text-white'
@@ -723,7 +723,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                                             true,
                                           )
                                         }
-                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-stone-300 bg-white text-stone-700 transition-colors hover:border-[#0284C7] hover:text-[#0369A1] cursor-pointer dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:border-[#FACC15]"
+                                        className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-stone-300 bg-white text-stone-700 transition-colors hover:border-[#0284C7] hover:text-[#0369A1] cursor-pointer sm:h-8 sm:w-8 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:border-[#FACC15]"
                                       >
                                         <Minus className="h-3.5 w-3.5" />
                                       </button>
@@ -745,7 +745,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                                             true,
                                           )
                                         }
-                                        className="h-8 w-16 rounded-lg border border-stone-300 bg-white px-1.5 text-center text-xs font-semibold text-[#141413] tabular-nums dark:border-stone-700 dark:bg-stone-900 dark:text-white"
+                                        className="h-10 w-16 rounded-lg border border-stone-300 bg-white px-1.5 text-center text-sm font-semibold text-[#141413] tabular-nums sm:h-8 sm:text-xs dark:border-stone-700 dark:bg-stone-900 dark:text-white"
                                       />
                                       <button
                                         type="button"
@@ -759,7 +759,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                                             true,
                                           )
                                         }
-                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-stone-300 bg-white text-stone-700 transition-colors hover:border-[#0284C7] hover:text-[#0369A1] cursor-pointer dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:border-[#FACC15]"
+                                        className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-stone-300 bg-white text-stone-700 transition-colors hover:border-[#0284C7] hover:text-[#0369A1] cursor-pointer sm:h-8 sm:w-8 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:border-[#FACC15]"
                                       >
                                         <Plus className="h-3.5 w-3.5" />
                                       </button>
@@ -810,7 +810,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
 
         {/* Right Column: Live Estimate Summary */}
         <div id="estimator-summary" className="lg:col-span-5">
-          <div className="rounded-2xl border border-[#FACC15]/40 bg-[#141413] p-5 text-white shadow-[0_24px_60px_rgba(0,0,0,0.30)] sm:p-7 lg:sticky lg:top-24 lg:self-start dark:border-[#FACC15]/40 dark:bg-[#111316]">
+          <div className="rounded-2xl border border-[#FACC15]/40 bg-[#141413] p-4 text-white shadow-[0_24px_60px_rgba(0,0,0,0.30)] sm:p-7 lg:sticky lg:top-24 lg:self-start dark:border-[#FACC15]/40 dark:bg-[#111316]">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold tracking-wide text-[#7DD3FC]">
@@ -860,7 +860,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
             ) : (
               <>
                 <div className="mt-5 border-t border-b border-white/15 py-4 sm:mt-6 sm:py-5">
-                  <p className="font-display text-xl font-bold tracking-tight text-white tabular-nums sm:text-3xl">
+                  <p className="font-display text-[20px] leading-tight break-words font-bold tracking-tight text-white tabular-nums sm:text-3xl sm:leading-normal">
                     ETB {formatEtb(calculation.totalMin)} – {formatEtb(calculation.totalMax)}
                   </p>
                   <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-stone-300 tabular-nums">
@@ -919,7 +919,7 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
 
                     return (
                       <div key={item.trade.id} className="py-3">
-                        <div className="flex items-center justify-between gap-3 text-xs">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs sm:flex-nowrap sm:items-center">
                           <span className="font-medium text-stone-200">
                             <span className="mr-1.5 text-[#FACC15] tabular-nums">
                               {item.numberCode}.
@@ -1034,9 +1034,9 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                               .map((line) => (
                                 <li
                                   key={line.item.id}
-                                  className="flex items-center justify-between gap-2 text-[11px] text-stone-300 tabular-nums"
+                                  className="flex items-start justify-between gap-2 text-[11px] text-stone-300 tabular-nums sm:items-center"
                                 >
-                                  <span className="truncate">
+                                  <span className="line-clamp-2 sm:truncate">
                                     {line.item.sectionCode ? `${line.item.sectionCode} ` : ''}
                                     {lang === 'en' ? line.item.labelEn : line.item.labelAm}
                                     {line.variant
@@ -1063,27 +1063,27 @@ export function CostEstimatorSection({lang}: CostEstimatorSectionProps) {
                   <button
                     type="button"
                     onClick={handleSendToQuote}
-                    className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#FACC15] px-4 py-3 text-sm font-semibold text-[#141413] transition-colors hover:bg-[#38BDF8] hover:text-[#0B0B0A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15] whitespace-nowrap shrink-0 dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
+                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#FACC15] px-4 py-3 text-center text-sm leading-snug font-semibold text-[#141413] transition-colors hover:bg-[#38BDF8] hover:text-[#0B0B0A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15] whitespace-normal sm:min-h-[46px] sm:leading-normal sm:whitespace-nowrap sm:shrink-0 dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
                   >
                     <span>
                       {lang === 'en'
                         ? 'Send Estimate to Quote Form'
                         : 'ይህንን ግምት ወደ ዋጋ መጠየቂያ ይላኩ'}
                     </span>
-                    <ArrowDownRight className="h-4 w-4" />
+                    <ArrowDownRight className="h-4 w-4 shrink-0" />
                   </button>
 
                   {publicData.pageVisibility.materials && (
                     <Link
                       to="/materials"
-                      className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#38BDF8]/45 bg-[#38BDF8]/10 px-4 py-2 text-xs font-semibold text-[#7DD3FC] transition-colors hover:border-[#38BDF8] hover:bg-[#38BDF8] hover:text-[#0B0B0A] whitespace-nowrap shrink-0"
+                      className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#38BDF8]/45 bg-[#38BDF8]/10 px-4 py-2 text-center text-xs leading-snug font-semibold text-[#7DD3FC] transition-colors hover:border-[#38BDF8] hover:bg-[#38BDF8] hover:text-[#0B0B0A] whitespace-normal sm:min-h-[42px] sm:leading-normal sm:whitespace-nowrap sm:shrink-0"
                     >
                       <span>
                         {lang === 'en'
                           ? 'Check live supplier material prices'
                           : 'የአቅራቢዎችን ወቅታዊ የቁሳቁስ ዋጋ ይመልከቱ'}
                       </span>
-                      <ArrowUpRight className="h-3.5 w-3.5" />
+                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
                     </Link>
                   )}
                 </div>

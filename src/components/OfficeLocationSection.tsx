@@ -94,7 +94,7 @@ function EmbeddedOfficeMapFrame({
         className="h-full w-full border-0"
         allowFullScreen
       />
-      <div className="pointer-events-none absolute right-2.5 bottom-2.5 left-2.5 flex items-end justify-between gap-2 sm:right-4 sm:bottom-4 sm:left-4 sm:items-center sm:gap-3">
+      <div className="pointer-events-none absolute right-2.5 bottom-2.5 left-2.5 flex flex-col items-stretch gap-2 sm:right-4 sm:bottom-4 sm:left-4 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
         <div className="pointer-events-auto min-w-0 rounded-xl border border-stone-900/15 bg-white/95 px-3 py-2 shadow-md backdrop-blur-md sm:px-4 sm:py-2.5 dark:border-white/15 dark:bg-[#141413]/95">
           <p className="truncate font-display text-xs font-semibold text-[#141413] dark:text-white">
             {officeName}
@@ -108,7 +108,7 @@ function EmbeddedOfficeMapFrame({
           href={directionsHref}
           target="_blank"
           rel="noopener noreferrer"
-          className="pointer-events-auto inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-[#0284C7]/60 bg-[#141413]/90 px-3.5 py-2 text-xs font-semibold text-[#7DD3FC] shadow-md backdrop-blur-md transition-colors hover:border-[#38BDF8] hover:bg-[#0284C7] hover:text-white"
+          className="pointer-events-auto inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#0284C7]/60 bg-[#141413]/90 px-3.5 py-2 text-xs font-semibold text-[#7DD3FC] shadow-md backdrop-blur-md transition-colors hover:border-[#38BDF8] hover:bg-[#0284C7] hover:text-white sm:min-h-[40px]"
         >
           <span>{lang === 'en' ? 'Open Map' : 'ካርታ ክፈት'}</span>
           <ExternalLink className="h-3.5 w-3.5" />
@@ -248,18 +248,18 @@ function OfficeLocationLayout({
             href={directionsHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="group inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#141413] px-5 py-3 text-sm font-medium text-white transition-all duration-150 hover:bg-[#0284C7] hover:text-white sm:w-auto dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
+            className="group inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#141413] px-5 py-3 text-center text-sm font-medium leading-snug text-white transition-all duration-150 hover:bg-[#0284C7] hover:text-white sm:w-auto sm:leading-normal dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
           >
-            <Navigation className="h-4 w-4 text-[#38BDF8] transition-colors group-hover:text-white dark:text-[#0369A1] dark:group-hover:text-[#0369A1]" />
+            <Navigation className="h-4 w-4 shrink-0 text-[#38BDF8] transition-colors group-hover:text-white dark:text-[#0369A1] dark:group-hover:text-[#0369A1]" />
             <span>{lang === 'en' ? 'Get Directions on Google Maps' : 'በጎግል ካርታ አቅጣጫ ይመልከቱ'}</span>
-            <ExternalLink className="h-3.5 w-3.5 opacity-80" />
+            <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-80" />
           </a>
         </div>
       </div>
 
       {/* Right: Interactive Map */}
       <div className="lg:col-span-7">
-        <div className="relative h-[380px] w-full overflow-hidden rounded-2xl border border-stone-900/15 bg-white/50 shadow-sm backdrop-blur-md transition-colors hover:border-[#0284C7]/80 sm:h-[460px] lg:h-full lg:min-h-[480px] dark:border-white/15 dark:bg-white/[0.04] dark:hover:border-[#FACC15]/70">
+        <div className="relative h-[320px] w-full overflow-hidden rounded-2xl border border-stone-900/15 bg-white/50 shadow-sm backdrop-blur-md transition-colors hover:border-[#0284C7]/80 sm:h-[460px] lg:h-full lg:min-h-[480px] dark:border-white/15 dark:bg-white/[0.04] dark:hover:border-[#FACC15]/70">
           {mapSlot}
         </div>
       </div>

@@ -364,7 +364,7 @@ export function HomeBannerCarousel({
             {activeImageSrc ? (
               <div
                 className={`relative z-10 grid grid-cols-1 items-center gap-5 p-4 sm:gap-7 sm:p-8 md:grid-cols-12 md:px-14 md:py-8 lg:px-16 ${
-                  hasControls ? 'pb-14 sm:pb-14' : ''
+                  hasControls ? 'pb-16 sm:pb-14' : ''
                 }`}
               >
                 {/* Text & Action Column */}
@@ -383,7 +383,7 @@ export function HomeBannerCarousel({
                   }`}
                 >
                   {isPortrait ? (
-                    <div className="aspect-[9/16] h-[360px] max-w-full overflow-hidden rounded-xl border border-white/20 bg-black/50 shadow-2xl sm:h-[410px] lg:h-[450px]">
+                    <div className="aspect-[9/16] h-[300px] max-w-full overflow-hidden rounded-xl border border-white/20 bg-black/50 shadow-2xl sm:h-[410px] lg:h-[450px]">
                       <AdaptivePhoto
                         src={activeImageSrc}
                         alt={getSlideLabel(currentSlide)}
@@ -473,7 +473,7 @@ export function HomeBannerCarousel({
                         : `ስላይድ ${idx + 1} አሳይ፡ ${title}`
                     }
                     onClick={() => goToIndex(idx)}
-                    className="inline-flex min-h-[32px] items-center justify-center px-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
+                    className="inline-flex min-h-[40px] items-center justify-center px-1 cursor-pointer sm:min-h-[32px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
                   >
                     <span
                       className={`block h-2 rounded-full transition-all ${

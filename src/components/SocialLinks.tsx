@@ -29,10 +29,10 @@ export function SocialLinks({
       ? 'hidden lg:flex fixed right-4 top-1/2 z-30 -translate-y-1/2 flex-col items-center gap-2 rounded-full border border-stone-900/10 bg-[#FAF9F6]/85 p-1.5 shadow-lg shadow-stone-900/10 backdrop-blur-xl dark:border-white/15 dark:bg-[#141413]/85 dark:shadow-black/40'
       : variant === 'compact'
         ? 'flex flex-wrap items-center gap-1.5'
-        : 'flex flex-wrap items-center gap-2';
+        : 'flex flex-wrap items-center gap-2.5 sm:gap-2';
 
-  const buttonSizeClasses = variant === 'compact' ? 'h-8 w-8 sm:h-9 sm:w-9' : 'h-9 w-9';
-  const iconSizeClasses = variant === 'compact' ? 'h-3.5 w-3.5 sm:h-4 sm:w-4' : 'h-4 w-4';
+  const buttonSizeClasses = variant === 'compact' ? 'h-9 w-9 sm:h-9 sm:w-9' : 'h-10 w-10 sm:h-9 sm:w-9';
+  const iconSizeClasses = variant === 'compact' ? 'h-4 w-4 sm:h-4 sm:w-4' : 'h-4 w-4';
 
   return (
     <div

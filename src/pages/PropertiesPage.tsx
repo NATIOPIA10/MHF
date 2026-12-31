@@ -414,7 +414,7 @@ export function PropertiesPage() {
           <div
             role="group"
             aria-label={lang === 'en' ? 'Filter by listing status' : 'በሽያጭ ሁኔታ ይለዩ'}
-            className="flex flex-wrap items-center gap-2 lg:col-span-4"
+            className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap lg:col-span-4"
           >
             {STATUS_KEYS.map((key) => {
               const isSelected = statusFilter === key;
@@ -686,7 +686,7 @@ export function PropertiesPage() {
                     )}
 
                     {/* Top Right Badges: Type + MHF */}
-                    <div className="absolute top-3 right-3 z-10 flex flex-wrap items-center justify-end gap-1.5">
+                    <div className="absolute top-2.5 right-2.5 z-10 flex max-w-[calc(100%-1.25rem)] flex-wrap items-center justify-end gap-1.5 sm:top-3 sm:right-3 sm:max-w-none">
                       <span className="inline-flex items-center gap-1 rounded-md bg-black/70 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
                         <Building2 className="h-3 w-3 text-[#FACC15]" aria-hidden="true" />
                         <span>{typeLabel}</span>
@@ -716,7 +716,7 @@ export function PropertiesPage() {
                   </div>
 
                   {/* Card Body */}
-                  <div className="flex flex-1 flex-col justify-between p-5">
+                  <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
                     <div>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="font-display text-lg font-bold tracking-tight text-[#141413] tabular-nums dark:text-white">
@@ -745,7 +745,7 @@ export function PropertiesPage() {
                     </div>
 
                     <div className="mt-5 border-t border-stone-900/10 pt-3.5 dark:border-white/10">
-                      <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-stone-700 tabular-nums dark:text-stone-300">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-medium text-stone-700 tabular-nums sm:gap-4 dark:text-stone-300">
                         <span className="inline-flex items-center gap-1.5">
                           <BedDouble
                             className="h-3.5 w-3.5 text-[#CA8A04] dark:text-[#FACC15]"

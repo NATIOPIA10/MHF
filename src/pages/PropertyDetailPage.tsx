@@ -574,7 +574,7 @@ export function PropertyDetailPage() {
 
               {/* Counter + Fullscreen Lightbox Trigger */}
               {totalImages > 0 && (
-                <div className="absolute right-3 bottom-3 flex items-center gap-2">
+                <div className="absolute right-2.5 bottom-2.5 flex items-center gap-2 sm:right-3 sm:bottom-3">
                   <span className="rounded-md bg-black/65 px-2.5 py-1 text-xs font-medium text-white tabular-nums backdrop-blur-md">
                     {activeImageIndex + 1} / {totalImages}
                   </span>
@@ -583,7 +583,7 @@ export function PropertyDetailPage() {
                     type="button"
                     onClick={() => setLightboxOpen(true)}
                     aria-label={lang === 'en' ? 'Open full-screen gallery' : 'ፎቶውን በሙሉ ስክሪን ክፈት'}
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-white/20 bg-black/75 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:border-[#38BDF8] hover:bg-[#0284C7]/90 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-white/20 bg-black/75 px-2.5 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:border-[#38BDF8] hover:bg-[#0284C7]/90 cursor-pointer sm:min-h-[38px] sm:px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
                   >
                     <Maximize2 className="h-3.5 w-3.5 text-[#38BDF8]" aria-hidden="true" />
                     <span>{lang === 'en' ? 'Full screen' : 'ሙሉ ስክሪን'}</span>
@@ -645,7 +645,7 @@ export function PropertyDetailPage() {
                   <span>{lang === 'en' ? 'Finished by MHF' : 'በMHF የተጠናቀቀ'}</span>
                 </span>
               )}
-              <span className="ml-auto inline-flex items-center gap-1 text-xs text-stone-500 tabular-nums dark:text-stone-400">
+              <span className="ml-0 inline-flex w-full items-center gap-1 text-xs text-stone-500 tabular-nums sm:ml-auto sm:w-auto dark:text-stone-400">
                 <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>
                   {lang === 'en'
@@ -731,7 +731,7 @@ export function PropertyDetailPage() {
                       <span className="truncate">{fact.label}</span>
                     </div>
                     <p
-                      className={`mt-1.5 font-display text-base font-semibold tabular-nums ${
+                      className={`mt-1.5 font-display text-sm break-words font-semibold tabular-nums sm:text-base ${
                         isSkyValue
                           ? 'text-[#0369A1] dark:text-[#7DD3FC]'
                           : 'text-[#141413] dark:text-white'
@@ -853,9 +853,9 @@ export function PropertyDetailPage() {
 
               <a
                 href={`tel:${brand.phoneRaw}`}
-                className="group inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg border border-stone-900/15 bg-white px-5 py-3 text-sm font-semibold text-[#141413] transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15] dark:hover:bg-white/10 dark:hover:text-[#FACC15]"
+                className="group inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg border border-stone-900/15 bg-white px-5 py-3 text-center text-sm font-semibold text-[#141413] transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/65 hover:text-[#0369A1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15] dark:hover:bg-white/10 dark:hover:text-[#FACC15]"
               >
-                <Phone className="h-4 w-4 text-[#CA8A04] transition-colors group-hover:text-[#0284C7] dark:text-[#FACC15] dark:group-hover:text-[#FACC15]" aria-hidden="true" />
+                <Phone className="h-4 w-4 shrink-0 text-[#CA8A04] transition-colors group-hover:text-[#0284C7] dark:text-[#FACC15] dark:group-hover:text-[#FACC15]" aria-hidden="true" />
                 <span className="tabular-nums">
                   {lang === 'en'
                     ? `Call us · ${brand.phoneDisplay}`

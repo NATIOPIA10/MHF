@@ -40,7 +40,7 @@ interface NavCategory {
 }
 
 export function BrandLogoMark({
-  className = 'h-6 w-6 shrink-0 sm:h-7 sm:w-7',
+  className = 'h-5 w-5 shrink-0 sm:h-7 sm:w-7',
 }: {
   className?: string;
 } = {}) {
@@ -398,12 +398,12 @@ export function Navbar({onRequestQuote}: NavbarProps) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-stone-900/10 bg-[#FAF9F6]/80 backdrop-blur-xl transition-colors duration-200 dark:border-white/15 dark:bg-[#0D0D0C]/80">
-      <div className="flex h-14 w-full items-center justify-between gap-2 px-3 sm:h-16 sm:gap-8 sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
+      <div className="flex h-12 w-full items-center justify-between gap-2 px-3 sm:h-16 sm:gap-8 sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
         {/* Zone 1: Single-line brand mark (truncates cleanly on 360px screens) */}
         <Link
           to="/"
           onClick={handleBrandClick}
-          className="flex min-w-0 items-center gap-1.5 text-sm font-semibold tracking-tight text-[#141413] sm:shrink-0 sm:gap-2.5 sm:text-[17px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04] dark:text-stone-100"
+          className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold tracking-tight text-[#141413] sm:shrink-0 sm:gap-2.5 sm:text-[17px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CA8A04] dark:text-stone-100"
         >
           <BrandLogoMark />
           <span className="truncate font-display">{brand.name}</span>
@@ -445,18 +445,18 @@ export function Navbar({onRequestQuote}: NavbarProps) {
         </nav>
 
         {/* Zone 3: Language switch, Light/Dark switch & Primary CTA */}
-        <div className="flex items-center gap-1.5 shrink-0 sm:gap-2.5">
+        <div className="flex items-center gap-1 shrink-0 sm:gap-2.5">
           {/* Language switcher in header */}
           <div
             role="group"
             aria-label="Language switch"
-            className="inline-flex items-center rounded-lg border border-stone-900/10 bg-white/55 p-0.5 text-xs backdrop-blur-md dark:border-white/15 dark:bg-white/[0.06]"
+            className="inline-flex items-center rounded-lg border border-stone-900/10 bg-white/55 p-0.5 text-[11px] backdrop-blur-md sm:text-xs dark:border-white/15 dark:bg-white/[0.06]"
           >
             <button
               type="button"
               onClick={() => setLang('en')}
               aria-pressed={lang === 'en'}
-              className={`min-h-[34px] rounded-md px-2.5 py-1 font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer sm:min-h-0 sm:px-2 ${
+              className={`min-h-[30px] rounded-md px-1.5 py-0.5 font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer sm:min-h-0 sm:px-2 sm:py-1 ${
                 lang === 'en'
                   ? 'bg-[#141413] text-white dark:bg-[#FACC15] dark:text-[#141413]'
                   : 'text-stone-600 hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-stone-300 dark:hover:bg-white/[0.08] dark:hover:text-white'
@@ -468,7 +468,7 @@ export function Navbar({onRequestQuote}: NavbarProps) {
               type="button"
               onClick={() => setLang('am')}
               aria-pressed={lang === 'am'}
-              className={`min-h-[34px] rounded-md px-2.5 py-1 font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer sm:min-h-0 sm:px-2 ${
+              className={`min-h-[30px] rounded-md px-1.5 py-0.5 font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer sm:min-h-0 sm:px-2 sm:py-1 ${
                 lang === 'am'
                   ? 'bg-[#141413] text-white dark:bg-[#FACC15] dark:text-[#141413]'
                   : 'text-stone-600 hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] dark:text-stone-300 dark:hover:bg-white/[0.08] dark:hover:text-white'
@@ -483,16 +483,16 @@ export function Navbar({onRequestQuote}: NavbarProps) {
             type="button"
             onClick={toggleTheme}
             aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
-            className="inline-flex h-10 w-10 items-center justify-center gap-1.5 rounded-lg border border-stone-900/10 bg-white/60 text-xs font-medium text-[#141413] backdrop-blur-md transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/75 hover:text-[#0369A1] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] sm:h-9 sm:w-auto sm:px-2.5 dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-100 dark:hover:border-[#FACC15]/60 dark:hover:bg-white/[0.1] dark:hover:text-[#FACC15]"
+            className="inline-flex h-8 w-8 items-center justify-center gap-1.5 rounded-lg border border-stone-900/10 bg-white/60 text-xs font-medium text-[#141413] backdrop-blur-md transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/75 hover:text-[#0369A1] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] sm:h-9 sm:w-auto sm:px-2.5 dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-100 dark:hover:border-[#FACC15]/60 dark:hover:bg-white/[0.1] dark:hover:text-[#FACC15]"
           >
             {theme === 'light' ? (
               <>
-                <Moon className="h-4 w-4 text-[#0284C7] sm:h-3.5 sm:w-3.5" />
+                <Moon className="h-3.5 w-3.5 text-[#0284C7] sm:h-3.5 sm:w-3.5" />
                 <span className="hidden sm:inline">{lang === 'en' ? 'Dark' : 'ጨለማ'}</span>
               </>
             ) : (
               <>
-                <Sun className="h-4 w-4 text-[#FACC15] sm:h-3.5 sm:w-3.5" />
+                <Sun className="h-3.5 w-3.5 text-[#FACC15] sm:h-3.5 sm:w-3.5" />
                 <span className="hidden sm:inline">{lang === 'en' ? 'Light' : 'ብርሃን'}</span>
               </>
             )}
@@ -515,9 +515,9 @@ export function Navbar({onRequestQuote}: NavbarProps) {
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-stone-900/10 bg-white/55 text-[#141413] backdrop-blur-md transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] lg:hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-100 dark:hover:border-white/30 dark:hover:bg-white/10 dark:hover:text-white"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-stone-900/10 bg-white/55 text-[#141413] backdrop-blur-md transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] sm:h-10 sm:w-10 lg:hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/15 dark:bg-white/[0.06] dark:text-stone-100 dark:hover:border-white/30 dark:hover:bg-white/10 dark:hover:text-white"
           >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {mobileOpen ? <X className="h-4 w-4 sm:h-5 sm:w-5" /> : <Menu className="h-4 w-4 sm:h-5 sm:w-5" />}
           </button>
         </div>
       </div>
@@ -529,7 +529,7 @@ export function Navbar({onRequestQuote}: NavbarProps) {
             animate={{opacity: 1, y: 0}}
             exit={{opacity: 0, y: -8}}
             transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
-            className="max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-stone-900/10 bg-[#FAF9F6]/98 px-4 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden dark:border-white/10 dark:bg-[#0D0D0C]/98"
+            className="max-h-[calc(100dvh-3rem)] overflow-y-auto border-t border-stone-900/10 bg-[#FAF9F6]/98 px-4 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] backdrop-blur-xl sm:max-h-[calc(100dvh-4rem)] lg:hidden dark:border-white/10 dark:bg-[#0D0D0C]/98"
           >
             {/* Mobile Quick Actions Grid — 1-tap access to core visitor goals */}
             <div className="mb-3 grid grid-cols-2 gap-2">

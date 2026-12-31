@@ -464,7 +464,7 @@ export function ContactSection({
                   </p>
                   <a
                     href={`tel:${brand.phoneRaw}`}
-                    className="mt-1 inline-flex items-center gap-2 font-display text-2xl font-semibold tracking-tight text-[#141413] tabular-nums transition-colors hover:text-[#0284C7] dark:text-white dark:hover:text-[#FACC15]"
+                    className="mt-1 inline-flex items-center gap-2 font-display text-xl font-semibold tracking-tight text-[#141413] tabular-nums transition-colors hover:text-[#0284C7] sm:text-2xl dark:text-white dark:hover:text-[#FACC15]"
                   >
                     <Phone className="h-5 w-5 text-[#CA8A04] dark:text-[#FACC15]" />
                     <span>{brand.phoneDisplay}</span>
@@ -856,7 +856,7 @@ export function ContactSection({
                       <span className="block text-xs font-medium text-stone-700 dark:text-stone-300">
                         {lang === 'en' ? 'Property usage (Residential / Commercial)' : 'የህንፃው አገልግሎት (መኖሪያ / ንግድ)'}
                       </span>
-                      <div className="mt-1.5 grid grid-cols-3 gap-2">
+                      <div className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
                         {PROPERTY_CATEGORIES.map((cat) => {
                           const active = propertyCategory === cat.value;
                           return (
@@ -1004,7 +1004,7 @@ export function ContactSection({
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="group inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#141413] px-6 py-3 text-sm font-medium text-white transition-all duration-150 hover:bg-[#0284C7] hover:text-white active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap shrink-0 sm:min-h-[44px] sm:w-auto sm:rounded-lg cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
+                      className="group inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#141413] px-6 py-3 text-center text-sm leading-snug font-medium text-white transition-all duration-150 hover:bg-[#0284C7] hover:text-white active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 whitespace-normal sm:min-h-[44px] sm:w-auto sm:rounded-lg sm:leading-normal sm:whitespace-nowrap sm:shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:bg-[#FACC15] dark:text-[#141413] dark:hover:bg-yellow-300 dark:hover:text-[#141413]"
                     >
                       <span>
                         {submitting
@@ -1015,7 +1015,7 @@ export function ContactSection({
                             ? 'Submit Construction Inquiry'
                             : 'ጥያቄውን ይላኩ'}
                       </span>
-                      <Send className="h-4 w-4 text-[#FACC15] transition-colors group-hover:text-white dark:text-[#141413] dark:group-hover:text-[#141413]" />
+                      <Send className="h-4 w-4 shrink-0 text-[#FACC15] transition-colors group-hover:text-white dark:text-[#141413] dark:group-hover:text-[#141413]" />
                     </button>
                   </div>
                 </motion.form>

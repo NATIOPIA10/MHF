@@ -498,7 +498,7 @@ export function ProjectGallery({lang, inspectRequest, onInquireProject}: Project
                     }));
                   }}
                   aria-label={`Previous photo of ${project.title}`}
-                  className="absolute top-1/2 left-2.5 z-10 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white opacity-90 backdrop-blur-sm transition-all hover:border-[#FACC15] hover:bg-black/85 hover:text-[#FACC15] sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer"
+                  className="absolute top-1/2 left-2.5 z-10 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white opacity-90 backdrop-blur-sm transition-all hover:border-[#FACC15] hover:bg-black/85 hover:text-[#FACC15] sm:h-8 sm:w-8 sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -512,7 +512,7 @@ export function ProjectGallery({lang, inspectRequest, onInquireProject}: Project
                     }));
                   }}
                   aria-label={`Next photo of ${project.title}`}
-                  className="absolute top-1/2 right-2.5 z-10 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white opacity-90 backdrop-blur-sm transition-all hover:border-[#FACC15] hover:bg-black/85 hover:text-[#FACC15] sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer"
+                  className="absolute top-1/2 right-2.5 z-10 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white opacity-90 backdrop-blur-sm transition-all hover:border-[#FACC15] hover:bg-black/85 hover:text-[#FACC15] sm:h-8 sm:w-8 sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
@@ -617,7 +617,7 @@ export function ProjectGallery({lang, inspectRequest, onInquireProject}: Project
 
                     <div className="pointer-events-none absolute right-0 bottom-0 left-0 z-10 p-4 text-white sm:p-5">
                       {isCenter && cardPhotos.length > 1 && (
-                        <div className="pointer-events-auto mb-2 flex items-center gap-1.5">
+                        <div className="pointer-events-auto mb-2 flex items-center gap-0.5 sm:gap-1.5">
                           {cardPhotos.map((imgUrl, dotIdx) => (
                             <button
                               key={`${project.id}-dot-${imgUrl}-${dotIdx}`}
@@ -627,12 +627,16 @@ export function ProjectGallery({lang, inspectRequest, onInquireProject}: Project
                                 e.stopPropagation();
                                 setCardPhotoMap((prev) => ({...prev, [project.id]: dotIdx}));
                               }}
-                              className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                                dotIdx === safeCardPhotoIdx
-                                  ? 'w-5 bg-[#FACC15]'
-                                  : 'w-1.5 bg-white/45 hover:bg-white/80'
-                              }`}
-                            />
+                              className="inline-flex h-7 items-center px-0.5 cursor-pointer sm:h-auto sm:px-0"
+                            >
+                              <span
+                                className={`block h-1.5 rounded-full transition-all ${
+                                  dotIdx === safeCardPhotoIdx
+                                    ? 'w-5 bg-[#FACC15]'
+                                    : 'w-1.5 bg-white/45 hover:bg-white/80'
+                                }`}
+                              />
+                            </button>
                           ))}
                         </div>
                       )}
@@ -670,7 +674,7 @@ export function ProjectGallery({lang, inspectRequest, onInquireProject}: Project
                     <div className="border-t border-white/10 bg-[#141413] p-4 text-white sm:p-5">
                       <div className="flex items-center justify-between gap-2">
                         {isCenter && cardPhotos.length > 1 ? (
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-0.5 sm:gap-1.5">
                             {cardPhotos.map((imgUrl, dotIdx) => (
                               <button
                                 key={`${project.id}-dot-${imgUrl}-${dotIdx}`}
@@ -680,12 +684,16 @@ export function ProjectGallery({lang, inspectRequest, onInquireProject}: Project
                                   e.stopPropagation();
                                   setCardPhotoMap((prev) => ({...prev, [project.id]: dotIdx}));
                                 }}
-                                className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                                  dotIdx === safeCardPhotoIdx
-                                    ? 'w-5 bg-[#FACC15]'
-                                    : 'w-1.5 bg-white/45 hover:bg-white/80'
-                                }`}
-                              />
+                                className="inline-flex h-7 items-center px-0.5 cursor-pointer sm:h-auto sm:px-0"
+                              >
+                                <span
+                                  className={`block h-1.5 rounded-full transition-all ${
+                                    dotIdx === safeCardPhotoIdx
+                                      ? 'w-5 bg-[#FACC15]'
+                                      : 'w-1.5 bg-white/45 hover:bg-white/80'
+                                  }`}
+                                />
+                              </button>
                             ))}
                           </div>
                         ) : (
@@ -1023,7 +1031,7 @@ export function ProjectGallery({lang, inspectRequest, onInquireProject}: Project
                             <button
                               type="button"
                               onClick={() => navigateLightbox('prev')}
-                              className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 font-medium text-stone-200 transition hover:border-[#FACC15] hover:text-white cursor-pointer"
+                              className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1.5 font-medium text-stone-200 transition hover:border-[#FACC15] hover:text-white cursor-pointer sm:min-h-[38px] sm:px-3"
                             >
                               <ChevronLeft className="h-3.5 w-3.5" />
                               <span>{lang === 'en' ? 'Prev project' : 'ቀዳሚ ስራ'}</span>
@@ -1034,7 +1042,7 @@ export function ProjectGallery({lang, inspectRequest, onInquireProject}: Project
                             <button
                               type="button"
                               onClick={() => navigateLightbox('next')}
-                              className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 font-medium text-stone-200 transition hover:border-[#FACC15] hover:text-white cursor-pointer"
+                              className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1.5 font-medium text-stone-200 transition hover:border-[#FACC15] hover:text-white cursor-pointer sm:min-h-[38px] sm:px-3"
                             >
                               <span>{lang === 'en' ? 'Next project' : 'ቀጣይ ስራ'}</span>
                               <ChevronRight className="h-3.5 w-3.5" />

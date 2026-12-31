@@ -117,7 +117,7 @@ export function CompanyProfileSection({lang}: CompanyProfileSectionProps) {
       {/* Top Editorial Story + Architectural Leadership Dossier */}
       <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12">
         <div
-          className={`flex flex-col rounded-2xl border border-white/40 bg-[#FAF9F6]/34 p-5 backdrop-blur-[4px] sm:p-7 dark:rounded-none dark:border-0 dark:bg-transparent dark:p-0 dark:backdrop-blur-none ${
+          className={`flex flex-col rounded-2xl border border-white/40 bg-[#FAF9F6]/34 p-4 backdrop-blur-[4px] sm:p-7 dark:rounded-none dark:border-0 dark:bg-transparent dark:p-0 dark:backdrop-blur-none ${
             hasCredentials ? 'lg:col-span-7' : 'lg:col-span-12'
           }`}
         >
@@ -223,7 +223,7 @@ export function CompanyProfileSection({lang}: CompanyProfileSectionProps) {
                 }`}
               >
                 {brand.licenseName && (
-                  <div className="flex flex-wrap items-baseline justify-between gap-2 py-3">
+                  <div className="flex flex-col gap-0.5 py-3 sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between sm:gap-2">
                     <dt className="text-xs font-medium text-stone-500 dark:text-stone-400">
                       {lang === 'en' ? 'Licensed Firm' : 'የንግድ ፈቃድ ስም'}
                     </dt>
@@ -233,22 +233,22 @@ export function CompanyProfileSection({lang}: CompanyProfileSectionProps) {
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-baseline justify-between gap-2 py-3">
+                <div className="flex flex-col gap-0.5 py-3 sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between sm:gap-2">
                   <dt className="text-xs font-medium text-stone-500 dark:text-stone-400">
                     {lang === 'en' ? 'Specialization' : 'ዋና የስራ ዘርፍ'}
                   </dt>
-                  <dd className="text-right text-xs font-medium text-[#141413] sm:text-sm dark:text-stone-200">
+                  <dd className="text-left text-xs font-medium text-[#141413] sm:text-right sm:text-sm dark:text-stone-200">
                     {lang === 'en'
                       ? 'Building Finishing, Interior Design & Decoration'
                       : 'የህንፃ ማጠናቀቂያ፣ የውስጥ ዲዛይን እና ማስዋብ'}
                   </dd>
                 </div>
 
-                <div className="flex flex-wrap items-baseline justify-between gap-2 py-3">
+                <div className="flex flex-col gap-0.5 py-3 sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between sm:gap-2">
                   <dt className="text-xs font-medium text-stone-500 dark:text-stone-400">
                     {lang === 'en' ? 'Project Scope' : 'የምንሰራባቸው ህንፃዎች'}
                   </dt>
-                  <dd className="text-right text-xs font-medium text-[#141413] sm:text-sm dark:text-stone-200">
+                  <dd className="text-left text-xs font-medium text-[#141413] sm:text-right sm:text-sm dark:text-stone-200">
                     {lang === 'en'
                       ? 'Homes, Apartments, Villas & Commercial'
                       : 'መኖሪያ ቤቶች፣ አፓርትመንቶች፣ ቪላዎች እና የንግድ ህንፃዎች'}
@@ -256,7 +256,7 @@ export function CompanyProfileSection({lang}: CompanyProfileSectionProps) {
                 </div>
 
                 {(profile.happyClients ?? 0) > 0 && (
-                  <div className="flex flex-wrap items-baseline justify-between gap-2 pt-3">
+                  <div className="flex flex-row flex-wrap items-baseline justify-between gap-2 pt-3">
                     <dt className="text-xs font-medium text-stone-500 dark:text-stone-400">
                       {lang === 'en' ? 'Satisfied Clients' : 'ደስተኛ ደንበኞች'}
                     </dt>

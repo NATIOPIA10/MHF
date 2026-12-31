@@ -546,7 +546,7 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
 
         {/* Floating Frosted-Glass Bottom Control Dock */}
         <div className="mt-6 flex flex-col items-center justify-center">
-          <div className="flex w-full max-w-[440px] items-center justify-between gap-2.5 rounded-full border border-white/15 bg-black/50 p-2 shadow-[0_20px_55px_rgba(0,0,0,0.45)] backdrop-blur-2xl sm:gap-3">
+          <div className="flex w-full max-w-[440px] items-center justify-between gap-1.5 rounded-full border border-white/15 bg-black/50 p-1.5 shadow-[0_20px_55px_rgba(0,0,0,0.45)] backdrop-blur-2xl sm:gap-3 sm:p-2">
             <button
               type="button"
               onClick={() => stepReel(-1)}
@@ -616,7 +616,7 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                   aria-selected={active}
                   aria-label={`Select reel ${idx + 1}: ${reel.title}`}
                   onClick={() => jumpToReel(idx)}
-                  className="inline-flex min-h-[34px] items-center justify-center px-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FACC15]"
+                  className="inline-flex min-h-[44px] items-center justify-center px-1.5 cursor-pointer sm:min-h-[34px] focus-visible:outline-2 focus-visible:outline-[#FACC15]"
                 >
                   <span
                     className={`block h-1.5 rounded-full transition-all duration-300 ${
@@ -702,7 +702,7 @@ export function TikTokShowcase({lang}: TikTokShowcaseProps) {
                 )}
               </div>
 
-              <div className="flex flex-col justify-between p-6 sm:p-8 md:col-span-6">
+              <div className="flex flex-col justify-between p-4 sm:p-8 md:col-span-6">
                 <div>
                   <p className="text-xs font-medium text-[#7DD3FC]">
                     {lang === 'en' ? expandedReel.category : expandedReel.categoryAm}

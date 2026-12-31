@@ -472,7 +472,7 @@ function SupplierDetailModal({
             </button>
 
             {/* Modal Header */}
-            <div className="flex flex-wrap items-start gap-4 pr-10">
+            <div className="flex flex-wrap items-start gap-4 pr-12 sm:pr-10">
               <SupplierLogoMark supplier={supplier} size="lg" lang={lang} />
               <div>
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-stone-500 dark:text-stone-400">
@@ -779,7 +779,7 @@ export function SuppliersSection({lang, onRequestPrice}: SuppliersSectionProps) 
                   setSearchQuery('');
                   setActiveCategory('all');
                 }}
-                className="mt-5 inline-flex min-h-[40px] items-center rounded-lg border border-stone-900/20 bg-white/80 px-4 py-2 text-xs font-semibold text-[#141413] transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15] dark:hover:bg-white/10 dark:hover:text-white"
+                className="mt-5 inline-flex min-h-[44px] items-center rounded-lg border border-stone-900/20 bg-white/80 px-4 py-2 text-xs font-semibold text-[#141413] transition-colors hover:border-[#0284C7] hover:bg-[#E0F2FE]/70 hover:text-[#0369A1] cursor-pointer sm:min-h-[40px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CA8A04] dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-[#FACC15] dark:hover:bg-white/10 dark:hover:text-white"
               >
                 {lang === 'en' ? 'Show all suppliers' : 'ሁሉንም አቅራቢዎች አሳይ'}
               </button>
@@ -787,7 +787,7 @@ export function SuppliersSection({lang, onRequestPrice}: SuppliersSectionProps) 
           )}
         </div>
       ) : (
-        <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
           {filteredSuppliers.map((supplier, index) => {
             const name = lang === 'en' ? supplier.name.en : supplier.name.am;
 
@@ -806,7 +806,7 @@ export function SuppliersSection({lang, onRequestPrice}: SuppliersSectionProps) 
                 }}
                 title={name}
                 aria-label={`${name} — ${lang === 'en' ? 'Open company description' : 'የድርጅቱን መግለጫ ክፈት'}`}
-                className={`group flex min-h-[144px] items-center justify-center rounded-2xl border p-6 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0284C7] hover:shadow-[0_12px_28px_rgba(2,132,199,0.16)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CA8A04] dark:hover:border-[#FACC15] dark:hover:shadow-[0_12px_28px_rgba(250,204,21,0.14)] dark:focus-visible:ring-[#FACC15] ${
+                className={`group flex min-h-[144px] items-center justify-center rounded-2xl border p-4 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0284C7] hover:shadow-[0_12px_28px_rgba(2,132,199,0.16)] cursor-pointer sm:p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CA8A04] dark:hover:border-[#FACC15] dark:hover:shadow-[0_12px_28px_rgba(250,204,21,0.14)] dark:focus-visible:ring-[#FACC15] ${
                   supplier.logo
                     ? 'border-stone-900/12 bg-white/95 hover:bg-white dark:border-white/15 dark:bg-white/95 dark:hover:bg-white'
                     : 'border-stone-900/10 bg-white/80 hover:bg-white dark:border-white/12 dark:bg-white/[0.04] dark:hover:bg-white/[0.08]'
